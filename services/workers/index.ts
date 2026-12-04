@@ -1,0 +1,160 @@
+import { isLocal } from '../../packages/server-kit/config.ts';
+import { decrypt, hmac } from '../../packages/server-kit/crypto.ts';
+import { withSystem, withTenant } from '../../packages/server-kit/db.ts';
+import { deleteStored } from '../../packages/server-kit/files.ts';
+import { HIRING, system } from '../../packages/server-kit/http.ts';
+import { log } from '../../packages/server-kit/log.ts';
+import { deliver } from '../../packages/server-kit/providers.ts';
+import { alert, audit, notify, queueTask, when } from '../../packages/server-kit/records.ts';
+import { EVENTS, assertPublicUrl } from '../core-node/ats-billing-service.ts';
+import { messageFailed } from '../core-node/notification-service.ts';
+
+/** Moves committed outbox events into background jobs. Safe to run twice: every job has a unique key. */
+export async function relayOutbox() {
+  return withSystem(async (tx) => {
+    const events = await tx.q('SELECT * FROM outbox_events WHERE published_at IS NULL ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED');
+    for (const e of events) {
+      const add = (type: string, payload: unknown, key: string, max = 5) => tx.q(
+        'INSERT INTO background_jobs (tenant_id, job_type, payload_json, idempotency_key, max_attempts) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (idempotency_key) DO NOTHING', [e.tenant_id, type, JSON.stringify(payload), key, max]);
+      if (e.event_name === 'comms.message_requested') {
+        await add('send_notification', { ...e.payload_json, entity_type: e.aggregate_type, entity_id: e.aggregate_id }, `msg:${e.payload_json.key}`);
+      } else if ((EVENTS as readonly string[]).includes(e.event_name) || e.event_name === 'ats.webhook_requested') {
+        const hooks = await tx.q('SELECT id FROM ats_webhooks WHERE tenant_id = $1 AND is_active AND ($2::uuid = id OR $3 = ANY(subscribed_events))', [e.tenant_id, e.payload_json.webhook_id ?? null, e.event_name]);
+        for (const h of hooks) {
+          const d = await tx.one('INSERT INTO ats_webhook_deliveries (tenant_id, webhook_id, event_type, payload_json, attempt_count) VALUES ($1,$2,$3,$4,0) RETURNING id',
+            [e.tenant_id, h.id, e.event_name === 'ats.webhook_requested' ? 'test' : e.event_name, JSON.stringify({ id: e.id, type: e.event_name === 'ats.webhook_requested' ? 'test' : e.event_name, created_at: e.created_at, data: e.payload_json })]);
+          await add('deliver_ats_webhook', { delivery_id: d!.id }, `hook:${d!.id}`);
+        }
+      }
+      // Message text can hold a private interview link, so it is dropped once handed over.
+      await tx.q(`UPDATE outbox_events SET published_at = NOW(), payload_json = CASE WHEN event_name = 'comms.message_requested' THEN payload_json - 'body' ELSE payload_json END WHERE id = $1`, [e.id]);
+    }
+    return events.length;
+  });
+}
+
+// Waits before attempts 2 to 5. Short on your own machine, so you can watch it happen.
+const WAITS = isLocal ? [2, 4, 8, 16] : [60, 300, 1800, 7200];
+class GiveUp extends Error {}
+
+export async function runJobs(limit = 50) {
+  let ran = 0;
+  for (; ran < limit; ran++) {
+    const job = await withSystem((tx) => tx.one(
+      `UPDATE background_jobs SET status = 'running', attempts = attempts + 1, locked_at = NOW(), locked_by = $1 WHERE id = (
+         SELECT id FROM background_jobs WHERE (status IN ('queued','retrying') AND run_after <= NOW()) OR (status = 'running' AND locked_at < NOW() - INTERVAL '5 minutes')
+          ORDER BY priority, created_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`, [`worker-${process.pid}`]));
+    if (!job) break;
+    try {
+      await handlers[job.job_type]?.(job);
+      await withSystem((tx) => tx.q(`UPDATE background_jobs SET status = 'completed', completed_at = NOW(), payload_json = payload_json - 'body' WHERE id = $1`, [job.id]));
+    } catch (err: any) {
+      const last = err instanceof GiveUp || job.attempts >= job.max_attempts;
+      log(last ? 'error' : 'warn', 'job_failed', { job_type: job.job_type, job_id: job.id, attempt: job.attempts, message: err.message });
+      await withSystem(async (tx) => {
+        await tx.q(`UPDATE background_jobs SET status = $2, last_error = $3, run_after = NOW() + $4 * INTERVAL '1 second' WHERE id = $1`, [job.id, last ? 'dead_letter' : 'retrying', String(err.message).slice(0, 500), WAITS[Math.min(job.attempts - 1, WAITS.length - 1)]]);
+        if (last) await tx.q('INSERT INTO job_dead_letters (original_job_id, tenant_id, job_type, payload_json, error_stack) VALUES ($1,$2,$3,$4,$5)', [job.id, job.tenant_id, job.job_type, JSON.stringify({ ...job.payload_json, body: undefined }), String(err.stack ?? err)]);
+      });
+    }
+  }
+  return ran;
+}
+
+const handlers: Record<string, (job: any) => Promise<void>> = {
+  async send_notification(job) {
+    const m = job.payload_json;
+    const d = await withTenant(job.tenant_id, (tx) => tx.one(
+      `INSERT INTO notification_deliveries (tenant_id, trigger_event, channel, provider, recipient_address, entity_type, entity_id, idempotency_key, subject, attempt_count) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,1)
+       ON CONFLICT (idempotency_key) DO UPDATE SET attempt_count = notification_deliveries.attempt_count + 1 RETURNING *`,
+      [job.tenant_id, m.trigger, m.channel, m.channel === 'email' ? 'aws_ses' : 'twilio', m.recipient, m.entity_type, m.entity_id, m.key, m.subject]));
+    if (!d || !['queued', 'failed'].includes(d.status)) return; // already sent by an earlier run
+    try {
+      const r = await deliver({ tenantId: job.tenant_id, deliveryId: d.id, channel: m.channel, recipient: m.recipient, subject: m.subject, body: m.body });
+      await withTenant(job.tenant_id, async (tx) => {
+        await tx.q(`UPDATE notification_deliveries SET status = CASE WHEN $2 = 'delivered' THEN 'delivered' ELSE 'sent' END, provider_message_id = $3, sent_at = NOW(), delivered_at = CASE WHEN $2 = 'delivered' THEN NOW() END, error_detail = NULL WHERE id = $1`, [d.id, r.status, r.providerId]);
+        if (r.status === 'bounced') await messageFailed(tx, d, r.error ?? 'Returned by the mail server');
+      });
+    } catch (err: any) {
+      await withTenant(job.tenant_id, (tx) => tx.q(`UPDATE notification_deliveries SET status = 'failed', error_detail = $2 WHERE id = $1`, [d.id, String(err.message).slice(0, 300)]));
+      throw err;
+    }
+  },
+
+  async deliver_ats_webhook(job) {
+    const d = await withTenant(job.tenant_id, (tx) => tx.one('SELECT d.*, w.target_url, w.signing_secret_enc, w.is_active FROM ats_webhook_deliveries d JOIN ats_webhooks w ON w.id = d.webhook_id WHERE d.id = $1', [job.payload_json.delivery_id]));
+    if (!d || d.status === 'delivered' || !d.is_active) return;
+    const payload = JSON.stringify(d.payload_json), time = Math.floor(Date.now() / 1000);
+    let status: number | null = null, text = '';
+    try {
+      await assertPublicUrl(d.target_url); // checked again here in case the address now points somewhere else
+      const res = await fetch(d.target_url, {
+        method: 'POST', body: payload, redirect: 'manual', signal: AbortSignal.timeout(10_000),
+        headers: { 'content-type': 'application/json', 'user-agent': 'Senoryx-Webhooks/1', 'x-innoclique-event': d.event_type, 'x-innoclique-delivery': d.id, 'x-innoclique-timestamp': String(time), 'x-innoclique-signature': `sha256=${hmac(decrypt(d.signing_secret_enc), `${time}.${payload}`)}` },
+      });
+      status = res.status; text = (await res.text()).slice(0, 300);
+    } catch (err: any) { text = String(err.cause?.code ?? err.message).slice(0, 300); }
+    const ok = status != null && status >= 200 && status < 300, last = job.attempts >= job.max_attempts;
+    await withTenant(job.tenant_id, async (tx) => {
+      await tx.q(`UPDATE ats_webhook_deliveries SET http_status = $2, response_excerpt = $3, attempt_count = $4, status = $5, next_retry_at = CASE WHEN $5 = 'retrying' THEN NOW() + $6 * INTERVAL '1 second' END WHERE id = $1`,
+        [d.id, status, text, job.attempts, ok ? 'delivered' : last ? 'dead_letter' : 'retrying', WAITS[Math.min(job.attempts - 1, WAITS.length - 1)]]);
+      if (!ok && last) await alert(tx, job.tenant_id, { roles: ['org_admin'] }, { severity: 'critical', title: 'A webhook gave up after 5 tries', detail: `${new URL(d.target_url).host} did not accept "${d.event_type}" (${status ?? text}).`, type: 'integration', id: d.webhook_id });
+    });
+    if (!ok) throw new Error(`INC_COMMS_004 ${status ?? text}`);
+  },
+};
+
+/** One-hour reminders, late feedback and data retention. Each step can run again without repeating itself. */
+export async function sweep() {
+  const soon = await withSystem((tx) => tx.q(
+    `SELECT i.id, i.tenant_id, i.scheduled_start_at, c.full_name, c.email::text AS email, c.phone_e164, j.title, o.name AS organization, i.interviewer_user_id FROM interviews i JOIN candidates c ON c.id = i.candidate_id JOIN jobs j ON j.id = i.job_id JOIN organizations o ON o.id = i.tenant_id
+      WHERE i.status = 'scheduled' AND i.scheduled_start_at BETWEEN NOW() AND NOW() + INTERVAL '1 hour'
+        AND NOT EXISTS (SELECT 1 FROM entity_audit_logs l WHERE l.entity_id = i.id AND l.action = 'reminder_sent' AND l.after_json->>'starts_at' = to_json(i.scheduled_start_at)#>>'{}')`));
+  for (const i of soon) {
+    await withTenant(i.tenant_id, async (tx) => {
+      await notify(tx, i.tenant_id, { trigger: 'reminder_1h', email: i.email, phone: i.phone_e164, type: 'interview', id: i.id, key: `rem:${i.id}:${new Date(i.scheduled_start_at).getTime()}`, vars: { name: i.full_name.split(' ')[0], job: i.title, organization: i.organization, time: `${when(i.scheduled_start_at)} IST` } });
+      await alert(tx, i.tenant_id, { users: [i.interviewer_user_id] }, { trigger: 'reminder_1h', title: 'Interview in the next hour', detail: `${i.full_name}, ${i.title}, ${when(i.scheduled_start_at)}`, type: 'interview', id: i.id });
+      await tx.q(`INSERT INTO entity_audit_logs (tenant_id, entity_type, entity_id, action, summary_text, actor_name, actor_role, source, after_json) SELECT $1,'interview',id,'reminder_sent',$3,'Senoryx','Automation','background_job', json_build_object('starts_at', scheduled_start_at)::jsonb FROM interviews WHERE id = $2`, [i.tenant_id, i.id, `Reminded ${i.full_name} about the interview`]);
+    });
+  }
+
+  const late = await withSystem((tx) => tx.q(
+    `SELECT i.id, i.tenant_id, i.job_id, i.candidate_id, i.interviewer_user_id, c.full_name, j.title, u.full_name AS interviewer, u.email::text AS email FROM interviews i JOIN candidates c ON c.id = i.candidate_id JOIN jobs j ON j.id = i.job_id JOIN users u ON u.id = i.interviewer_user_id
+      WHERE i.status = 'completed' AND i.actual_ended_at < NOW() - INTERVAL '24 hours' AND NOT EXISTS (SELECT 1 FROM scorecards s WHERE s.interview_id = i.id) AND NOT EXISTS (SELECT 1 FROM work_queue_tasks t WHERE t.interview_id = i.id AND t.category = 'overdue_feedback')`));
+  for (const i of late) {
+    await withTenant(i.tenant_id, async (tx) => {
+      await queueTask(tx, i.tenant_id, { category: 'overdue_feedback', team: 'interviewer', title: `Feedback is late for ${i.full_name}`, detail: `${i.title}. Waiting on ${i.interviewer}.`, jobId: i.job_id, candidateId: i.candidate_id, interviewId: i.id, dueHours: 12 });
+      await alert(tx, i.tenant_id, { users: [i.interviewer_user_id], roles: HIRING }, { trigger: 'overdue_feedback', severity: 'warning', title: 'Feedback is late', detail: `${i.interviewer} has not submitted feedback for ${i.full_name}.`, type: 'interview', id: i.id });
+    });
+  }
+  await retention();
+}
+
+/** Deletes resumes, recordings, transcripts and whiteboards once they are older than the organization allows. */
+export async function retention() {
+  for (const t of await withSystem((tx) => tx.q('SELECT tenant_id, retention_days FROM tenant_settings'))) {
+    const keys = await withTenant(t.tenant_id, async (tx) => {
+      const docs = await tx.q(`DELETE FROM candidate_documents WHERE created_at < NOW() - $1 * INTERVAL '1 day' RETURNING s3_key`, [t.retention_days]);
+      const media = await tx.q('UPDATE room_media_assets SET deleted_at = NOW() WHERE deleted_at IS NULL AND retention_until < NOW() RETURNING s3_key');
+      const old = `interview_id IN (SELECT id FROM interviews WHERE actual_ended_at < NOW() - $1 * INTERVAL '1 day')`;
+      const words = await tx.q(`DELETE FROM interview_transcript_segments WHERE ${old} RETURNING 1 AS x`, [t.retention_days]);
+      const boards = await tx.q(`DELETE FROM whiteboard_sessions WHERE ${old} RETURNING 1 AS x`, [t.retention_days]);
+      await tx.q(`DELETE FROM otp_verifications WHERE tenant_id = $1 AND created_at < NOW() - INTERVAL '30 days'`, [t.tenant_id]);
+      const n = docs.length + media.length + words.length + boards.length;
+      if (n) await audit(tx, system(t.tenant_id), { type: 'compliance', id: t.tenant_id, action: 'retention_sweep', summary: `Deleted ${n} stored items older than ${t.retention_days} days` });
+      return [...docs, ...media].map((r) => r.s3_key);
+    });
+    await Promise.all(keys.map(deleteStored));
+  }
+}
+
+export function startWorkers() {
+  const loop = (name: string, ms: number, fn: () => Promise<unknown>) => {
+    const tick = async () => {
+      try { await fn(); } catch (err: any) { log('error', 'worker_failed', { name, message: err.message }); }
+      setTimeout(tick, ms).unref();
+    };
+    void tick();
+  };
+  loop('messages', 1000, async () => { await relayOutbox(); await runJobs(); });
+  loop('sweep', 60_000, sweep);
+}

@@ -1,0 +1,41 @@
+{
+  "name": "senoryx-platform",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "tsx watch --clear-screen=false --include \"services/**/*.ts\" --include \"packages/**/*.ts\" services/gateway/server.ts",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "start": "node scripts/dev.mjs --prod",
+    "db:reset": "node scripts/reset.mjs",
+    "test": "tsx --test --test-force-exit tests/*.test.ts",
+    "typecheck": "tsc --noEmit && npm run typecheck -w apps/web"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-pgvector": "^0.1.1",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23",
+    "jose": "^6.2.19",
+    "mammoth": "^1.13.0",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "unpdf": "^2.2.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "postcss": "^8.5.23"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "events": [
+    "job.created",
+    "job.jd_uploaded",
+    "candidate.created",
+    "candidate.csv_uploaded",
+    "interview.scheduled",
+    "interview.reschedule_requested",
+    "interview.completed",
+    "room.recording_ready",
+    "room.anti_spoof_flagged",
+    "scorecard.submitted",
+    "queue.task_created",
+    "queue.task_claimed",
+    "queue.task_handed_off",
+    "comms.email_bounced",
+    "comms.sms_failed",
+    "comms.message_requested",
+    "ats.webhook_requested",
+    "dpdp.erasure_requested"
+  ]
+}

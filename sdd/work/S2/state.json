@@ -41,10 +41,30 @@
       "errors": []
     },
     "approve_spec": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-11T05:55:21+00:00",
+      "evidence": {},
+      "errors": []
     },
     "plan": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-11T06:00:29+00:00",
+      "evidence": {
+        "files_in_scope": [
+          "services/core-node/jobs-questions-service/**",
+          "workers/jd-resume-parser-worker/**",
+          "db/migrations/200_s2_jobs_questions.sql",
+          "db/migrations/200_s2_jobs_questions.down.sql",
+          "packages/shared-contracts/error-codes.json",
+          "packages/shared-contracts/events.json",
+          "apps/web/src/app/(workspace)/jobs/**",
+          "apps/web/src/app/(workspace)/overview/**",
+          "sdd/evals/innoclique-jd-questions-v1/**"
+        ]
+      },
+      "errors": []
     },
     "tests": {
       "status": "pending"
@@ -62,9 +82,16 @@
       "status": "pending"
     }
   },
-  "approvals": {},
+  "approvals": {
+    "spec": {
+      "by": "Suhasvarma2003",
+      "at": "2026-12-11T05:55:21+00:00",
+      "note": "Approved in chat on 2026-12-11 after the SOW Phase 1 additions and critique fixes F-16 to F-25",
+      "hash": "09df11fa34298e9e"
+    }
+  },
   "allow_green": {},
   "accepted_scope": {},
   "test_hashes": {},
-  "updated_at": "2026-12-10T10:16:43+00:00"
+  "updated_at": "2026-12-11T06:00:29+00:00"
 }

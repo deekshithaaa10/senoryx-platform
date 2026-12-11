@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job setup demo</title>
+<meta name="claude:search" content="A clickable demo of a recruiter's job setup screens for an AI interview platform: create a job, read a job description file, improve the description with AI, add interview rounds, generate and accept interview questions and a pass mark, and move the job between statuses, with a log of each API call. Below it, progress against the statement of work, choices waiting on the client and extra work on offer. Deep green and white, like transit signage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a progress update for a client, calm and exact
+   IDEA a transit network: a job moves between stations, and so does the project
+   PICTURE the working job setup app itself, then the project's route of stages
+   COLOUR deep green ground, white panels, lime-white for done, coral for errors
+   TYPE Inter Tight 700 + Inter
+   LAYOUT green band with title and the live app; below, route, SOW table, choices, next steps; the app stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1512);--ink:light-dark(#0d1f1b,#e8efe9);--mute:light-dark(#4f615b,#a3b4ae);--line:light-dark(#d6dfd9,#2b3c38);--surf:light-dark(#fff,#12211e);--soft:light-dark(#f1f6f0,#192b27);--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--gt:light-dark(#00463c,#9fe0b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3,h4{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.08;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(32px,4.6vw,46px);text-wrap:balance}h2{font-size:28px}h3{font-size:18px}h4{font-size:16px}
+p{margin:8px 0;max-width:70ch}
+.top{background:var(--green);color:#fff}
+.top .intro p,.top .note{color:#e3efe9}.top .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 40px;align-items:end;margin-bottom:22px}
+.top .intro ul{margin:0;padding-left:1.1em;color:#e3efe9;font-size:15px}
+.app{background:var(--surf);color:var(--ink);border-radius:10px;display:grid;grid-template-columns:230px minmax(0,1fr);min-height:620px;overflow:hidden}
+.side{background:var(--soft);padding:14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.main{padding:18px 22px 22px}
+.btn{min-height:40px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--gt)}.btn:disabled{opacity:.55;cursor:progress}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn:focus-visible,.jobbtn:focus-visible,.rbtn:focus-visible,.link:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.jobbtn,.rbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;padding:10px 12px;border-radius:6px;border:1px solid transparent;background:none;color:var(--ink);font:14px Inter,sans-serif;cursor:pointer}
+.jobbtn.on,.rbtn.on{background:var(--surf);border-color:var(--gt)}
+.rbtn{border-color:var(--line);margin-bottom:8px}.rbtn span{color:var(--mute);font-size:13px}
+.link{margin-top:auto;background:none;border:0;color:var(--mute);font:14px Inter,sans-serif;text-decoration:underline;cursor:pointer;min-height:40px;text-align:left}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:20px;border:1px solid var(--line);white-space:nowrap}
+.chip.open{background:var(--green);color:#fff;border-color:var(--green)}.chip.paused{background:var(--lime);color:#0d1f1b;border-color:var(--lime)}
+.chip.filled{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip.closed{color:var(--mute)}.chip.sugg{border-color:var(--coral)}.chip.ok{border-color:var(--gt);color:var(--gt)}
+.tag{font-size:12.5px;color:var(--ink);background:var(--lime);color:#0d1f1b;padding:1px 8px;border-radius:4px}
+.jh,.sh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.meta,.hint,.empty,.small{color:var(--mute);font-size:14px}.small span{font-weight:600;color:var(--ink)}
+.sec{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+.txt{white-space:pre-line}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px}.cmp>div{background:var(--soft);padding:12px;border-radius:6px}.cmp .sug{outline:2px solid var(--gt)}
+.cols{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:18px;margin-top:10px}
+.add{display:grid;gap:6px;margin-top:6px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+label{font-size:14px;font-weight:600}
+.pm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}.pm input{width:5.5em}
+.sugbox{background:var(--lime);color:#0d1f1b;padding:10px 12px;border-radius:6px;margin:8px 0}.sugbox .btn{background:#fff;color:#0d1f1b}.sugbox .btn.pri{background:var(--green);color:#fff}
+.qs{list-style:none;padding:0;margin:10px 0 0}.q{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px}.q.suggested{border-left:4px solid var(--coral)}.q p{margin:4px 0}
+.form{display:grid;gap:6px;max-width:640px;margin-top:12px}
+.files{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+.msg{margin:0 0 12px;padding:10px 14px;border-radius:6px;font-size:14.5px;max-width:none}.msg.err{background:var(--coral);color:#1b0c08}.msg.ok{background:var(--lime);color:#0d1f1b}
+.ro{background:var(--soft);padding:8px 12px;border-radius:6px;font-size:14.5px;max-width:none}
+.log{list-style:none;padding:0;margin:8px 0 0}.log li{display:grid;grid-template-columns:3.2em minmax(0,17em) minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.route{list-style:none;padding:0;margin:20px 0 8px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));position:relative}
+.route::before{content:"";position:absolute;left:5%;right:5%;top:11px;height:6px;background:linear-gradient(90deg,var(--gt) 0 41%,var(--line) 41%)}
+.route li{position:relative;text-align:center;font-size:14px;padding:0 4px}.route i{display:block;width:28px;height:28px;margin:0 auto 8px;border-radius:50%;background:var(--bg);border:5px solid var(--line);position:relative}
+.route .done i{background:var(--gt);border-color:var(--gt)}.route .next i{border-color:var(--coral)}.route .next b{color:var(--ink)}
+.route span{display:block;color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}thead th{font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink)}
+.yes{color:var(--gt);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:14px}
+.card{border:1px solid var(--line);border-top:6px solid var(--gt);padding:14px 16px;border-radius:4px}.card p{font-size:15px;margin:6px 0}.card b{font-weight:600}
+.steps{padding-left:1.2em}.steps li{margin:6px 0}
+.foot{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.side>*{flex:none}.jobbtn{width:auto}.link{margin:0}.cols,.cmp,.top .intro{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.main{padding:14px}.log li{grid-template-columns:3.2em minmax(0,1fr)}.log li span:last-child{grid-column:2}.route{grid-template-columns:minmax(0,1fr);gap:6px}.route::before{display:none}.route li{display:grid;grid-template-columns:36px minmax(0,1fr);text-align:left;align-items:center}.route i{margin:0}.route span{grid-column:2}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px;font-weight:400}}
+@media(prefers-reduced-motion:no-preference){.msg{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(-4px)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band top"><div class="wrap">
+<div class="intro">
+<div><h1>Job setup, working as designed</h1><p>Progress update for the jobs and candidates module, 11 December 2026. The design was approved today. This demo follows its rules, so you can try the journey before the real service is built.</p></div>
+<div><p>Things to try:</p><ul><li>Open the Data Analyst draft and try to open it without a description.</li><li>On Senior Backend Engineer, use Improve with AI, then generate questions for System design.</li><li>Change the pass mark on Technical screen, which has a booked interview.</li><li>Create a job from a JD file, then pause or close it.</li></ul></div>
+</div>
+<div class="app" id="app"><nav class="side" id="side" aria-label="Jobs"></nav><div class="main" id="main"></div></div>
+<p class="note" style="font-size:14px;margin-top:12px">Sample jobs are invented. AI answers in this demo are prepared examples; the real ones come from the AI service. Nothing is saved.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Where job setup stands</h2>
+<p>The design, its review and the build plan are done. The next station is writing the tests, which waits on the team's shared project setup.</p>
+<ol class="route">
+<li class="done"><i></i><b>Spec</b><span>written</span></li>
+<li class="done"><i></i><b>Review</b><span>26 findings fixed</span></li>
+<li class="done"><i></i><b>Approval</b><span>11 December</span></li>
+<li class="done"><i></i><b>Plan</b><span>12 tasks</span></li>
+<li class="next"><i></i><b>Tests first</b><span>after shared setup</span></li>
+<li><i></i><b>Build</b><span>service and screens</span></li>
+<li><i></i><b>AI check</b><span>100 test jobs</span></li>
+<li><i></i><b>Review</b><span>by a teammate</span></li>
+<li><i></i><b>Release</b><span>test server</span></li>
+</ol>
+<h3 style="margin-top:28px">Phase 1 job setup in the statement of work</h3>
+<table class="stack"><thead><tr><th>Item</th><th>Design</th><th>In this demo</th><th>Build</th></tr></thead><tbody>
+<tr><td>Create jobs manually or from a JD file</td><td class="yes">Approved</td><td>Yes</td><td>Next</td></tr>
+<tr><td>AI-assisted JD parsing</td><td class="yes">Approved</td><td>With a sample file</td><td>Next</td></tr>
+<tr><td>AI improvement of the description</td><td class="yes">Approved</td><td>Yes</td><td>Next</td></tr>
+<tr><td>Questions, sample answers and skill rubrics</td><td class="yes">Approved</td><td>Yes</td><td>Next</td></tr>
+<tr><td>Passing score thresholds</td><td class="yes">Approved</td><td>Yes</td><td>Next</td></tr>
+<tr><td>Round selection: AI Voice, AI Avatar or Human 1:1</td><td>Human 1:1 approved; AI rounds turn on with the AI interview</td><td>Human 1:1</td><td>Next</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+<h2>Ready for your choices</h2>
+<p>These points differ between the statement of work and the current plan. Each can go either way, and we're ready to plan whichever you choose.</p>
+<div class="cards">
+<div class="card"><h3>AI Voice and AI Avatar rounds</h3><p><b>Statement of work:</b> Phase 1.</p><p><b>Current plan:</b> Human 1:1 rounds until the AI interview is built. The switch for AI rounds is already in the design.</p><p><b>Ready to:</b> turn AI rounds on the day the AI interview is ready, or bring that work forward.</p></div>
+<div class="card"><h3>Reusable question bank</h3><p><b>Statement of work:</b> Phase 2.</p><p><b>Current plan:</b> included in the approved design.</p><p><b>Ready to:</b> keep it in Phase 1, or move it to Phase 2 to free time for other Phase 1 items.</p></div>
+<div class="card"><h3>Bulk resume upload and AI match scores</h3><p><b>Statement of work:</b> Phase 2.</p><p><b>Current plan:</b> in the candidates design, the next module.</p><p><b>Ready to:</b> build them in Phase 2 as written, or earlier if you want them sooner.</p></div>
+<div class="card"><h3>Importing candidates from a spreadsheet</h3><p><b>Statement of work:</b> not included.</p><p><b>Current plan:</b> in the candidates design.</p><p><b>Ready to:</b> keep it as extra work, or drop it.</p></div>
+<div class="card"><h3>AI provider for candidate data</h3><p><b>Statement of work:</b> Gemini or OpenAI.</p><p><b>Current plan:</b> candidate data is processed in India by default.</p><p><b>Ready to:</b> use the statement's providers, or keep India-only processing for resumes.</p></div>
+<div class="card"><h3>Extra work we can take on</h3><p>Mark a job filled automatically when hires reach the target.</p><p>Post jobs to a public careers site (Phase 3).</p><p>An expert approval step for each round's question set.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Next steps</h2>
+<ol class="steps">
+<li>Finish the team's shared project setup, including sample jobs, questions and candidates.</li>
+<li>Write failing tests for all 18 acceptance criteria.</li>
+<li>Build the jobs service, the JD file reader and the AI steps.</li>
+<li>Build the real screens, then give a live demo on the test server.</li>
+<li>Run the 100-job AI quality check before release.</li>
+</ol>
+</div></section>
+<footer class="band foot"><div class="wrap">Prepared by Suhas for the jobs and candidates module. Sample data is invented, and the demo runs in your browser without saving anything.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MOVES={draft:['open','closed'],open:['paused','filled','closed'],paused:['open','closed'],filled:[],closed:[]};
+const FINAL=s=>s==='filled'||s==='closed';
+const LABEL=(f,t)=>t==='open'?(f==='paused'?'Resume':'Open job'):t==='paused'?'Pause':t==='filled'?'Mark filled':'Close job';
+const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+let seq=100;const nid=p=>p+(++seq);
+const Q=(text,answer,rubric,st)=>({id:nid('q'),text,answer,rubric,st});
+const FILES=[{name:'qa-automation-jd.pdf',size:'1 MB',ok:true},{name:'scanned-jd.pdf',size:'12 MB',ok:false},{name:'jd-setup.exe',size:'1 MB',ok:false}];
+const DESIGN=[
+['Design the API that lets two recruiters edit the same job at once without overwriting each other.','Send the version the client read with each save, update only when it still matches, and return 409 so the second person reloads. Every change bumps the version.','Names versioning or optimistic locking; says what the user sees on a conflict; explains how to test it.'],
+['One company must never see another company\'s data in a shared PostgreSQL database. How do you make sure?','A tenant id on every row, row-level security turned on, the tenant set for each transaction, a database role that can\'t bypass the rules, and tests with two tenants.','Uses database-level isolation, not only app checks; knows how it can be bypassed; tests it.'],
+['A JD file must be read in the background. Sketch the flow from upload to saved fields.','The browser uploads with a short-lived signed address; storage queues a message with ids only; a worker checks the real size and type, extracts text, calls the AI, checks the answer and saves it; failures retry, then go to a dead-letter queue.','Keeps files out of the API; makes the worker safe to retry; validates AI output; shows failures.']];
+const generic=j=>[
+[`Tell us about a recent piece of work as a ${j.title} that you're proud of. What made it hard?`,'A specific example, what they did themselves, the hardest decision and how it turned out.','Specific and recent; clear personal part; honest about trade-offs.'],
+[`How do you use ${j.skills[0]||'your main tools'} day to day? Walk us through a real example.`,`A concrete task done with ${j.skills[0]||'their tools'}, the steps taken and how they checked the result.`,'Hands-on detail; checks their own work; explains choices plainly.'],
+[`What would you focus on in your first 30 days in the ${j.dept||'new'} team?`,'Learning the people, the current work and the biggest problems, then one early improvement agreed with the manager.','Listens before changing things; sets a realistic first goal.']];
+function fresh(){return{sel:'j1',rsel:'r2',view:'job',editDesc:false,editQ:'',jobs:[
+{id:'j1',title:'Senior Backend Engineer',dept:'Engineering',status:'open',version:3,skills:['Node.js','TypeScript','PostgreSQL','AWS'],improved:'',
+desc:"We're hiring a backend engineer to build and run the APIs behind our hiring platform. You'll design REST endpoints, model data in PostgreSQL and keep our services fast and secure.",
+rounds:[{id:'r1',title:'Technical screen',len:45,pass:70,booked:1,sug:null,qs:[
+Q('A query on a 5-million-row table takes four seconds. What do you check first?','Run EXPLAIN ANALYZE, look for a full scan or a bad join, add or fix an index, and make sure the query fetches only what it needs.','Measures before changing; knows indexes and query plans; checks the fix.','accepted'),
+Q('How do you handle errors in a Node.js API so callers get useful messages and nothing internal leaks?','One error handler maps known errors to stable codes and HTTP statuses, logs the detail with a trace id, and returns a short message with no stack trace.','One central handler; stable codes; no stack traces or SQL in responses.','accepted')]},
+{id:'r2',title:'System design',len:60,pass:70,booked:0,sug:null,qs:[]}],
+log:[{t:'09:40',call:'PATCH /jobs/j1/rounds/r1',code:200,text:'Pass mark 75 → 70'},{t:'09:31',call:'POST /jobs/j1/rounds',code:201,text:'Round added: System design'},{t:'09:12',call:'PATCH /jobs/j1',code:200,text:'Status draft → open'},{t:'09:05',call:'POST /jobs',code:201,text:'Job created as a draft'}]},
+{id:'j2',title:'Data Analyst',dept:'Analytics',status:'draft',version:1,skills:['SQL','Python','Dashboards'],improved:'',desc:'',
+rounds:[{id:'r3',title:'Case study review',len:45,pass:70,booked:0,sug:null,qs:[]}],
+log:[{t:'10:02',call:'POST /jobs',code:201,text:'Job created as a draft, no description yet'}]},
+{id:'j3',title:'Product Designer',dept:'Design',status:'closed',version:6,skills:['Figma','User research'],improved:'',
+desc:'Design clear, accessible screens for recruiters and candidates, from first sketch to tested release.',
+rounds:[{id:'r4',title:'Portfolio review',len:60,pass:70,booked:3,sug:null,qs:[]}],
+log:[{t:'08:55',call:'PATCH /jobs/j3',code:200,text:'Status open → closed'}]}]}}
+let S=fresh(),msg=null,busy='',draft={title:'',dept:'',desc:'',skills:''};
+const job=()=>S.jobs.find(j=>j.id===S.sel);
+const round=j=>j.rounds.find(r=>r.id===S.rsel)||j.rounds[0];
+const log=(j,call,code,text)=>j.log.unshift({t:hhmm(),call,code,text});
+const say=(text,kind)=>{msg={text,kind}};
+const fail=(j,call,code,ec,text)=>{if(j)log(j,call,code,ec+': '+text);say(`${code} ${ec}: ${text}`,'err')};
+const guard=(j,call)=>{if(!FINAL(j.status))return false;fail(j,call,409,'INC_JOB_007',`This job is ${j.status} and can't be changed.`);return true};
+function improveText(j){const sk=j.skills.length?j.skills.map(s=>'• '+s):['• The skills listed on this job'];
+return ['About the role',j.desc.trim(),'',"What you'll do",'• Take ownership of the work described above, from planning to delivery.',`• Work closely with the ${j.dept||'hiring'} team and share progress every week.`,'','Must have',...sk,'','How we hire',j.rounds.length?`• ${j.rounds.length} interview round${j.rounds.length>1?'s':''}: ${j.rounds.map(r=>r.title).join(', ')}.`:'• Interview rounds are listed here once added.'].join('\n')}
+function vSide(){return `<button class="btn pri" data-act="new">New job</button>`+S.jobs.map(j=>`<button class="jobbtn${j.id===S.sel&&S.view==='job'?' on':''}" data-act="pick" data-id="${j.id}"><b>${esc(j.title)}</b><span class="chip ${j.status}">${j.status}</span></button>`).join('')+`<button class="link" data-act="reset">Reset the demo</button>`}
+function vRound(j,r){return `<div class="sh"><h4>${esc(r.title)}</h4><button class="btn pri" data-act="gen"${busy==='gen'?' disabled':''}>${busy==='gen'?'Generating…':'Generate with AI'}</button></div>
+<div class="pm"><label for="pm">Pass mark</label><input id="pm" type="number" min="0" max="100" inputmode="numeric" value="${r.pass}"><button class="btn" data-act="save-pass">Save</button><span class="hint">The lowest interview score out of 100 that passes this round.</span></div>
+${r.sug?`<div class="sugbox"><p><b>AI suggests a pass mark of ${r.sug.pass}.</b> ${esc(r.sug.reason)}</p><div class="acts"><button class="btn pri" data-act="acc-pass">Accept ${r.sug.pass}</button><button class="btn" data-act="dis-pass">Keep ${r.pass}</button></div></div>`:''}
+${r.qs.length?`<ul class="qs">${r.qs.map(q=>`<li class="q ${q.st}">${S.editQ===q.id?`<textarea id="qe" rows="3" aria-label="Question text">${esc(q.text)}</textarea>`:`<p><b>${esc(q.text)}</b></p>`}<p class="small"><span>Sample answer:</span> ${esc(q.answer)}</p><p class="small"><span>Rubric:</span> ${esc(q.rubric)}</p><div class="acts">${q.st==='accepted'?'<span class="chip ok">Accepted</span>':S.editQ===q.id?`<button class="btn pri" data-act="save-q" data-q="${q.id}">Save and accept</button>`:`<span class="chip sugg">AI suggestion</span><button class="btn pri" data-act="acc" data-q="${q.id}">Accept</button><button class="btn" data-act="edit-q" data-q="${q.id}">Edit</button><button class="btn" data-act="del-q" data-q="${q.id}">Delete</button>`}</div></li>`).join('')}</ul>`:'<p class="empty">No questions yet. Generate suggestions to review.</p>'}`}
+function vJob(j){const r=round(j);
+const acts=MOVES[j.status].map(t=>`<button class="btn${t==='open'?' pri':''}" data-act="move" data-to="${t}">${LABEL(j.status,t)}</button>`).join('');
+const desc=S.editDesc?`<textarea id="dd" rows="6" aria-label="Description">${esc(j.desc)}</textarea><div class="acts"><button class="btn pri" data-act="save-desc">Save description</button><button class="btn" data-act="cancel-desc">Cancel</button></div>`
+:j.improved?`<div class="cmp"><div><h4>Current</h4><p class="txt">${esc(j.desc)}</p></div><div class="sug"><h4>Suggested by AI</h4><p class="txt">${esc(j.improved)}</p></div></div><div class="acts"><button class="btn pri" data-act="keep">Keep the AI version</button><button class="btn" data-act="discard">Discard</button></div>`
+:j.desc?`<p class="txt">${esc(j.desc)}</p>`:`<p class="empty">No description yet. Add one, or create the job from a JD file. A job can't open without one.</p>`;
+return `<div class="jh"><div><h2>${esc(j.title)}</h2><p class="meta">${esc(j.dept)}, version ${j.version} <span class="chip ${j.status}">${j.status}</span></p></div><div class="acts">${acts}</div></div>
+${FINAL(j.status)?`<p class="ro">This job is ${j.status}, so it's read-only. Any change returns 409 INC_JOB_007.</p>`:''}
+<section class="sec"><div class="sh"><h3>Description</h3>${S.editDesc||j.improved?'':`<div class="acts" style="margin:0"><button class="btn" data-act="edit-desc">Edit</button><button class="btn" data-act="improve"${busy==='improve'?' disabled':''}>${busy==='improve'?'Improving…':'Improve with AI'}</button></div>`}</div>${desc}</section>
+<section class="sec"><h3>Interview rounds and questions</h3><div class="cols"><div>
+${j.rounds.map(x=>`<button class="rbtn${r&&x.id===r.id?' on':''}" data-act="round" data-id="${x.id}"><b>${esc(x.title)}</b><span>Human 1:1 video, ${x.len} min, pass mark ${x.pass}</span>${x.booked?`<span class="tag">${x.booked} interview${x.booked>1?'s':''} booked</span>`:''}</button>`).join('')||'<p class="empty">No rounds yet.</p>'}
+<div class="add"><label for="rt">Add a round</label><input id="rt" placeholder="Round title"><select id="rf" aria-label="Format"><option>Human 1:1 video</option><option disabled>AI voice, after the AI interview launches</option><option disabled>AI avatar, after the AI interview launches</option></select><select id="rl" aria-label="Length"><option value="30">30 min</option><option value="45" selected>45 min</option><option value="60">60 min</option></select><button class="btn" data-act="add-round">Add round</button></div>
+</div><div>${r?vRound(j,r):'<p class="empty">Add a round to generate its questions.</p>'}</div></div></section>
+<section class="sec"><h3>Activity and API calls</h3><ol class="log">${j.log.slice(0,8).map(e=>`<li><span>${esc(e.t)}</span><code>${esc(e.call)} → ${e.code}</code><span>${esc(e.text)}</span></li>`).join('')}</ol></section>`}
+function vNew(){return `<h2>New job</h2><p class="meta">Type the details, or read them from a JD file.</p>
+<div class="files"><span>Read from a JD file:</span>${FILES.map((f,i)=>`<button class="btn" data-act="file" data-i="${i}"${busy==='file'?' disabled':''}>${esc(f.name)}, ${f.size}</button>`).join('')}</div>
+${busy==='file'?'<p class="hint">Checking the file\'s real size and type, then reading it…</p>':''}
+<div class="form"><label for="nt">Job title</label><input id="nt" value="${esc(draft.title)}"><label for="nd">Department</label><input id="nd" value="${esc(draft.dept)}"><label for="nx">Description</label><textarea id="nx" rows="6">${esc(draft.desc)}</textarea><label for="ns">Skills, separated by commas</label><input id="ns" value="${esc(draft.skills)}"></div>
+<div class="acts"><button class="btn pri" data-act="save-new" data-open="1">Save and open</button><button class="btn" data-act="save-new" data-open="">Save as draft</button><button class="btn" data-act="cancel">Cancel</button></div>`}
+function render(){$('#side').innerHTML=vSide();$('#main').innerHTML=(msg?`<p class="msg ${msg.kind}" role="status">${esc(msg.text)}</p>`:'')+(S.view==='new'?vNew():vJob(job()))}
+const val=id=>{const e=document.getElementById(id);return e?e.value:''};
+function readDraft(){if(S.view==='new')draft={title:val('nt'),dept:val('nd'),desc:val('nx'),skills:val('ns')}}
+function act(a,d){readDraft();msg=null;const j=S.view==='job'?job():null;const r=j&&round(j);const base=j?`/jobs/${j.id}`:'';
+if(a==='pick'){S.sel=d.id;S.view='job';S.editDesc=false;S.editQ='';S.rsel=job().rounds[0]?.id||''}
+else if(a==='new'){S.view='new';draft={title:'',dept:'',desc:'',skills:''}}
+else if(a==='cancel'){S.view='job'}
+else if(a==='reset'){S=fresh();busy=''}
+else if(a==='round'){S.rsel=d.id;S.editQ=''}
+else if(a==='move'){const from=j.status,to=d.to;
+ if(!MOVES[from].includes(to))fail(j,'PATCH '+base,409,'INC_JOB_005',`A job can't move from ${from} to ${to}.`);
+ else if(to==='open'&&!j.desc.trim())fail(j,'PATCH '+base,400,'INC_SYS_001','Add a description before opening the job.');
+ else{j.status=to;j.version++;log(j,'PATCH '+base,200,`Status ${from} → ${to}; event job.status_changed`);say(`Saved: the job is now ${to}.`,'ok')}}
+else if(a==='edit-desc'){if(!guard(j,'PATCH '+base))S.editDesc=true}
+else if(a==='cancel-desc'){S.editDesc=false}
+else if(a==='save-desc'){j.desc=val('dd').trim();j.version++;S.editDesc=false;log(j,'PATCH '+base,200,'Description saved, old text kept in history; event job.description_changed');say('Description saved.','ok')}
+else if(a==='improve'){if(guard(j,`POST ${base}/enhance-description`))return render();
+ if(!j.desc.trim())fail(j,`POST ${base}/enhance-description`,400,'INC_SYS_001','This job has no description to improve.');
+ else{busy='improve';const id=j.id;setTimeout(()=>{const x=S.jobs.find(k=>k.id===id);busy='';if(x){x.improved=improveText(x);log(x,`POST /jobs/${id}/enhance-description`,200,'AI suggestion ready; the description is unchanged until you keep it');say('Compare the two versions, then keep or discard the AI one.','ok')}render()},1100)}}
+else if(a==='keep'){j.desc=j.improved;j.improved='';j.version++;log(j,'PATCH '+base,200,'AI version saved as the description; event job.description_changed');say('The improved description is saved. The old one stays in the history.','ok')}
+else if(a==='discard'){j.improved='';say('Discarded. The description is unchanged.','ok')}
+else if(a==='add-round'){const call=`POST ${base}/rounds`;if(guard(j,call))return render();const t=val('rt').trim();
+ if(!t)fail(j,call,400,'INC_SYS_001','Give the round a title.');
+ else{const nr={id:nid('r'),title:t,len:+val('rl'),pass:70,booked:0,sug:null,qs:[]};j.rounds.push(nr);S.rsel=nr.id;log(j,call,201,`Round added: ${t}`);say('Round added. Generate its questions next.','ok')}}
+else if(a==='gen'){const call=`POST ${base}/rounds/${r.id}/generate-questions`;if(guard(j,call))return render();busy='gen';const jid=j.id,rid=r.id;
+ setTimeout(()=>{busy='';const x=S.jobs.find(k=>k.id===jid),y=x&&x.rounds.find(k=>k.id===rid);if(y){const set=(jid==='j1'&&rid==='r2')?DESIGN:generic(x);set.forEach(s=>y.qs.push(Q(s[0],s[1],s[2],'suggested')));
+ y.sug=y.len>=60?{pass:70,reason:`A ${y.len}-minute round with three in-depth questions: 70 keeps only strong answers.`}:{pass:65,reason:`A ${y.len}-minute early round: 65 lets promising candidates through to later rounds.`};
+ log(x,call,200,'3 questions and a pass mark suggested; saved as suggestions');say('Review each suggestion. Candidates are only asked accepted questions.','ok')}render()},1300)}
+else if(['acc','edit-q','save-q','del-q'].includes(a)){const q=r.qs.find(k=>k.id===d.q),call=`${a==='del-q'?'DELETE':'PATCH'} ${base}/rounds/${r.id}/questions/${d.q}`;if(!q||guard(j,call))return render();
+ if(a==='acc'){q.st='accepted';log(j,call,200,'Question accepted')}
+ else if(a==='edit-q'){S.editQ=q.id}
+ else if(a==='save-q'){q.text=val('qe').trim()||q.text;q.st='accepted';S.editQ='';log(j,call,200,'Question edited and accepted')}
+ else{r.qs=r.qs.filter(k=>k!==q);log(j,call,204,'Suggestion deleted')}}
+else if(a==='acc-pass'||a==='save-pass'){const call=`PATCH ${base}/rounds/${r.id}`;if(guard(j,call))return render();
+ const v=a==='acc-pass'?r.sug.pass:Number(val('pm'));
+ if(r.booked)fail(j,call,409,'INC_JOB_006',"This round can't be changed after its interviews are booked.");
+ else if(!Number.isInteger(v)||v<0||v>100)fail(j,call,400,'INC_SYS_001','The pass mark must be a whole number from 0 to 100.');
+ else{const old=r.pass;r.pass=v;log(j,call,200,`Pass mark ${old} → ${v}${a==='acc-pass'?', with the AI\'s reason':''}`);if(a==='acc-pass')r.sug=null;say(`Pass mark saved: ${v}.`,'ok')}}
+else if(a==='dis-pass'){r.sug=null;say(`Suggestion dismissed. The pass mark stays ${r.pass}.`,'ok')}
+else if(a==='file'){const f=FILES[+d.i];
+ if(!f.ok)say(`400 INC_JOB_002: ${f.name} can't be used. Files must be PDF, DOCX or TXT, up to 10 MB.`,'err');
+ else{busy='file';setTimeout(()=>{busy='';if(S.view==='new'){readDraft();draft={title:draft.title||'QA Automation Engineer',dept:draft.dept||'Quality',desc:"We're looking for a QA automation engineer to build and run automated tests for our web app and APIs. You'll write end-to-end tests, keep the test suite fast and reliable, and work with developers to catch problems before release.",skills:'Playwright, TypeScript, API testing, CI pipelines'};say(`${f.name} read: title, description and skills filled in. Check them before saving.`,'ok')}render()},1200)}}
+else if(a==='save-new'){const open=!!d.open;
+ if(!draft.title.trim())say('400 INC_SYS_001: A job needs a title.','err');
+ else if(open&&!draft.desc.trim())say('400 INC_SYS_001: Add a description before opening the job, or save it as a draft.','err');
+ else{const nj={id:nid('j'),title:draft.title.trim(),dept:draft.dept.trim(),status:open?'open':'draft',version:1,skills:draft.skills.split(',').map(s=>s.trim()).filter(Boolean),desc:draft.desc.trim(),improved:'',rounds:[],log:[]};
+ log(nj,'POST /jobs',201,`Job created as ${open?'open':'a draft'}; event job.created`);S.jobs.unshift(nj);S.sel=nj.id;S.rsel='';S.view='job';say('Job created. Add its interview rounds next.','ok')}}
+render()}
+document.getElementById('app').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b.dataset)});
+render();
+}
+</script>
+</body>
+</html>

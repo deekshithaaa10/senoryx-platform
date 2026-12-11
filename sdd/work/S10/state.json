@@ -23,7 +23,21 @@
       "errors": []
     },
     "critique": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-11T07:01:18+00:00",
+      "evidence": {
+        "acs": 18,
+        "requirements": 32,
+        "spec_hash": "a026d577e31f4ecf",
+        "findings": 24,
+        "by_severity": {
+          "critical": 2,
+          "high": 13,
+          "medium": 9
+        }
+      },
+      "errors": []
     },
     "approve_spec": {
       "status": "pending"
@@ -51,5 +65,5 @@
   "allow_green": {},
   "accepted_scope": {},
   "test_hashes": {},
-  "updated_at": "2026-12-02T10:33:18+00:00"
+  "updated_at": "2026-12-11T07:01:18+00:00"
 }

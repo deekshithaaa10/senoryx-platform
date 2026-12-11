@@ -47,7 +47,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:3px 0}
 </head>
 <body>
 <div class="band">
-<p class="mute">Suhas · Jobs and candidates · architecture brief · 10 December 2026</p>
+<p class="mute">Suhas · Jobs and candidates · architecture brief · updated 11 December 2026</p>
 <h1>Jobs and candidates architecture</h1>
 <p class="lead">Everything a recruiter does before an interview starts runs through the parts on this page. Suhas owns each one end to end: the screens, the APIs, the tables, the file storage, the background workers and the ATS connection.</p>
 <p>Every request follows the same path, and so does every background job. Each flow below is drawn step by step and then explained. Names marked <span class="new">new</span> or <span class="new">proposed</span> don't exist yet and need agreeing with the owner shown.</p>
@@ -99,7 +99,7 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:3px 0}
 <tr><td>Entry</td><td>API Gateway HTTP API, Cognito</td><td>Route list and the roles allowed on each</td><td>Deekshitha: login, token check</td></tr>
 <tr><td>Services</td><td>Node.js 22 Lambdas, Zod, Drizzle</td><td>jobs-questions, candidates-pipeline, ats-billing</td><td>Akhil: shared errors and logging</td></tr>
 <tr><td>Background</td><td>S3 events, SQS, Lambda workers</td><td>jd-resume-parser (Python), csv-bulk-import, ats-webhook-delivery</td><td>Deekshitha: queues in CDK</td></tr>
-<tr><td>AI</td><td>AI router and prompt registry</td><td>Prompts: jd_parse, jd_enhance, question_gen, resume_parse, match_score <span class="new">proposed names</span></td><td>Akhil: router, providers, cost tracking</td></tr>
+<tr><td>AI</td><td>AI router and prompt registry</td><td>Prompts: jd_parse, jd_enhance, question_gen (named in S2), resume_parse, match_score <span class="new">proposed</span></td><td>Akhil: router, providers, cost tracking</td></tr>
 <tr><td>Data</td><td>Aurora PostgreSQL, row-level security</td><td>15 tables and migrations 200–299</td><td>Deekshitha: database, roles, tenant helper</td></tr>
 <tr><td>Files</td><td>S3 with KMS, signed addresses</td><td>Folder layout under each company's prefix</td><td>Deekshitha: bucket, keys, deletion rules</td></tr>
 <tr><td>Events</td><td>Outbox table, then EventBridge</td><td>Writes the job and candidate events</td><td>Akhil: relay</td></tr>
@@ -137,19 +137,19 @@ ul{padding-left:1.2em;margin:8px 0}li{margin:3px 0}
 
 <div class="band" id="states">
 <h2>States</h2>
-<p>These are the only values each status can take; they match the database's checks. Any move not drawn is refused with <code>400</code>.</p>
+<p>These are the only values each status can take; they match the database's checks. Any job move not drawn is refused with <code>409 INC_JOB_005</code>.</p>
 <h3>A job</h3>
-<figure><div class="wide"><svg viewBox="0 0 800 196" style="min-width:640px;max-width:800px" role="img" aria-label="Job states: draft to open when it has a description; open to paused and back; open to filled when every position is filled; open or paused to closed.">
+<figure><div class="wide"><svg viewBox="0 0 800 210" style="min-width:640px;max-width:800px" role="img" aria-label="Job states: a new job starts as draft, or open when it has a description. Draft to open once it has a description; open to paused and back; open to filled when a recruiter marks it; draft, open or paused to closed. Filled and closed are final.">
 <defs><marker id="jm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
 <g font-family="Archivo, sans-serif" fill="currentColor" font-size="13" text-anchor="middle">
 <g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="10" y="24" width="130" height="40" rx="20" stroke="#e4002b" stroke-width="2.4"/><rect x="290" y="24" width="130" height="40" rx="20"/><rect x="620" y="24" width="130" height="40" rx="20"/><rect x="290" y="134" width="130" height="40" rx="20"/><rect x="620" y="134" width="130" height="40" rx="20"/></g>
 <text x="75" y="49">draft</text><text x="355" y="49" font-weight="700">open</text><text x="685" y="49">filled</text><text x="355" y="159">paused</text><text x="685" y="159">closed</text>
-<g stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#jm)"><line x1="142" y1="44" x2="287" y2="44"/><line x1="422" y1="44" x2="617" y2="44"/><line x1="340" y1="66" x2="340" y2="131"/><line x1="370" y1="132" x2="370" y2="67"/><line x1="422" y1="154" x2="617" y2="154"/><polyline points="420,58 560,58 560,120 640,120 640,132"/></g>
-<g font-size="12" style="stroke:var(--bg);stroke-width:4px;paint-order:stroke"><text x="214" y="36">has a description</text><text x="520" y="36">every position filled</text><text x="312" y="104">pause</text><text x="402" y="104">resume</text><text x="520" y="146">close</text><text x="592" y="86" text-anchor="start">close</text></g>
+<g stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#jm)"><line x1="142" y1="44" x2="287" y2="44"/><line x1="422" y1="44" x2="617" y2="44"/><line x1="340" y1="66" x2="340" y2="131"/><line x1="370" y1="132" x2="370" y2="67"/><line x1="422" y1="154" x2="617" y2="154"/><polyline points="420,58 560,58 560,120 640,120 640,132"/><polyline points="75,66 75,196 685,196 685,177"/></g>
+<g font-size="12" style="stroke:var(--bg);stroke-width:4px;paint-order:stroke"><text x="214" y="36">has a description</text><text x="520" y="36">recruiter marks filled</text><text x="312" y="104">pause</text><text x="402" y="104">resume</text><text x="520" y="146">close</text><text x="592" y="86" text-anchor="start">close</text><text x="200" y="200">close</text></g>
 </g></svg></div>
-<figcaption>Only a Recruiter or Org Admin moves a job. A job can't open without a description: <code>400 INC_SYS_001</code> (S2 AC-7).</figcaption></figure>
+<figcaption>A new job starts as draft, or open when it has a description. Only a Recruiter or Org Admin moves a job, and sending the current status again is not a move. A job can't open without a description: <code>400 INC_SYS_001</code>. Filled and closed are final, and the job is then read-only: <code>409 INC_JOB_007</code>. A save with an out-of-date version: <code>409 INC_JOB_008</code> (S2 BR-7, EC-7).</figcaption></figure>
 <div id="statelist"></div>
-<p class="mute">The job and application moves aren't written in S2 or S3 yet. Agree them with your lead and add them before approval.</p>
+<p class="mute">Job moves are settled in S2, approved on 11 December. Application moves aren't in S3 yet: agree them with your lead and add them before S3 is approved.</p>
 </div>
 
 <div class="band" id="data">
@@ -188,6 +188,8 @@ tenants/{tenant_id}/imports/{batch_id}.csv</pre>
 <table class="stack"><thead><tr><th>Event</th><th>Written when</th><th>Payload</th><th>Read by</th></tr></thead><tbody>
 <tr><td><code>job.created</code></td><td>A job is saved</td><td>tenant, job id, status, title</td><td>Akhil: Copilot search</td></tr>
 <tr><td><code>job.jd_uploaded</code></td><td>A JD file has been read</td><td>tenant, job id, document id, result</td><td>Akhil: Copilot search</td></tr>
+<tr><td><code>job.status_changed</code> <span class="new">new</span></td><td>A job moves status</td><td>tenant, job id, from, to</td><td>Candidates, scheduling, Copilot search</td></tr>
+<tr><td><code>job.description_changed</code> <span class="new">new</span></td><td>A description is saved</td><td>tenant, job id, version</td><td>Akhil: Copilot search</td></tr>
 <tr><td><code>candidate.created</code></td><td>A candidate is saved</td><td>tenant, candidate id, source</td><td>Akhil: Copilot search</td></tr>
 <tr><td><code>candidate.csv_uploaded</code></td><td>A CSV import finishes</td><td>tenant, batch id, counts</td><td>Alerts: "import finished"</td></tr>
 <tr><td><code>application.stage_changed</code> <span class="new">new</span></td><td>A stage moves</td><td>tenant, application id, from, to</td><td>Reports, ATS webhooks</td></tr>
@@ -249,10 +251,10 @@ sdd/evals/                         innoclique-jd-questions-v1/  innoclique-match
 <ol class="steps">
 <li><div><b>Timeline.</b> The SOW's Phase 1 is 22 working days, with an AI avatar demo by day 3. The team plan is about 9 weeks with the AI interview last.</div></li>
 <li><div><b>Phase 2 items in the specs:</b> the question bank (S2), and match score and resume upload (S3). The SOW puts them in Phase 2.</div></li>
-<li><div><b>Phase 1 items missing from S2:</b> AI improvement of the job description, and AI-suggested pass marks. Flow 1 and flow 3 show where they fit.</div></li>
+<li><div><b>Teammates to agree S2's new parts:</b> Akhil, the events <code>job.status_changed</code> and <code>job.description_changed</code> and the three prompts. Deekshitha, S9 using the same pass-mark rule: the lowest interview score that passes the round. Praneeth, what a paused or closed job means for scheduling.</div></li>
 <li><div><b>CSV import</b> isn't in the SOW. Keep it, or drop it until asked.</div></li>
 <li><div><b>The AI provider:</b> the SOW names Gemini or OpenAI, while E1 keeps AI processing of candidate data in India by default. This affects resume reading and match score.</div></li>
-<li><div><b>Job and application moves</b> in States, the <span class="new">new</span> event, the prompt names and the file layout all need agreeing with their owners.</div></li>
+<li><div><b>Application moves</b> in States, the <code>application.stage_changed</code> event and the file layout still need agreeing. Job moves are settled in S2.</div></li>
 <li><div><b>Which team plan</b> applies. In the workbook, reports and the interview waiting room are Suhas's and the ATS connection is Deekshitha's.</div></li>
 </ol>
 </div>
@@ -271,13 +273,13 @@ const FL=[
 ['J','D','job + audit + outbox','c','One transaction with the company set. Status draft, or open if it has a description.'],
 ['J','W','201 job','r','The new id and version. The page opens on the job.'],
 ['D','E','job.created','r','The outbox relay publishes it after commit.'],
-['U','W','Improve with AI','c','Phase 1 in the SOW, not yet in S2.'],
-['W','J','POST /jobs/:id/enhance','c','Proposed endpoint. Passes the same gateway checks as step 3.'],
+['U','W','Improve with AI','c','SOW Phase 1; S2 REQ-5. Works on typed descriptions and ones read from files.'],
+['W','J','POST /jobs/:id/enhance-description','c','Passes the same gateway checks as step 3. A job with no description: 400 INC_SYS_001.'],
 ['J','R','prompt jd_enhance','c','Sends the description and job fields only. No candidate data, so the India rule does not apply.'],
-['R','J','improved text','r','Checked for length and format before saving. Unusable twice: 503 INC_AI_001.'],
-['J','D','save jd_ai_enhanced_text','c','Kept separate; the original is never overwritten.'],
+['R','J','improved text','r','Must match the jd_enhance schema and be at most 20,000 characters. Asked twice at most and 25 s in all, then 503 INC_AI_001 (S2 ERR-2).'],
+['J','D','save jd_ai_enhanced_text','c','Kept separate; jd_raw_text never changes here.'],
 ['J','W','both versions','r','Shown side by side.'],
-['U','W','keep it, open the job','c','PATCH /jobs/:id copies it into the description and sets status open.']]},
+['U','W','keep it, open the job','c','The page saves the text as the description with PATCH /jobs/:id, carrying the version it read, and sets status open. Audit keeps the old text; job.description_changed and job.status_changed are written.']]},
 {t:'2 · Create a job from a job description file',ph:1,a:'UWJSQPRDE',s:[
 ['U','W','choose a JD file','c','PDF, DOCX or TXT, up to 10 MB.'],
 ['W','J','POST /jobs (draft)','c','Title only; the description comes from the file.'],
@@ -297,15 +299,15 @@ const FL=[
 {t:'3 · Interview questions for a round',ph:1,a:'UWJRD',s:[
 ['U','W','Generate on a round','c','Round format must be Human 1:1 until the AI interview exists.'],
 ['W','J','POST …/generate-questions','c','Answers within the request: 8 seconds at the 95th percentile (S2).'],
-['J','D','read job and round','c','Description, skills, level, round length.'],
+['J','D','read job and round','c','Saved description, skills, and the round\'s title, format and length.'],
 ['J','R','prompt question_gen','c','Asks for questions, sample answers, a rubric and a pass mark (SOW Phase 1).'],
 ['R','J','questions as JSON','r','One router call; the router handles provider fallback.'],
-['J','J','check against schema','c','Invalid: ask once more. Invalid again: 503 INC_AI_001 and the round is unchanged (S2 AC-13).'],
-['J','D','save as suggested','c','job_round_questions with review_status suggested.'],
+['J','J','check against schema','c','Invalid, or a pass mark outside 0 to 100: ask once more. Invalid again, or 25 s gone: 503 INC_AI_001 and the round is unchanged (S2 ERR-1).'],
+['J','D','save as suggested','c','Questions with review_status suggested; the pass mark and its reason in suggested_passing_score and suggested_passing_reason.'],
 ['J','W','suggestions','r','Shown with their sample answers and rubric.'],
 ['U','W','accept, edit or delete','c','Nothing reaches candidates until accepted.'],
-['W','J','PATCH …/questions/:qid','c','Accepting copies the final text; later edits to the bank never change it.'],
-['J','D','accepted + audit','c','Only accepted questions are visible to the interview room.']]},
+['W','J','PATCH …/questions/:qid','c','Accepting copies the final text; later edits to the bank never change it. PATCH …/rounds/:rid accepts the pass mark.'],
+['J','D','accepted + audit','c','Only accepted questions are visible to the interview room. The audit row keeps the old and new pass mark and the AI\'s reason.']]},
 {t:'4 · Add a candidate to a job',ph:1,a:'UWCDEK',s:[
 ['U','W','add a candidate','c','Name, email, phone.'],
 ['W','C','POST /candidates','c','Email is compared without case; phone in E.164 format.'],
@@ -379,7 +381,7 @@ const x1=2+vs.length*(w+g)-g;if(ss.length){s+=`<text x="${x1+gap/2}" y="29" font
 return `<h3>${esc(n)}</h3><figure><div class="wide"><svg viewBox="0 0 ${W} 48" style="min-width:${Math.min(W,820)}px;max-width:${W}px" role="img" aria-label="${esc(n)}: ${esc([...vs,...ss].join(', '))}">${s}</g></svg></div><figcaption>${esc(r[0].toUpperCase()+r.slice(1))}.</figcaption></figure>`}).join('');
 
 const T=[['job_round_questions',20,20,['id','round_id → job_rounds','source_bank_id → question_bank','question_text','sample_answer','scoring_rubric','*review_status (new)','source_origin','weight']],
-['job_rounds',300,20,['id','job_id → jobs','*round_order (deferrable unique)','title','interview_mode','duration_minutes','passing_score','weight_percent','kit_status (unused)']],
+['job_rounds',300,20,['id','job_id → jobs','*round_order (deferrable unique)','title','interview_mode','duration_minutes','passing_score','*suggested_passing_score (new)','*suggested_passing_reason (new)']],
 ['jobs',580,20,['id','title, department','status','*jd_raw_text (empty while draft)','jd_ai_enhanced_text','jd_parsed_json','must_have / nice_to_have','benchmark_score','positions_target','version']],
 ['job_documents',860,20,['id','job_id → jobs','file_name, mime_type','file_size_bytes','s3_key','parse_status']],
 ['question_bank',20,270,['id','*tenant_id (null = platform)','scope','question_type, difficulty','skill_tags','question_text','sample_answer']],
@@ -400,11 +402,12 @@ const e=document.getElementById('er');e.setAttribute('viewBox','0 0 1120 '+(500+
 
 const API=[['POST /jobs','Create a job, draft or open','201 job','INC_SYS_001, INC_AUTH_002',1],
 ['GET /jobs, GET /jobs/:id','List and read jobs','200','404 INC_JOB_001',1],
-['PATCH /jobs/:id','Edit, open, pause, close','200 job','400 without a description, 409 stale version',1],
-['POST /jobs/:id/enhance','Improve the description with AI (new)','200 text','503 INC_AI_001',1],
+['PATCH /jobs/:id','Edit, open, pause, fill, close (sends the version it read)','200 job','400 without a description; 409 INC_JOB_005 move not allowed, INC_JOB_007 job closed, INC_JOB_008 stale version',1],
+['POST /jobs/:id/enhance-description','Improve the description with AI','200 text','400 no description, 503 INC_AI_001',1],
 ['POST /jobs/:id/jd-upload-url','Upload address for a JD file','200 address','400 INC_JOB_002',1],
 ['POST /jobs/:id/rounds','Add a round','201 round','400 AI format too early',1],
-['PATCH /jobs/:id/rounds/reorder','Reorder rounds','200','409 INC_JOB_004 (new)',1],
+['PATCH /jobs/:id/rounds/:rid','Change a round; accept a pass mark','200 round','409 INC_JOB_006 interviews booked',1],
+['PATCH /jobs/:id/rounds/reorder','Reorder rounds','200','409 INC_JOB_004',1],
 ['POST /jobs/:id/rounds/:rid/generate-questions','AI question suggestions','200 suggestions','503 INC_AI_001',1],
 ['POST, PATCH, DELETE …/questions/:qid','Add, accept, edit, remove','200 / 204','404',1],
 ['POST /candidates, GET /candidates/:id','Add and read a candidate','201 / 200','409 INC_CAND_001, 410 INC_CAND_004',1],

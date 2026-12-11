@@ -37,3 +37,10 @@
 {"at": "2026-12-02T10:33:19+00:00", "attempt": 2, "item": "S7", "item_type": "story", "result": "failed", "stage": "spec", "type": "gate"}
 {"at": "2026-12-10T10:12:12+00:00", "attempt": 1, "item": "S2", "item_type": "story", "result": "failed", "stage": "critique", "type": "gate"}
 {"at": "2026-12-10T10:16:43+00:00", "attempt": 2, "item": "S2", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-11T05:55:21+00:00", "attempt": 1, "item": "S2", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-11T05:55:21+00:00", "by": "Suhasvarma2003", "gate": "spec", "item": "S2", "type": "approval"}
+{"at": "2026-12-11T06:00:29+00:00", "attempt": 1, "item": "S2", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-11T06:31:29+00:00", "attempt": 1, "item": "S3", "item_type": "story", "result": "failed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-11T06:34:44+00:00", "attempt": 1, "item": "S10", "item_type": "story", "result": "failed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-11T06:44:22+00:00", "attempt": 2, "item": "S3", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-11T07:01:18+00:00", "attempt": 2, "item": "S10", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}

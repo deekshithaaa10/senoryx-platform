@@ -2,7 +2,7 @@
   "id": "S3",
   "type": "story",
   "title": "Unique Candidate Pipeline, CSV Import and Overlap-Safe Scheduling",
-  "ai": false,
+  "ai": true,
   "parent": "E1",
   "children": [],
   "related": null,
@@ -23,7 +23,22 @@
       "errors": []
     },
     "critique": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-11T06:44:22+00:00",
+      "evidence": {
+        "acs": 26,
+        "requirements": 28,
+        "spec_hash": "8090a709498deb1f",
+        "findings": 27,
+        "by_severity": {
+          "critical": 1,
+          "high": 15,
+          "medium": 9,
+          "low": 2
+        }
+      },
+      "errors": []
     },
     "approve_spec": {
       "status": "pending"
@@ -38,7 +53,7 @@
       "status": "pending"
     },
     "eval": {
-      "status": "skipped"
+      "status": "pending"
     },
     "review": {
       "status": "pending"
@@ -51,5 +66,5 @@
   "allow_green": {},
   "accepted_scope": {},
   "test_hashes": {},
-  "updated_at": "2026-12-02T08:37:44+00:00"
+  "updated_at": "2026-12-11T06:44:22+00:00"
 }

@@ -1,0 +1,12 @@
+{
+  "name": "sdd-aidlc",
+  "owner": {"name": "Agent-Dev team"},
+  "metadata": {"description": "Spec-driven + eval-driven AI development lifecycle for new projects."},
+  "plugins": [
+    {
+      "name": "sdd",
+      "source": "./plugins/sdd",
+      "description": "Spec-driven + eval-driven AIDLC: /sdd:* commands, 8 role agents, skills, enforcement hooks and a deterministic gate CLI (specs with AC IDs, red/green AC-tagged tests, traceability, golden-set evals, root-cause triage, defect metrics)."
+    }
+  ]
+}

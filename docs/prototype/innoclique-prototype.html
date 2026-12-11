@@ -1,0 +1,3010 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Innoclique — AI-Enabled Interview Platform Prototype</title>
+<style>
+:root{
+  --brand:#0B6EFD;
+  --brand-dark:#0854C7;
+  --brand-soft:#EBF3FF;
+  --amber:#F59E0B;
+  --amber-soft:#FEF3C7;
+  --ink:#0F172A;
+  --muted:#64748B;
+  --bg:#F8FAFC;
+  --card:#FFFFFF;
+  --line:#E2E8F0;
+  --ok:#059669;
+  --ok-soft:#D1FAE5;
+  --danger:#DC2626;
+  --danger-soft:#FEE2E2;
+  --radius:12px;
+  --shadow:0 1px 3px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
+  font:14px/1.5 "Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  color:var(--ink);
+  background:var(--bg);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit}
+h1,h2,h3,p{margin:0}
+h1{font-size:1.5rem;font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.05rem;font-weight:650;letter-spacing:-.01em}
+h3{font-size:.95rem;font-weight:650}
+
+/* Layout */
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:248px;flex:none;background:var(--card);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:18px 14px;position:sticky;top:0;height:100vh;overflow-y:auto;z-index:20
+}
+.brand-wrap{padding:2px 6px 16px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.brand-logo{display:block;width:100%;max-width:216px;height:auto}
+.brand-sub{font-size:.72rem;color:var(--muted);margin-top:4px;font-weight:500}
+
+.role-box{margin-bottom:14px}
+.role-box label{display:block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+.role-box select{
+  width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+  background:#F8FAFC;color:var(--ink);font-weight:600;font-size:.85rem;cursor:pointer
+}
+.role-box select:focus{outline:2px solid var(--brand);border-color:var(--brand)}
+
+.nav-group{display:flex;flex-direction:column;gap:3px}
+.nav-btn{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  border:0;background:transparent;color:#334155;padding:9px 11px;border-radius:8px;
+  font-size:.88rem;font-weight:550;text-align:left;cursor:pointer;transition:.15s
+}
+.nav-btn:hover{background:#F1F5F9;color:var(--ink)}
+.nav-btn.active{background:var(--brand-soft);color:var(--brand-dark);font-weight:650}
+.nav-left{display:flex;align-items:center;gap:9px}
+.nav-count{font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:99px;background:#E2E8F0;color:#334155}
+.nav-btn.active .nav-count{background:var(--brand);color:#fff}
+
+.sidebar-foot{
+  margin-top:auto;padding-top:14px;border-top:1px solid var(--line);
+  display:flex;align-items:center;gap:10px
+}
+.avatar{
+  width:34px;height:34px;border-radius:50%;background:var(--brand-soft);color:var(--brand-dark);
+  display:grid;place-items:center;font-weight:700;font-size:.8rem;flex:none
+}
+.foot-meta b{display:block;font-size:.84rem}
+.foot-meta small{display:block;font-size:.74rem;color:var(--muted)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{
+  height:58px;background:var(--card);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 24px;position:sticky;top:0;z-index:10
+}
+.topbar-left{display:flex;align-items:center;gap:10px}
+.menu-btn{display:none;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+.crumb{font-size:.86rem;color:var(--muted)}
+.crumb b{color:var(--ink)}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.phase-pill{
+  font-size:.74rem;font-weight:650;padding:4px 10px;border-radius:99px;
+  background:var(--brand-soft);color:var(--brand-dark);white-space:nowrap
+}
+.content{padding:24px;max-width:1240px;width:100%;margin:0 auto}
+
+/* Page header & controls */
+.page-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.page-head p{color:var(--muted);font-size:.88rem;margin-top:3px}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:8px 13px;border-radius:8px;border:1px solid var(--line);background:#fff;
+  color:var(--ink);font-size:.84rem;font-weight:600;cursor:pointer;transition:.15s
+}
+.btn:hover{background:#F8FAFC;border-color:#CBD5E1}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-dark);border-color:var(--brand-dark)}
+.btn-danger{background:#fff;border-color:#FECACA;color:var(--danger)}
+.btn-danger:hover{background:var(--danger-soft)}
+.btn-sm{padding:5px 10px;font-size:.78rem}
+
+/* Cards, Metrics, Grids */
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.metric{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;text-align:left;cursor:pointer;transition:.15s;box-shadow:var(--shadow)
+}
+.metric:hover{border-color:var(--brand);transform:translateY(-1px)}
+.metric span{display:block;font-size:.78rem;color:var(--muted);font-weight:600}
+.metric strong{display:block;font-size:1.75rem;line-height:1.25;margin:4px 0;color:var(--ink)}
+.metric small{display:block;font-size:.75rem;color:var(--muted)}
+
+.grid-2{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;align-items:start}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;box-shadow:var(--shadow);margin-bottom:16px
+}
+.card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.card-head p{font-size:.82rem;color:var(--muted);margin-top:2px}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:.74rem;font-weight:650;white-space:nowrap}
+.b-blue{background:var(--brand-soft);color:var(--brand-dark)}
+.b-green{background:var(--ok-soft);color:#065F46}
+.b-amber{background:var(--amber-soft);color:#92400E}
+.b-red{background:var(--danger-soft);color:#991B1B}
+.b-gray{background:#F1F5F9;color:#475569}
+
+/* Tables & Lists */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:.85rem}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.sub{display:block;font-size:.76rem;color:var(--muted);font-weight:400}
+
+.list-item{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 0;border-top:1px solid #F1F5F9
+}
+.list-item:first-child{border-top:0;padding-top:0}
+.list-item:last-child{padding-bottom:0}
+
+/* Tabs & Filters */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tab{
+  padding:6px 12px;border-radius:8px;border:1px solid transparent;background:transparent;
+  color:var(--muted);font-size:.83rem;font-weight:600;cursor:pointer
+}
+.tab:hover{background:#F1F5F9;color:var(--ink)}
+.tab.active{background:var(--brand-soft);color:var(--brand-dark);border-color:#BFDBFE}
+
+.search-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.input,select.input,textarea.input{
+  padding:8px 11px;border:1px solid #CBD5E1;border-radius:8px;background:#fff;color:var(--ink);font-size:.86rem
+}
+.input:focus{outline:2px solid var(--brand);border-color:var(--brand)}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:.8rem;font-weight:650;color:#334155}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* Progress / Pipeline bars */
+.bar-row{display:grid;grid-template-columns:92px 1fr 28px;align-items:center;gap:10px;margin-bottom:10px;font-size:.82rem}
+.bar-track{height:8px;background:#E2E8F0;border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;background:var(--brand);border-radius:99px}
+
+/* Live Interview Room — Google Meet-Inspired Cinema Stage */
+.meet-lobby{display:grid;grid-template-columns:1.35fr 1fr;gap:22px;align-items:center;max-width:1060px;margin:8px auto}
+.lobby-preview{
+  background:radial-gradient(circle at 30% 20%,#1E293B,#0F172A 75%);color:#fff;
+  border-radius:18px;min-height:340px;position:relative;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:24px;overflow:hidden;box-shadow:0 16px 36px rgba(15,23,42,.18)
+}
+.lobby-avatar{
+  width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,#0B6EFD,#38BDF8);
+  display:grid;place-items:center;font-size:2rem;font-weight:700;color:#fff;box-shadow:0 0 0 8px rgba(11,110,253,.22)
+}
+.lobby-top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lobby-controls{position:absolute;bottom:16px;display:flex;gap:10px}
+.lobby-circle{
+  width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
+  background:rgba(15,23,42,.72);color:#fff;display:grid;place-items:center;cursor:pointer;font-size:.78rem;font-weight:700
+}
+.lobby-circle.off{background:#DC2626;border-color:#DC2626}
+.lobby-panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+
+.meet-shell{
+  background:#111622;color:#F8FAFC;border-radius:18px;overflow:hidden;
+  box-shadow:0 20px 48px rgba(15,23,42,.24);display:flex;flex-direction:column;min-height:620px
+}
+.meet-top{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 18px;background:rgba(15,23,42,.85);border-bottom:1px solid rgba(255,255,255,.08)
+}
+.meet-pill-dark{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;
+  background:rgba(255,255,255,.08);color:#E2E8F0;font-size:.76rem;font-weight:600;border:1px solid rgba(255,255,255,.1)
+}
+.meet-shield{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;
+  background:rgba(16,185,129,.18);color:#6EE7B7;font-size:.75rem;font-weight:650;border:1px solid rgba(16,185,129,.35)
+}
+.meet-body{flex:1;display:flex;min-height:480px;position:relative;padding:16px;gap:14px}
+.meet-stage{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;position:relative}
+.meet-hero{
+  flex:1;min-height:390px;border-radius:16px;position:relative;overflow:hidden;
+  background:radial-gradient(circle at 50% 35%,#1E293B,#0B1120 80%);
+  border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px
+}
+.meet-hero.speaking{box-shadow:inset 0 0 0 2px rgba(11,110,253,.75)}
+.hero-avatar{
+  width:116px;height:116px;border-radius:50%;background:linear-gradient(135deg,#0B6EFD,#2563EB);
+  display:grid;place-items:center;font-size:2.3rem;font-weight:700;color:#fff;
+  box-shadow:0 0 0 12px rgba(11,110,253,.18)
+}
+.hero-avatar.ai-orb{
+  background:radial-gradient(circle at 35% 30%,#38BDF8,#0B6EFD 55%,#F59E0B);
+  animation:pulseOrb 2.4s ease-in-out infinite
+}
+@keyframes pulseOrb{
+  0%,100%{box-shadow:0 0 0 10px rgba(11,110,253,.22),0 0 36px rgba(56,189,248,.28)}
+  50%{box-shadow:0 0 0 22px rgba(11,110,253,.12),0 0 54px rgba(245,158,11,.35)}
+}
+.hero-name{
+  position:absolute;left:16px;bottom:16px;background:rgba(15,23,42,.78);backdrop-filter:blur(6px);
+  padding:5px 11px;border-radius:8px;font-size:.82rem;font-weight:600
+}
+.hero-captions{
+  position:absolute;left:50%;bottom:18px;transform:translateX(-50%);max-width:74%;
+  background:rgba(15,23,42,.86);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);
+  padding:8px 14px;border-radius:10px;font-size:.82rem;color:#F1F5F9;text-align:center
+}
+.pip-tile{
+  position:absolute;right:16px;bottom:16px;width:168px;height:108px;border-radius:12px;
+  background:linear-gradient(145deg,#273449,#162032);border:1.5px solid rgba(255,255,255,.18);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(0,0,0,.4)
+}
+.pip-av{width:40px;height:40px;border-radius:50%;background:#334155;color:#fff;display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.pip-tag{position:absolute;left:8px;bottom:6px;font-size:.7rem;color:#CBD5E1}
+
+/* Split-stage Whiteboard (Google Meet Presentation Mode) */
+.meet-split{flex:1;display:grid;grid-template-columns:1.85fr 1fr;gap:12px;min-height:390px}
+.wb-stage{background:#fff;color:var(--ink);border-radius:14px;padding:12px;display:flex;flex-direction:column}
+.wb-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.wb-canvas{width:100%;flex:1;min-height:310px;border:1px dashed #CBD5E1;border-radius:10px;background:#F8FAFC;cursor:crosshair;touch-action:none;display:block}
+.filmstrip{display:flex;flex-direction:column;gap:10px}
+.film-tile{
+  flex:1;min-height:140px;border-radius:12px;background:linear-gradient(145deg,#1E293B,#0F172A);
+  border:1px solid rgba(255,255,255,.1);position:relative;display:grid;place-items:center
+}
+.swatch{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #CBD5E1;cursor:pointer;padding:0}
+.swatch.active{box-shadow:0 0 0 2px var(--brand)}
+
+/* Google Meet Floating Right Drawer */
+.meet-drawer{
+  width:340px;flex:none;background:#fff;color:var(--ink);border-radius:14px;
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.35)
+}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.drawer-body{padding:14px;overflow-y:auto;flex:1;max-height:440px}
+
+/* Google Meet Bottom Control Dock */
+.meet-dock{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 20px;background:#161C2A;border-top:1px solid rgba(255,255,255,.08)
+}
+.dock-left{display:flex;align-items:center;gap:10px;font-size:.82rem;color:#CBD5E1}
+.dock-center{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dock-right{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dock-btn{
+  height:40px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.14);
+  background:#242D40;color:#F8FAFC;font-size:.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s
+}
+.dock-btn:hover{background:#313D56}
+.dock-btn.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.dock-btn.muted{background:#DC2626;border-color:#DC2626;color:#fff}
+.dock-btn.accent{background:rgba(245,158,11,.18);border-color:rgba(245,158,11,.45);color:#FCD34D}
+.dock-btn.end{background:#DC2626;border-color:#DC2626;color:#fff;padding:0 18px}
+.dock-btn.end:hover{background:#B91C1C}
+
+.check-row{display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#F8FAFC;margin-bottom:10px;font-size:.82rem}
+.check-row input{margin-top:3px}
+
+/* Modal & Toast */
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;
+  align-items:center;justify-content:center;padding:16px;z-index:50
+}
+.modal-backdrop.open{display:flex}
+.modal{
+  background:#fff;border-radius:14px;width:min(560px,100%);max-height:88vh;overflow-y:auto;
+  padding:20px;box-shadow:0 20px 40px rgba(15,23,42,.2)
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.toast{
+  position:fixed;right:20px;bottom:20px;background:#0F172A;color:#fff;padding:10px 15px;
+  border-radius:9px;font-size:.84rem;font-weight:550;box-shadow:0 8px 20px rgba(15,23,42,.25);
+  z-index:60;display:none
+}
+.toast.show{display:block}
+
+/* Code / API box */
+.code-box{
+  background:#0F172A;color:#E2E8F0;padding:12px;border-radius:8px;
+  font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto
+}
+
+/* Voice & Chat Action Copilot */
+.copilot-trigger{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;
+  border:1px solid #BFDBFE;background:var(--brand-soft);color:var(--brand-dark);
+  font-size:.82rem;font-weight:700;cursor:pointer;transition:.15s
+}
+.copilot-trigger:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
+.copilot-trigger kbd{
+  font:600 .68rem/1 ui-monospace,monospace;padding:2px 5px;border-radius:4px;
+  background:rgba(255,255,255,.75);color:var(--brand-dark);border:1px solid #BFDBFE
+}
+.copilot-panel{
+  position:fixed;top:58px;right:0;bottom:0;width:370px;max-width:100vw;background:#fff;
+  border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(15,23,42,.12);
+  display:none;flex-direction:column;z-index:40
+}
+.copilot-panel.open{display:flex}
+body.copilot-open .content{margin-right:370px}
+.cp-head{
+  padding:14px 16px;border-bottom:1px solid var(--line);display:flex;
+  align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#F8FAFC,#EBF3FF)
+}
+.cp-title{display:flex;align-items:center;gap:8px}
+.cp-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(5,150,105,.2)}
+.cp-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.cp-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.cp-chip{
+  font-size:.75rem;font-weight:600;padding:5px 10px;border-radius:99px;border:1px solid #CBD5E1;
+  background:#F8FAFC;color:#334155;cursor:pointer;text-align:left;transition:.15s
+}
+.cp-chip:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark)}
+.cp-msg{max-width:92%;padding:10px 12px;border-radius:12px;font-size:.83rem;line-height:1.45}
+.cp-msg.user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
+.cp-msg.bot{align-self:flex-start;background:#F1F5F9;color:var(--ink);border-bottom-left-radius:4px}
+.cp-action-card{
+  margin-top:8px;padding:9px 10px;border-radius:8px;background:#fff;border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:6px
+}
+.cp-foot{padding:12px;border-top:1px solid var(--line);background:#fff}
+.cp-voice-bar{
+  display:none;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 10px;border-radius:8px;background:#FEF2F2;color:#991B1B;
+  font-size:.78rem;font-weight:650;margin-bottom:8px;border:1px solid #FECACA
+}
+.cp-voice-bar.listening{display:flex}
+.cp-input-row{display:flex;gap:6px;align-items:center}
+.cp-input-row input{flex:1;min-width:0}
+.mic-btn{
+  width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#F8FAFC;
+  color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none;font-size:1rem;transition:.15s
+}
+.mic-btn:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark)}
+.mic-btn.recording{background:#DC2626;border-color:#DC2626;color:#fff;animation:pulseMic 1.2s infinite}
+@keyframes pulseMic{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}50%{box-shadow:0 0 0 8px rgba(220,38,38,0)}}
+
+.top-pill-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;
+  border:1px solid var(--line);background:#fff;color:var(--ink);font-size:.8rem;font-weight:650;cursor:pointer;transition:.15s
+}
+.top-pill-btn:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark)}
+.top-pill-btn.active{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark)}
+.alert-dot{
+  display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;
+  background:#DC2626;color:#fff;font-size:.7rem;font-weight:700
+}
+.switch-pill{
+  padding:4px 10px;border-radius:99px;font-size:.74rem;font-weight:650;border:1px solid var(--line);cursor:pointer;background:#F1F5F9;color:#475569
+}
+.switch-pill.on{background:var(--ok-soft);color:#065F46;border-color:#A7F3D0}
+
+/* Contextual Vertical Activity Timeline */
+.timeline{position:relative;padding-left:22px;margin:4px 0 0}
+.timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl-item{position:relative;padding:0 0 14px 10px}
+.tl-item:last-child{padding-bottom:0}
+.tl-dot{
+  position:absolute;left:-20px;top:4px;width:12px;height:12px;border-radius:50%;
+  background:var(--brand);border:2px solid #fff;box-shadow:0 0 0 2px #BFDBFE
+}
+.tl-dot.ok{background:var(--ok);box-shadow:0 0 0 2px #A7F3D0}
+.tl-dot.amber{background:var(--amber);box-shadow:0 0 0 2px #FDE68A}
+.tl-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.84rem}
+.tl-meta{font-size:.76rem;color:var(--muted);margin-top:2px}
+
+/* Simplified Post-Interview Feedback Screen */
+.fb-shell{max-width:680px;margin:0 auto}
+.fb-ai-banner{
+  background:linear-gradient(135deg,#EBF3FF,#F8FAFC);border:1px solid #BFDBFE;
+  border-radius:14px;padding:16px;margin-bottom:16px
+}
+.verdict-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 14px}
+.verdict-pill{
+  padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;
+  font-weight:700;font-size:.88rem;cursor:pointer;text-align:center;transition:.15s
+}
+.verdict-pill:hover{border-color:#94A3B8}
+.verdict-pill.v-adv.active{background:var(--ok-soft);border-color:var(--ok);color:#065F46}
+.verdict-pill.v-hold.active{background:var(--amber-soft);border-color:var(--amber);color:#92400E}
+.verdict-pill.v-dec.active{background:var(--danger-soft);border-color:var(--danger);color:#991B1B}
+.score-row{display:flex;align-items:center;gap:14px}
+.score-row input[type=range]{flex:1;accent-color:var(--brand)}
+.score-num{font-size:1.35rem;font-weight:750;color:var(--brand-dark);min-width:68px;text-align:right}
+
+/* Responsive */
+@media(max-width:960px){
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-2,.meet-lobby,.meet-split{grid-template-columns:1fr}body.copilot-open .content{margin-right:0}.meet-drawer{position:absolute;right:12px;top:12px;bottom:12px;z-index:5;width:min(340px,92%)}
+}
+@media(max-width:760px){
+  .sidebar{position:fixed;left:-260px;transition:left .2s ease;box-shadow:0 12px 32px rgba(15,23,42,.2)}
+  body.nav-open .sidebar{left:0}
+  .menu-btn{display:inline-flex}
+  .content{padding:16px}
+  .video-grid,.field-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" id="menuToggle" aria-label="Toggle menu">☰</button>
+        <div class="crumb">Innoclique <span>/</span> <b id="crumb">Overview</b></div>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="top-pill-btn" id="alertsTopBtn">🔔 Alerts <span class="alert-dot" id="alertUnreadBadge">3</span></button>
+        <button type="button" class="copilot-trigger" id="copilotToggleBtn" aria-expanded="false">✦ Copilot · Voice & Chat <kbd>⌘K</kbd></button>
+      </div>
+    </header>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<aside class="copilot-panel" id="copilotPanel" aria-label="Innoclique Action Copilot">
+  <div class="cp-head">
+    <div class="cp-title">
+      <span class="cp-dot"></span>
+      <div>
+        <b style="display:block;font-size:.9rem">Innoclique Copilot</b>
+        <small style="font-size:.72rem;color:var(--muted)">Chat or speak — zero manual forms</small>
+      </div>
+    </div>
+    <button type="button" class="btn btn-sm" id="closeCopilotBtn" aria-label="Close Copilot">×</button>
+  </div>
+  <div class="cp-body" id="copilotBody"></div>
+  <div class="cp-foot">
+    <div class="cp-voice-bar" id="voiceStatusBar">
+      <span>● Listening... speak your command</span>
+      <button type="button" class="btn btn-sm" id="stopVoiceBtn">Stop</button>
+    </div>
+    <form class="cp-input-row" id="copilotForm">
+      <button type="button" class="mic-btn" id="voiceMicBtn" title="Speak command (Voice)">🎙</button>
+      <input type="text" id="copilotInput" class="input" placeholder="Tell Copilot what to do..." autocomplete="off">
+      <button type="submit" class="btn btn-primary">Run</button>
+    </form>
+  </div>
+</aside>
+
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+const LOGO_SRC = "data:image/jpeg;base64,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";
+
+const todayOffset = (d = 0) => {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + d);
+  return dt.toISOString().slice(0, 10);
+};
+
+/* Single unified source of truth — zero split data stores */
+const INITIAL_STATE = {
+  role: 'Recruiter',
+  view: 'Overview',
+  queueActor: 'Jordan Lee',
+  selectedJobId: '',
+  selectedCandidateId: '',
+  selectedReportId: '',
+  selectedInterviewId: 'int-1',
+  settingsTab: 'Team',
+  queueFilter: 'Open',
+  interviewFilter: 'All',
+  jobSearch: '',
+  candSearch: '',
+  roomState: {
+    verified: false,
+    phase: 'lobby',
+    otpCode: '482910',
+    consentRec: true,
+    consentSpoof: true,
+    mode: 'Human 1:1 Video',
+    micOn: true,
+    camOn: true,
+    captionsOn: true,
+    whiteboardOpen: false,
+    drawerOpen: false,
+    rightTab: 'Questions',
+    bookmarks: [],
+    fbScore: 86,
+    fbVerdict: 'Advance',
+    fbStrengths: '',
+    fbGaps: '',
+    fbPrompt: ''
+  },
+  jobs: [
+    {
+      id: 'job-1',
+      title: 'Senior Full-Stack Engineer',
+      department: 'Engineering',
+      roundType: 'AI Voice + Human 1:1',
+      benchmark: 75,
+      positions: 2,
+      status: 'Open',
+      description: 'Build multi-tenant AWS Serverless APIs and React frontends with strong focus on performance, security, and clean architecture.',
+      questions: [
+        { q: 'How would you isolate tenant data in an AWS Serverless REST API?', sample: 'Use Cognito tenant claims in Lambda authorizers, partition keys prefixed by tenantId, and S3 bucket policies with tenant prefixes.' },
+        { q: 'Walk through a latency bottleneck you diagnosed in production.', sample: 'Look for structured tracing (CloudWatch/X-Ray), root-cause isolation, and measurable before/after metrics.' }
+      ]
+    },
+    {
+      id: 'job-2',
+      title: 'Product Designer',
+      department: 'Design',
+      roundType: 'AI Avatar + Human 1:1',
+      benchmark: 78,
+      positions: 1,
+      status: 'Open',
+      description: 'Design simple, accessible enterprise hiring workflows, interview rooms, and recruiter reporting dashboards.',
+      questions: [
+        { q: 'Tell us about a complex enterprise workflow you simplified.', sample: 'Strong answers quantify reduced clicks/errors and explain trade-offs made with engineering.' },
+        { q: 'How do you design consent and trust signals for AI-assisted tools?', sample: 'Clear pre-action disclosure, explicit opt-in, and transparent human-in-the-loop review.' }
+      ]
+    },
+    {
+      id: 'job-3',
+      title: 'Data Analyst',
+      department: 'Analytics',
+      roundType: 'AI Voice',
+      benchmark: 70,
+      positions: 2,
+      status: 'Open',
+      description: 'Analyze hiring conversion funnels, interview duration metrics, and SLA compliance across customer organizations.',
+      questions: [
+        { q: 'How do you validate data quality before building an executive funnel report?', sample: 'Check deduplication keys, timezone alignment, null handling, and reconciliation against source events.' }
+      ]
+    }
+  ],
+  candidates: [
+    { id: 'cand-1', name: 'Maya Chen', email: 'maya.chen@example.in', jobId: 'job-2', stage: 'Interview', match: 91, resume: '6 yrs Product Design · Enterprise SaaS & Design Systems · Bengaluru' },
+    { id: 'cand-2', name: 'Aarav Kulkarni', email: 'aarav.k@example.in', jobId: 'job-1', stage: 'Interview', match: 88, resume: '7 yrs Node.js, TypeScript, AWS Lambda, DynamoDB · Hyderabad' },
+    { id: 'cand-3', name: 'Anika Shah', email: 'anika.shah@example.in', jobId: 'job-3', stage: 'Reviewed', match: 84, resume: '4 yrs SQL, Python, Looker, Funnel Analytics · Pune' },
+    { id: 'cand-4', name: 'Rohan Verma', email: 'rohan.v@example.in', jobId: 'job-1', stage: 'Interview', match: 86, resume: '5 yrs React, Next.js, AWS Serverless · Mumbai' },
+    { id: 'cand-5', name: 'Priya Nair', email: 'priya.nair@example.in', jobId: 'job-2', stage: 'Shortlisted', match: 82, resume: '5 yrs UX Research & B2B Workflows · Chennai' },
+    { id: 'cand-6', name: 'Kabir Mehta', email: 'kabir.m@example.in', jobId: 'job-3', stage: 'Applied', match: 76, resume: '3 yrs BI Reporting & Experimentation · Delhi NCR' }
+  ],
+  interviews: [
+    { id: 'int-1', candidateId: 'cand-1', jobId: 'job-2', date: todayOffset(0), time: '11:00', mode: 'Human 1:1 Video', interviewer: 'Avery Brooks', status: 'Scheduled', provider: 'VideoSDK' },
+    { id: 'int-2', candidateId: 'cand-2', jobId: 'job-1', date: todayOffset(0), time: '14:30', mode: 'AI Voice', interviewer: 'AI Voice Agent', status: 'Scheduled', provider: 'VideoSDK' },
+    { id: 'int-3', candidateId: 'cand-4', jobId: 'job-1', date: todayOffset(1), time: '10:30', mode: 'AI Avatar', interviewer: 'AI Avatar Agent', status: 'Scheduled', provider: 'VideoSDK' },
+    { id: 'int-4', candidateId: 'cand-3', jobId: 'job-3', date: todayOffset(-1), time: '16:00', mode: 'AI Voice', interviewer: 'AI Voice Agent', status: 'Completed', provider: 'VideoSDK' }
+  ],
+  reports: [
+    {
+      id: 'rep-1',
+      interviewId: 'int-4',
+      candidateId: 'cand-3',
+      jobId: 'job-3',
+      score: 86,
+      verdict: 'Advance',
+      antiSpoof: 'Verified (98% liveness · No flags)',
+      strengths: 'Clear SQL/funnel decomposition and strong examples of reconciling source-of-truth metrics.',
+      gaps: 'Could go deeper on automated anomaly alerting in cloud pipelines.',
+      transcript: 'AI Agent: How do you validate funnel data before sharing with leadership?\nAnika Shah: I start by reconciling unique candidate IDs against raw event timestamps and checking timezone normalization across regions.'
+    }
+  ],
+  tasks: [
+    { id: 'tsk-1', title: 'Resolve scheduling conflict', detail: 'Maya Chen · Product Designer (11:00 IST)', category: 'Scheduling', due: todayOffset(0), owner: '', done: false, history: ['Flagged automatically by calendar check'] },
+    { id: 'tsk-2', title: 'Retry failed candidate invite', detail: 'Rohan Verma · Senior Full-Stack Engineer', category: 'Invitation', due: todayOffset(0), owner: 'Jordan Lee', done: false, history: ['Email delivery bounced', 'Claimed by Jordan Lee'] },
+    { id: 'tsk-3', title: 'Complete interviewer scorecard', detail: 'Aarav Kulkarni · Technical Round', category: 'Feedback', due: todayOffset(1), owner: 'Avery Brooks', done: false, history: ['Assigned to Avery Brooks'] }
+  ],
+  availability: [
+    { id: 'av-1', day: 'Monday', start: '10:00', end: '13:00' },
+    { id: 'av-2', day: 'Wednesday', start: '14:00', end: '17:00' },
+    { id: 'av-3', day: 'Friday', start: '11:00', end: '13:00' }
+  ],
+  calendarConnected: true,
+  expertOnboardingStep: 3,
+  team: [
+    { name: 'Isha Rao', email: 'isha@clientorg.in', role: 'Organization Admin', status: 'Active' },
+    { name: 'Jordan Lee', email: 'jordan@clientorg.in', role: 'Recruiter', status: 'Active' },
+    { name: 'Priya Shah', email: 'priya@clientorg.in', role: 'Recruiter', status: 'Active' },
+    { name: 'Avery Brooks', email: 'avery@clientorg.in', role: 'Internal Interviewer', status: 'Active' }
+  ],
+  organizations: [
+    { id: 'org-1', name: 'Northstar Tech India', region: 'AWS ap-south-1', plan: 'Enterprise', interviewsUsed: 312, status: 'Active' },
+    { id: 'org-2', name: 'Meridian FinServe', region: 'AWS ap-south-1', plan: 'Enterprise', interviewsUsed: 184, status: 'Active' }
+  ],
+  atsWebhookUrl: 'https://api.client-ats.in/v1/webhooks/interview-events',
+  retentionDays: '90 days',
+  aiVoiceProfile: 'Mira (Indian English · Low Latency)',
+  alertsTab: 'Inbox',
+  historyUserFilter: 'All',
+  historyEntityFilter: 'All',
+  alerts: [
+    { id: 'al-1', severity: 'Critical', title: 'Scheduling conflict flagged', detail: 'Maya Chen · Product Designer (11:00 IST) overlaps with panel calendar.', channel: 'In-App + Email', at: '10:50 IST', read: false },
+    { id: 'al-2', severity: 'Info', title: 'Candidate Email OTP & DPDP Consent verified', detail: 'Anika Shah completed AI Voice screening with 98% anti-spoof liveness.', channel: 'In-App', at: '10:35 IST', read: false },
+    { id: 'al-3', severity: 'Warning', title: 'Invitation delivery bounced — SMS fallback queued', detail: 'Rohan Verma email bounced; Twilio SMS & WhatsApp retry ready in Work Queue.', channel: 'Email + SMS', at: '10:12 IST', read: false }
+  ],
+  commRules: [
+    { id: 'cr-1', trigger: 'Candidate Interview Invitation', email: true, sms: true, whatsapp: true, inApp: true },
+    { id: 'cr-2', trigger: '1-Hour Interview Reminder', email: true, sms: true, whatsapp: true, inApp: true },
+    { id: 'cr-3', trigger: 'Scheduling Conflict & Overdue Feedback', email: true, sms: false, whatsapp: false, inApp: true },
+    { id: 'cr-4', trigger: 'Scorecard & Report Ready', email: true, sms: false, whatsapp: false, inApp: true }
+  ],
+  commLogs: [
+    { id: 'cl-1', to: 'Maya Chen (maya.chen@example.in)', channel: 'Email (AWS SES)', event: 'Human 1:1 Video Invite + Calendar Link', status: 'Delivered', at: '09:30 IST' },
+    { id: 'cl-2', to: 'Aarav Kulkarni (+91 98***-41209)', channel: 'WhatsApp (Twilio)', event: 'AI Voice Screening 1-Hour Reminder', status: 'Delivered', at: '10:00 IST' },
+    { id: 'cl-3', to: 'Rohan Verma (+91 97***-88214)', channel: 'SMS (Twilio)', event: 'OTP & AI Avatar Interview Link', status: 'Delivered', at: '10:15 IST' }
+  ],
+  auditLog: [
+    { at: 'Today, 09:15 IST', actor: 'Isha Rao', actorRole: 'Organization Admin', entity: 'Compliance', targetId: 'org-1', detail: 'Enabled mandatory DPDP consent & AI anti-spoof verification for all candidate rooms' },
+    { at: 'Today, 09:30 IST', actor: 'Jordan Lee', actorRole: 'Recruiter', entity: 'Job', targetId: 'job-2', detail: 'Created Product Designer role and attached AI Avatar + Human 1:1 rounds' },
+    { at: 'Today, 09:35 IST', actor: 'Jordan Lee', actorRole: 'Recruiter', entity: 'Candidate', targetId: 'cand-1', detail: 'Added Maya Chen (91% AI match) to Product Designer and sent VideoSDK invite via Email (AWS SES)' },
+    { at: 'Today, 09:50 IST', actor: 'Jordan Lee', actorRole: 'Recruiter', entity: 'Job', targetId: 'job-1', detail: 'Created Senior Full-Stack Engineer role and generated 2 AI questions with sample answers' },
+    { at: 'Today, 10:05 IST', actor: 'Jordan Lee', actorRole: 'Recruiter', entity: 'Candidate', targetId: 'cand-2', detail: 'Scheduled AI Voice screening for Aarav Kulkarni (14:30 IST) and sent WhatsApp reminder' },
+    { at: 'Today, 10:15 IST', actor: 'System · Comms', actorRole: 'Automation', entity: 'Candidate', targetId: 'cand-4', detail: 'Sent SMS (Twilio) interview invite & OTP link to Rohan Verma' },
+    { at: 'Today, 10:35 IST', actor: 'Anika Shah', actorRole: 'Candidate', entity: 'Report', targetId: 'rep-1', detail: 'Completed AI Voice screening · Email OTP & DPDP consent verified · AI Anti-Spoof 98%' },
+    { at: 'Today, 10:42 IST', actor: 'Jordan Lee', actorRole: 'Recruiter', entity: 'Work Queue', targetId: 'tsk-2', detail: 'Claimed task: Retry failed candidate invite (Rohan Verma)' },
+    { at: 'Today, 10:55 IST', actor: 'Avery Brooks', actorRole: 'Internal Interviewer', entity: 'Availability', targetId: 'av-1', detail: 'Confirmed weekly availability slots (Mon/Wed/Fri IST)' }
+  ]
+};
+
+let state = JSON.parse(JSON.stringify(INITIAL_STATE));
+try {
+  const saved = localStorage.getItem('innoclique_clean_proto_v2');
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (parsed && Array.isArray(parsed.jobs) && Array.isArray(parsed.candidates)) {
+      state = { ...state, ...parsed, roomState: { ...state.roomState, ...(parsed.roomState || {}) } };
+    }
+  }
+} catch {}
+
+function persist(logEntity, logDetail, targetId = '') {
+  if (logEntity && logDetail) {
+    const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + ' IST';
+    state.auditLog.unshift({
+      at: now,
+      actor: currentActor(),
+      actorRole: state.role,
+      entity: logEntity,
+      targetId,
+      detail: logDetail
+    });
+    if (!logEntity.startsWith('Alert')) {
+      state.alerts.unshift({
+        id: uid('al'),
+        severity: 'Info',
+        title: `${logEntity} updated`,
+        detail: `${currentActor()} (${state.role}): ${logDetail}`,
+        channel: 'In-App',
+        at: now,
+        read: false
+      });
+    }
+  }
+  try { localStorage.setItem('innoclique_clean_proto_v2', JSON.stringify(state)); } catch {}
+}
+
+/* Role Navigation — clean, zero duplicates */
+const ROLE_NAV = {
+  'Recruiter': ['Overview', 'Jobs', 'Candidates', 'Interviews', 'Work Queue', 'Reports'],
+  'Organization Admin': ['Overview', 'Jobs', 'Candidates', 'Interviews', 'Work Queue', 'Reports', 'Settings & Team'],
+  'Candidate': ['My Interviews', 'Interview Room', 'My Profile'],
+  'Internal Interviewer': ['Assigned Interviews', 'Interview Room', 'Availability', 'Work Queue'],
+  'External Expert': ['Assigned Interviews', 'Interview Room', 'Availability', 'Onboarding & KYC', 'Earnings'],
+  'Platform Superadmin': ['Overview', 'Organizations', 'Plans & Billing', 'AI Console']
+};
+
+const ROLE_USER = {
+  'Recruiter': 'Jordan Lee',
+  'Organization Admin': 'Isha Rao',
+  'Candidate': 'Maya Chen',
+  'Internal Interviewer': 'Avery Brooks',
+  'External Expert': 'Alex Morgan',
+  'Platform Superadmin': 'Morgan Hale'
+};
+
+const PHASE_MAP = {
+  'Overview': 'Phase 1 · Core Platform',
+  'Jobs': 'Phase 1 · AI JD & Questions',
+  'Candidates': 'Phase 1 / 2 · Pipeline',
+  'Interviews': 'Phase 1 · VideoSDK Rooms',
+  'Work Queue': 'Phase 1 · Shared Queue',
+  'Reports': 'Phase 1 · Evidence & Proctoring',
+  'Settings & Team': 'Phase 1 · AWS & ATS Engine',
+  'My Interviews': 'Phase 1 · Candidate Journey',
+  'Interview Room': 'Phase 1 · Unified VideoSDK Room',
+  'My Profile': 'Phase 1 · Candidate Profile',
+  'Alerts & Comms': 'Phase 1 / 2 · Alerts, Email, SMS & WhatsApp',
+  'Activity History': 'Phase 1 · Audit Trail (Who Did What)',
+  'Assigned Interviews': 'Phase 1 · Interviewer Delivery',
+  'Availability': 'Phase 1 / 2 · Scheduling',
+  'Onboarding & KYC': 'Phase 3 · Expert Marketplace',
+  'Earnings': 'Phase 3 · Expert Payouts (INR)',
+  'Organizations': 'Phase 1 · Multi-Tenant Ops',
+  'Plans & Billing': 'Phase 3 · INR Billing (Razorpay)',
+  'AI Console': 'Phase 3 · Conversational AI'
+};
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = (p) => p + '-' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 5);
+const initials = (s) => String(s || 'U').split(' ').slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+const byId = (arr, id) => arr.find((x) => x.id === id);
+const currentActor = () => (state.role === 'Recruiter' || state.role === 'Organization Admin') ? state.queueActor : ROLE_USER[state.role];
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+
+function renderTimelineCard(title, subtitle, items) {
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>
+        <span class="badge b-gray">${items.length} event${items.length === 1 ? '' : 's'}</span>
+      </div>
+      ${items.length ? `
+        <div class="timeline">
+          ${items.map((a) => `
+            <div class="tl-item">
+              <span class="tl-dot ${a.entity.includes('Report') || a.entity.includes('Consent') ? 'ok' : a.entity.includes('Comms') ? 'amber' : ''}"></span>
+              <div class="tl-head">
+                <b>${esc(a.actor)}</b>
+                <span class="badge b-gray">${esc(a.actorRole || 'Member')}</span>
+                <span class="badge b-blue">${esc(a.entity)}</span>
+              </div>
+              <div style="font-size:.84rem;color:#334155;margin-top:3px">${esc(a.detail)}</div>
+              <div class="tl-meta">${esc(a.at)}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '<p class="sub">No timeline events recorded yet.</p>'}
+    </div>
+  `;
+}
+
+function openModal(title, bodyHtml) {
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `<div class="modal-head"><h2>${esc(title)}</h2><button type="button" class="btn btn-sm" id="closeModalBtn">Close</button></div>${bodyHtml}`;
+  document.getElementById('modalBackdrop').classList.add('open');
+  document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+}
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+
+function setRole(newRole) {
+  state.role = newRole;
+  if (newRole === 'Recruiter') state.queueActor = 'Jordan Lee';
+  if (newRole === 'Organization Admin') state.queueActor = 'Isha Rao';
+  state.view = ROLE_NAV[newRole][0];
+  state.selectedJobId = '';
+  state.selectedCandidateId = '';
+  state.selectedReportId = '';
+  persist();
+  render();
+}
+
+function go(view) {
+  if (!ROLE_NAV[state.role].includes(view) && !['Alerts & Comms', 'Activity History'].includes(view)) return;
+  state.view = view;
+  document.body.classList.remove('nav-open');
+  persist();
+  render();
+  window.scrollTo(0, 0);
+}
+
+function launchRoom(interviewId) {
+  const iv = byId(state.interviews, interviewId) || state.interviews[0];
+  if (iv) {
+    state.selectedInterviewId = iv.id;
+    state.roomState.mode = iv.mode;
+  }
+  state.roomState.verified = false;
+  state.roomState.phase = 'lobby';
+  if (ROLE_NAV[state.role].includes('Interview Room')) {
+    go('Interview Room');
+  } else {
+    state.role = 'Candidate';
+    state.view = 'Interview Room';
+    persist();
+    render();
+    toast('Switched to Candidate view to preview the live interview room');
+  }
+}
+
+/* Sidebar */
+function renderSidebar() {
+  const navItems = ROLE_NAV[state.role];
+  const openTasks = state.tasks.filter((t) => !t.done).length;
+  const scheduledCount = state.interviews.filter((i) => i.status === 'Scheduled').length;
+
+  const badgeFor = (v) => {
+    if (v === 'Work Queue' && openTasks) return `<span class="nav-count">${openTasks}</span>`;
+    if (v === 'Jobs') return `<span class="nav-count">${state.jobs.length}</span>`;
+    if (v === 'Candidates') return `<span class="nav-count">${state.candidates.length}</span>`;
+    if (v === 'Interviews' || v === 'Assigned Interviews') return `<span class="nav-count">${scheduledCount}</span>`;
+    return '';
+  };
+
+  document.getElementById('sidebar').innerHTML = `
+    <div class="brand-wrap">
+      <img src="${LOGO_SRC}" alt="Senoryx AI Technology" class="brand-logo">
+      <div class="brand-sub">AI Interview Platform · India (ap-south-1)</div>
+    </div>
+    <div class="role-box">
+      <label for="roleSelect">Preview Role</label>
+      <select id="roleSelect">
+        ${Object.keys(ROLE_NAV).map((r) => `<option value="${esc(r)}" ${r === state.role ? 'selected' : ''}>${esc(r)}</option>`).join('')}
+      </select>
+    </div>
+    <nav class="nav-group" aria-label="Primary Navigation">
+      ${navItems.map((v) => `
+        <button type="button" class="nav-btn ${state.view === v ? 'active' : ''}" data-nav="${esc(v)}">
+          <span class="nav-left">${esc(v)}</span>
+          ${badgeFor(v)}
+        </button>
+      `).join('')}
+    </nav>
+    <div class="sidebar-foot">
+      <div class="avatar">${esc(initials(currentActor()))}</div>
+      <div class="foot-meta">
+        <b>${esc(currentActor())}</b>
+        <small>${esc(state.role)}</small>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('roleSelect').addEventListener('change', (e) => setRole(e.target.value));
+  document.querySelectorAll('[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => go(btn.dataset.nav));
+  });
+}
+
+/* Views */
+function renderOverview() {
+  if (state.role === 'Platform Superadmin') {
+    const totalInterviews = state.organizations.reduce((s, o) => s + o.interviewsUsed, 0);
+    return `
+      <div class="page-head">
+        <div><h1>Platform Superadmin Overview</h1><p>Multi-tenant operations hosted on AWS Serverless (India · ap-south-1).</p></div>
+        <button type="button" class="btn btn-primary" data-go="Organizations">Provision Organization</button>
+      </div>
+      <div class="metrics">
+        <button type="button" class="metric" data-go="Organizations"><span>Active Tenants</span><strong>${state.organizations.length}</strong><small>Isolated AWS partitions</small></button>
+        <button type="button" class="metric" data-go="Organizations"><span>Monthly Interviews</span><strong>${totalInterviews}</strong><small>Launch target: ~500/mo</small></button>
+        <button type="button" class="metric" data-go="Plans & Billing"><span>Billing Currency</span><strong>INR (₹)</strong><small>Razorpay INR</small></button>
+        <button type="button" class="metric" data-go="AI Console"><span>Media Provider</span><strong>VideoSDK</strong><small>Unified Voice / Avatar / 1:1</small></button>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2>Customer Organizations</h2><p>Strict tenant data & S3 media isolation verified in ap-south-1.</p></div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Organization</th><th>Region</th><th>Monthly Usage</th><th>Status</th></tr></thead>
+          <tbody>
+            ${state.organizations.map((o) => `<tr><td><b>${esc(o.name)}</b></td><td>${esc(o.region)}</td><td>${o.interviewsUsed} interviews</td><td><span class="badge b-green">${esc(o.status)}</span></td></tr>`).join('')}
+          </tbody>
+        </table></div>
+      </div>
+    `;
+  }
+
+  const openJobs = state.jobs.filter((j) => j.status === 'Open').length;
+  const sched = state.interviews.filter((i) => i.status === 'Scheduled');
+  const openTasks = state.tasks.filter((t) => !t.done);
+  const stages = ['Applied', 'Shortlisted', 'Interview', 'Reviewed'];
+  const maxStage = Math.max(1, ...stages.map((s) => state.candidates.filter((c) => c.stage === s).length));
+
+  return `
+    <div class="page-head">
+      <div><h1>Hiring Overview</h1><p>Live snapshot across jobs, candidates, VideoSDK interview rooms, and shared queue.</p></div>
+      <div class="btn-row">
+        <button type="button" class="btn" data-go="Work Queue">Open Work Queue (${openTasks.length})</button>
+        <button type="button" class="btn btn-primary" id="quickCreateJob">+ Create Job</button>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <button type="button" class="metric" data-go="Jobs"><span>Open Jobs</span><strong>${openJobs}</strong><small>${state.jobs.length} total roles</small></button>
+      <button type="button" class="metric" data-go="Candidates"><span>Candidates</span><strong>${state.candidates.length}</strong><small>Active pipeline</small></button>
+      <button type="button" class="metric" data-go="Interviews"><span>Scheduled Interviews</span><strong>${sched.length}</strong><small>AI Voice, Avatar & Human</small></button>
+      <button type="button" class="metric" data-go="Work Queue"><span>Open Queue Tasks</span><strong>${openTasks.length}</strong><small>Shared team queue</small></button>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Upcoming Interviews</h2><p>Click Launch Room to preview the unified VideoSDK experience.</p></div>
+          <button type="button" class="btn btn-sm" data-go="Interviews">View all</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Candidate</th><th>Format</th><th>Schedule</th><th>Action</th></tr></thead>
+          <tbody>
+            ${sched.map((i) => {
+              const c = byId(state.candidates, i.candidateId);
+              const j = byId(state.jobs, i.jobId);
+              return `<tr>
+                <td><b>${esc(c?.name || 'Candidate')}</b><span class="sub">${esc(j?.title || '')}</span></td>
+                <td><span class="badge ${i.mode === 'Human 1:1 Video' ? 'b-blue' : 'b-amber'}">${esc(i.mode)}</span></td>
+                <td>${esc(i.date)} · ${esc(i.time)}</td>
+                <td><button type="button" class="btn btn-sm btn-primary" data-launch="${esc(i.id)}">Launch Room</button></td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="4">No scheduled interviews.</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-head"><div><h2>Candidate Pipeline</h2></div></div>
+          ${stages.map((st) => {
+            const count = state.candidates.filter((c) => c.stage === st).length;
+            return `<div class="bar-row"><span>${esc(st)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round((count / maxStage) * 100)}%"></div></div><b>${count}</b></div>`;
+          }).join('')}
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h2>Shared Queue · Needs Attention</h2></div>
+            <button type="button" class="btn btn-sm" data-go="Work Queue">Manage</button>
+          </div>
+          ${openTasks.slice(0, 3).map((t) => `
+            <div class="list-item">
+              <div><b>${esc(t.title)}</b><span class="sub">${esc(t.detail)}</span></div>
+              <span class="badge ${t.owner ? 'b-blue' : 'b-amber'}">${esc(t.owner || 'Unclaimed')}</span>
+            </div>
+          `).join('') || '<p class="sub">All queue tasks resolved.</p>'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderJobs() {
+  const job = byId(state.jobs, state.selectedJobId);
+  if (job) {
+    const jobCands = state.candidates.filter((c) => c.jobId === job.id);
+    return `
+      <div class="page-head">
+        <div>
+          <button type="button" class="btn btn-sm" id="backJobs" style="margin-bottom:8px">← Back to Jobs</button>
+          <h1>${esc(job.title)}</h1>
+          <p>${esc(job.department)} · ${esc(job.roundType)} · Benchmark ${job.benchmark}/100 · ${job.positions} open position(s)</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="addCandToJobBtn">+ Add Candidate</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Role Description</h2><p>${esc(job.department)} · Target Benchmark ${job.benchmark}% · ${esc(job.roundType)}</p></div>
+          <span class="badge b-green">${esc(job.status)}</span>
+        </div>
+        <p style="font-size:.9rem;color:#334155;line-height:1.6">${esc(job.description)}</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Candidates & Interview Schedules (${jobCands.length})</h2><p>Track each candidate's pipeline stage and scheduled VideoSDK round.</p></div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Candidate</th><th>AI Match</th><th>Stage</th><th>Interview Schedule</th><th>Action</th></tr></thead>
+          <tbody>
+            ${jobCands.map((c) => {
+              const iv = state.interviews.find((i) => i.candidateId === c.id && i.jobId === job.id);
+              const schedCell = iv
+                ? `<div><span class="badge ${iv.mode === 'Human 1:1 Video' ? 'b-blue' : 'b-amber'}">${esc(iv.mode)}</span><span class="sub" style="margin-top:3px">${esc(iv.date)} · ${esc(iv.time)} IST · ${esc(iv.interviewer)} (${esc(iv.status)})</span></div>`
+                : `<span class="sub">Not scheduled yet</span>`;
+              const actionCell = iv && iv.status === 'Scheduled'
+                ? `<div class="btn-row"><button type="button" class="btn btn-sm btn-primary" data-launch="${esc(iv.id)}">Launch Room</button><button type="button" class="btn btn-sm" data-sched-cand="${esc(c.id)}">Reschedule</button></div>`
+                : `<button type="button" class="btn btn-sm btn-primary" data-sched-cand="${esc(c.id)}">Schedule Round</button>`;
+              return `<tr>
+                <td><b>${esc(c.name)}</b><span class="sub">${esc(c.email)}</span></td>
+                <td><span class="badge b-blue">${c.match}% match</span></td>
+                <td><span class="badge b-gray">${esc(c.stage)}</span></td>
+                <td>${schedCell}</td>
+                <td>${actionCell}</td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="5">No candidates attached yet.</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Interview Questions & AI Rubrics (${job.questions.length})</h2><p>Auto-generated or custom questions used in AI Voice/Avatar screening and Human 1:1 rooms.</p></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="addManualQBtn">+ Add Question</button>
+            <button type="button" class="btn btn-sm btn-primary" id="genMoreQBtn">✧ Generate AI Question</button>
+          </div>
+        </div>
+        ${job.questions.map((item, idx) => `
+          <div class="list-item" style="display:block">
+            <div style="font-weight:650;margin-bottom:4px">Q${idx + 1}. ${esc(item.q)}</div>
+            <div class="sub"><b>Sample answer / rubric:</b> ${esc(item.sample)}</div>
+          </div>
+        `).join('') || '<p class="sub">No questions added yet. Click Generate AI Question or Add Question.</p>'}
+      </div>
+
+      ${renderTimelineCard(
+        'Job Activity Timeline',
+        'Chronological history of who did what on this role.',
+        state.auditLog.filter((a) => a.targetId === job.id || a.detail.toLowerCase().includes(job.title.toLowerCase()))
+      )}
+    `;
+  }
+
+  const filtered = state.jobs.filter((j) => (j.title + ' ' + j.department).toLowerCase().includes(state.jobSearch.toLowerCase()));
+  return `
+    <div class="page-head">
+      <div><h1>Jobs & AI Question Setup</h1><p>Create roles manually or from a JD file, auto-generate questions and sample answers, and pick interview rounds.</p></div>
+      <button type="button" class="btn btn-primary" id="openCreateJob">+ Create Job</button>
+    </div>
+    <div class="search-bar">
+      <input type="search" class="input" id="jobSearchInput" value="${esc(state.jobSearch)}" placeholder="Search jobs by title or department..." style="min-width:260px">
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Role</th><th>Round Setup</th><th>Questions</th><th>Candidates</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          ${filtered.map((j) => {
+            const count = state.candidates.filter((c) => c.jobId === j.id).length;
+            return `<tr>
+              <td><b>${esc(j.title)}</b><span class="sub">${esc(j.department)} · Benchmark ${j.benchmark}%</span></td>
+              <td><span class="badge b-blue">${esc(j.roundType)}</span></td>
+              <td>${j.questions.length} AI questions</td>
+              <td>${count} candidates</td>
+              <td><span class="badge b-green">${esc(j.status)}</span></td>
+              <td><button type="button" class="btn btn-sm" data-open-job="${esc(j.id)}">Open</button></td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="6">No jobs match your search.</td></tr>'}
+        </tbody>
+      </table></div>
+    </div>
+  `;
+}
+
+function renderCandidates() {
+  const cand = byId(state.candidates, state.selectedCandidateId);
+  if (cand) {
+    const job = byId(state.jobs, cand.jobId);
+    const candIvs = state.interviews.filter((i) => i.candidateId === cand.id);
+    const candReps = state.reports.filter((r) => r.candidateId === cand.id);
+    const candEvents = state.auditLog.filter((a) => a.targetId === cand.id || a.detail.toLowerCase().includes(cand.name.toLowerCase()));
+    return `
+      <div class="page-head">
+        <div>
+          <button type="button" class="btn btn-sm" id="backCandidates" style="margin-bottom:8px">← Back to Candidates</button>
+          <h1>${esc(cand.name)}</h1>
+          <p>${esc(cand.email)} · ${esc(job?.title || 'Unassigned Role')} · AI Match ${cand.match}%</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="openSendCommsBtn">Send Email / SMS</button>
+          <button type="button" class="btn btn-primary" data-sched-cand="${esc(cand.id)}">+ Schedule Round</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h2>Profile & Resume Summary</h2></div><span class="badge b-blue">${esc(cand.stage)}</span></div>
+        <p style="font-size:.88rem;color:#334155">${esc(cand.resume)}</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h2>Interview Schedules (${candIvs.length})</h2></div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Format</th><th>Date & Time</th><th>Interviewer</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            ${candIvs.map((i) => `<tr>
+              <td><span class="badge ${i.mode === 'Human 1:1 Video' ? 'b-blue' : 'b-amber'}">${esc(i.mode)}</span></td>
+              <td>${esc(i.date)} · ${esc(i.time)} IST</td>
+              <td>${esc(i.interviewer)}</td>
+              <td><span class="badge ${i.status === 'Completed' ? 'b-green' : 'b-blue'}">${esc(i.status)}</span></td>
+              <td><button type="button" class="btn btn-sm btn-primary" data-launch="${esc(i.id)}">Launch Room</button></td>
+            </tr>`).join('') || '<tr><td colspan="5">No interviews scheduled yet.</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+
+      ${candReps.length ? `
+        <div class="card">
+          <div class="card-head"><div><h2>Scorecards (${candReps.length})</h2></div></div>
+          ${candReps.map((r) => `
+            <div class="list-item">
+              <div><b>Score: ${r.score}/100 · ${esc(r.verdict)}</b><span class="sub">${esc(r.antiSpoof)}</span></div>
+              <button type="button" class="btn btn-sm" data-open-rep="${esc(r.id)}">View Evidence</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      ${renderTimelineCard(
+        'Candidate Timeline & History',
+        'Complete chronological timeline of invites, OTP/consent, interviews, and actions for ' + cand.name + '.',
+        candEvents
+      )}
+    `;
+  }
+
+  const filtered = state.candidates.filter((c) => (c.name + ' ' + c.email).toLowerCase().includes(state.candSearch.toLowerCase()));
+  const recentCandHistory = state.auditLog.filter((a) => a.entity.includes('Candidate') || a.entity.includes('Interview') || a.entity.includes('Comms')).slice(0, 6);
+  return `
+    <div class="page-head">
+      <div><h1>Candidates</h1><p>Add candidates, review AI match scores, and schedule AI or human interviews.</p></div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="openBulkCsv">Import CSV</button>
+        <button type="button" class="btn btn-primary" id="openAddCandidate">+ Add Candidate</button>
+      </div>
+    </div>
+    <div class="search-bar">
+      <input type="search" class="input" id="candSearchInput" value="${esc(state.candSearch)}" placeholder="Search by name or email..." style="min-width:260px">
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Candidate</th><th>Role</th><th>AI Match</th><th>Stage</th><th>Action</th></tr></thead>
+        <tbody>
+          ${filtered.map((c) => {
+            const j = byId(state.jobs, c.jobId);
+            return `<tr>
+              <td><b>${esc(c.name)}</b><span class="sub">${esc(c.email)} · ${esc(c.resume)}</span></td>
+              <td>${esc(j?.title || 'Unassigned')}</td>
+              <td><span class="badge b-blue">${c.match}%</span></td>
+              <td><span class="badge b-gray">${esc(c.stage)}</span></td>
+              <td>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-sm" data-open-cand="${esc(c.id)}">Open</button>
+                  <button type="button" class="btn btn-sm btn-primary" data-sched-cand="${esc(c.id)}">Schedule</button>
+                </div>
+              </td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="5">No matching candidates.</td></tr>'}
+        </tbody>
+      </table></div>
+    </div>
+    ${renderTimelineCard('Recent Candidate Pipeline Timeline', 'Latest candidate actions, invitations, and interview events across all roles.', recentCandHistory)}
+  `;
+}
+
+function renderInterviews() {
+  const isInterviewer = state.role === 'Internal Interviewer' || state.role === 'External Expert';
+  const isCandidate = state.role === 'Candidate';
+  let list = state.interviews.slice();
+  if (isCandidate) list = list.filter((i) => i.candidateId === 'cand-1');
+  if (isInterviewer) list = list.filter((i) => i.mode === 'Human 1:1 Video');
+  if (state.interviewFilter !== 'All') list = list.filter((i) => i.status === state.interviewFilter);
+
+  const title = isCandidate ? 'My Interviews' : isInterviewer ? 'Assigned Interviews' : 'Interviews & Scheduling';
+  return `
+    <div class="page-head">
+      <div><h1>${esc(title)}</h1><p>Unified VideoSDK rooms for AI Voice, AI Avatar, and Human 1:1 interviews.</p></div>
+      ${(!isCandidate && !isInterviewer) ? '<button type="button" class="btn btn-primary" id="openScheduleBtn">+ Schedule Interview</button>' : ''}
+    </div>
+
+    <div class="tabs">
+      ${['All', 'Scheduled', 'Completed'].map((t) => `<button type="button" class="tab ${state.interviewFilter === t ? 'active' : ''}" data-ifilter="${t}">${t}</button>`).join('')}
+    </div>
+
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Candidate & Role</th><th>Format</th><th>Date & Time</th><th>Interviewer</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          ${list.map((i) => {
+            const c = byId(state.candidates, i.candidateId);
+            const j = byId(state.jobs, i.jobId);
+            return `<tr>
+              <td><b>${esc(c?.name || 'Candidate')}</b><span class="sub">${esc(j?.title || '')}</span></td>
+              <td><span class="badge ${i.mode === 'Human 1:1 Video' ? 'b-blue' : 'b-amber'}">${esc(i.mode)}</span></td>
+              <td>${esc(i.date)} · ${esc(i.time)} IST</td>
+              <td>${esc(i.interviewer)}</td>
+              <td><span class="badge ${i.status === 'Completed' ? 'b-green' : 'b-blue'}">${esc(i.status)}</span></td>
+              <td>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-sm btn-primary" data-launch="${esc(i.id)}">Launch Room</button>
+                  ${!isCandidate ? `<button type="button" class="btn btn-sm" data-open-fb="${esc(i.id)}">Give Feedback</button>` : ''}
+                  ${i.status === 'Scheduled' && isCandidate ? `<button type="button" class="btn btn-sm" data-req-resched="${esc(i.id)}">Request New Time</button>` : ''}
+                </div>
+              </td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="6">No interviews in this filter.</td></tr>'}
+        </tbody>
+      </table></div>
+    </div>
+  `;
+}
+
+function renderInterviewRoom() {
+  const iv = byId(state.interviews, state.selectedInterviewId) || state.interviews[0];
+  const cand = byId(state.candidates, iv?.candidateId) || state.candidates[0];
+  const job = byId(state.jobs, iv?.jobId) || state.jobs[0];
+  const rs = state.roomState;
+
+  /* Simplified Post-Interview Feedback (After Completing Interview) */
+  if (rs.phase === 'feedback') {
+    return `
+      <div class="fb-shell">
+        <div class="page-head">
+          <div>
+            <h1>Post-Interview Feedback</h1>
+            <p>${esc(cand.name)} · ${esc(job.title)} · ${esc(rs.mode)} completed</p>
+          </div>
+          <span class="badge b-green">✓ Call Completed · Anti-Spoof 98%</span>
+        </div>
+
+        <div class="fb-ai-banner">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+            <div>
+              <b style="font-size:.9rem;color:var(--brand-dark)">✦ AI Copilot Feedback Assistant</b>
+              <span class="sub">Skip manual typing — auto-draft from the transcript & bookmarks, or speak/type a quick note.</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="aiDraftFbBtn">✧ Auto-Draft from Interview</button>
+          </div>
+          <form id="fbCopilotForm" class="cp-input-row">
+            <button type="button" class="mic-btn" id="fbVoiceBtn" title="Speak quick feedback">🎙</button>
+            <input type="text" id="fbPromptInput" class="input" value="${esc(rs.fbPrompt)}" placeholder="e.g. Strong AWS & design skills, great whiteboard, score 90, Advance">
+            <button type="submit" class="btn btn-sm btn-primary">Fill with AI</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <form id="simpleFbForm">
+            <div class="field">
+              <label>1. Final Recommendation</label>
+              <div class="verdict-row">
+                <button type="button" class="verdict-pill v-adv ${rs.fbVerdict === 'Advance' ? 'active' : ''}" data-verdict="Advance">✓ Advance</button>
+                <button type="button" class="verdict-pill v-hold ${rs.fbVerdict === 'Hold' ? 'active' : ''}" data-verdict="Hold">⏸ Hold</button>
+                <button type="button" class="verdict-pill v-dec ${rs.fbVerdict === 'Decline' ? 'active' : ''}" data-verdict="Decline">✕ Decline</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>2. Overall Score</label>
+              <div class="score-row">
+                <input type="range" id="fbScoreRange" min="0" max="100" value="${rs.fbScore}">
+                <span class="score-num" id="fbScoreVal">${rs.fbScore} / 100</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="fbStrengthsInput">3. Key Strengths & Evidence</label>
+              <textarea id="fbStrengthsInput" name="strengths" class="input" rows="3" placeholder="Click Auto-Draft above or add 1–2 quick bullets..." required>${esc(rs.fbStrengths)}</textarea>
+            </div>
+
+            <div class="field">
+              <label for="fbGapsInput">4. Areas to Watch (Optional)</label>
+              <textarea id="fbGapsInput" name="gaps" class="input" rows="2" placeholder="Any follow-up areas for the next round...">${esc(rs.fbGaps)}</textarea>
+            </div>
+
+            <div class="btn-row" style="justify-content:space-between;margin-top:14px">
+              <button type="button" class="btn" id="skipFbBtn">Do Later</button>
+              <button type="submit" class="btn btn-primary" style="padding:10px 22px">Submit Feedback</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  /* Google Meet-Style Pre-Join Lobby */
+  if (!rs.verified) {
+    return `
+      <div class="page-head">
+        <div><h1>Ready to Join?</h1><p>Google Meet–inspired pre-join lobby · Unified VideoSDK room (India ap-south-1)</p></div>
+        <div class="btn-row">
+          ${['Human 1:1 Video', 'AI Voice', 'AI Avatar'].map((m) => `<button type="button" class="btn btn-sm ${rs.mode === m ? 'btn-primary' : ''}" data-room-mode="${esc(m)}">${esc(m)}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="meet-lobby">
+        <div class="lobby-preview">
+          <div class="lobby-top">
+            <span class="meet-pill-dark">● VideoSDK · 28 ms (Mumbai)</span>
+            <span class="meet-shield">✓ Camera & Mic Ready</span>
+          </div>
+          <div class="lobby-avatar">${esc(initials(cand.name))}</div>
+          <p style="margin-top:14px;font-weight:600">${esc(cand.name)} · ${rs.camOn ? 'Camera preview active' : 'Camera is off'}</p>
+          <div class="lobby-controls">
+            <button type="button" class="lobby-circle ${rs.micOn ? '' : 'off'}" id="lobbyMic" title="Toggle mic">${rs.micOn ? 'Mic' : 'Off'}</button>
+            <button type="button" class="lobby-circle ${rs.camOn ? '' : 'off'}" id="lobbyCam" title="Toggle camera">${rs.camOn ? 'Cam' : 'Off'}</button>
+          </div>
+        </div>
+
+        <div class="lobby-panel">
+          <div style="margin-bottom:14px">
+            <span class="badge b-blue" style="margin-bottom:6px">${esc(rs.mode)}</span>
+            <h2>${esc(job.title)}</h2>
+            <p class="sub">Verify OTP & consent to enter the room</p>
+          </div>
+
+          <div class="field">
+            <label for="otpInput">Email OTP (${esc(cand.email)})</label>
+            <input id="otpInput" class="input" value="${esc(rs.otpCode)}" maxlength="6">
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="chkConsentRec" ${rs.consentRec ? 'checked' : ''}>
+            <span><b>Recording & Transcription (DPDP / GDPR):</b> I consent to session recording and live captions.</span>
+          </label>
+
+          <label class="check-row">
+            <input type="checkbox" id="chkConsentSpoof" ${rs.consentSpoof ? 'checked' : ''}>
+            <span><b>AI Face-Verification & Anti-Spoofing:</b> I consent to liveness verification during this interview.</span>
+          </label>
+
+          <button type="button" class="btn btn-primary" id="enterRoomBtn" style="width:100%;border-radius:99px;padding:11px 16px;margin-top:4px">Join Now</button>
+        </div>
+      </div>
+    `;
+  }
+
+  /* Active Google Meet-Inspired Cinema Stage */
+  const isHuman = rs.mode === 'Human 1:1 Video';
+  const partnerLabel = isHuman ? 'Avery Brooks (Interviewer)' : rs.mode === 'AI Voice' ? 'Innoclique AI Voice' : 'Innoclique AI Avatar';
+  const captionText = isHuman
+    ? `${cand.name}: "We consolidated two services into one AWS Serverless pipeline to cut p95 latency by 40%."`
+    : `${partnerLabel}: "Great breakdown. How did you handle multi-tenant isolation during peak traffic?"`;
+
+  let drawerContent = '';
+  if (rs.rightTab === 'Questions') {
+    drawerContent = job.questions.map((q, i) => `
+      <div class="list-item" style="display:block">
+        <div style="font-weight:650;font-size:.84rem">Q${i + 1}. ${esc(q.q)}</div>
+        <div class="sub" style="margin-top:3px"><b>Sample answer:</b> ${esc(q.sample)}</div>
+      </div>
+    `).join('');
+  } else if (rs.rightTab === 'Resume') {
+    drawerContent = `
+      <p style="font-weight:650;margin-bottom:4px">${esc(cand.name)}</p>
+      <p class="sub" style="margin-bottom:10px">${esc(cand.email)}</p>
+      <p style="font-size:.84rem;margin-bottom:12px">${esc(cand.resume)}</p>
+      <span class="badge b-blue">AI Profile Match: ${cand.match}%</span>
+    `;
+  } else if (rs.rightTab === 'Transcript') {
+    drawerContent = `
+      <div class="list-item" style="display:block"><b>${esc(partnerLabel)}</b><span class="sub">Walk through a latency or design trade-off you led recently.</span></div>
+      <div class="list-item" style="display:block"><b>${esc(cand.name)}</b><span class="sub">We consolidated two services into one AWS Serverless pipeline to cut latency by 40%.</span></div>
+      ${rs.bookmarks.length ? `<div style="margin-top:12px"><b style="font-size:.78rem;color:var(--brand-dark)">★ Bookmarked Evidence (${rs.bookmarks.length})</b>${rs.bookmarks.map((b) => `<div class="sub" style="margin-top:4px;padding:6px 8px;background:var(--brand-soft);border-radius:6px">${esc(b)}</div>`).join('')}</div>` : ''}
+    `;
+  } else {
+    const prefillNotes = rs.bookmarks.length
+      ? 'Bookmarked moments:\n- ' + rs.bookmarks.join('\n- ')
+      : 'Clear problem decomposition and strong system walkthrough.';
+    drawerContent = `
+      <form id="roomScoreForm">
+        <div class="field"><label>Overall Score (0–100)</label><input type="number" name="score" class="input" min="0" max="100" value="88" required></div>
+        <div class="field"><label>Recommendation</label><select name="verdict" class="input"><option>Advance</option><option>Hold</option><option>Decline</option></select></div>
+        <div class="field"><label>Strengths & Evidence</label><textarea name="strengths" class="input" rows="3" required>${esc(prefillNotes)}</textarea></div>
+        <div class="field"><label>Areas to Develop</label><textarea name="gaps" class="input" rows="2">Could quantify AWS cost trade-offs earlier.</textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%">Submit Scorecard & Complete</button>
+      </form>
+    `;
+  }
+
+  const stageHtml = (isHuman && rs.whiteboardOpen) ? `
+    <div class="meet-split">
+      <div class="wb-stage">
+        <div class="wb-bar">
+          <strong style="font-size:.84rem">Collaborative Whiteboard · Live Presentation</strong>
+          <div class="btn-row">
+            <button type="button" class="swatch active" data-wb-color="#0B6EFD" style="background:#0B6EFD" aria-label="Blue"></button>
+            <button type="button" class="swatch" data-wb-color="#0F172A" style="background:#0F172A" aria-label="Black"></button>
+            <button type="button" class="swatch" data-wb-color="#F59E0B" style="background:#F59E0B" aria-label="Amber"></button>
+            <button type="button" class="btn btn-sm" id="wbSnapBtn">★ Snapshot</button>
+            <button type="button" class="btn btn-sm" id="wbClearBtn">Clear</button>
+          </div>
+        </div>
+        <canvas id="wbCanvas" class="wb-canvas" width="680" height="320"></canvas>
+      </div>
+      <div class="filmstrip">
+        <div class="film-tile">
+          <div class="hero-avatar" style="width:68px;height:68px;font-size:1.3rem">${esc(initials(cand.name))}</div>
+          <span class="hero-name" style="left:10px;bottom:10px;font-size:.74rem">${esc(cand.name)}</span>
+        </div>
+        <div class="film-tile">
+          <div class="pip-av" style="width:56px;height:56px;font-size:1.1rem">AB</div>
+          <span class="hero-name" style="left:10px;bottom:10px;font-size:.74rem">Avery Brooks (You)</span>
+        </div>
+      </div>
+    </div>
+  ` : `
+    <div class="meet-hero speaking">
+      <div class="hero-avatar ${isHuman ? '' : 'ai-orb'}">${isHuman ? esc(initials(cand.name)) : 'AI'}</div>
+      <p style="margin-top:16px;font-size:.95rem;font-weight:600;color:#E2E8F0">${isHuman ? esc(cand.name) : esc(partnerLabel)}</p>
+      <p style="font-size:.78rem;color:#94A3B8;margin-top:2px">${isHuman ? 'Speaking · VideoSDK HD' : rs.mode + ' Active · Real-time Low Latency'}</p>
+      <span class="hero-name">${isHuman ? esc(cand.name) + ' · Candidate' : esc(partnerLabel)}</span>
+      ${rs.captionsOn ? `<div class="hero-captions">${esc(captionText)}</div>` : ''}
+      <div class="pip-tile">
+        <div class="pip-av">${isHuman ? 'AB' : esc(initials(cand.name))}</div>
+        <span class="pip-tag">${isHuman ? 'You · Interviewer' : esc(cand.name) + ' (You)'}</span>
+      </div>
+    </div>
+  `;
+
+  return `
+    <div class="meet-shell">
+      <div class="meet-top">
+        <div class="btn-row">
+          <span class="meet-pill-dark"><span style="color:#EF4444">●</span> REC · 14:22</span>
+          <span class="meet-pill-dark">${esc(job.title)} · ${esc(rs.mode)}</span>
+        </div>
+        <div class="btn-row">
+          ${['Human 1:1 Video', 'AI Voice', 'AI Avatar'].map((m) => `<button type="button" class="dock-btn ${rs.mode === m ? 'active' : ''}" style="height:30px;padding:0 10px;font-size:.74rem" data-room-mode="${esc(m)}">${esc(m)}</button>`).join('')}
+          <span class="meet-shield">✓ AI Anti-Spoof 98%</span>
+        </div>
+      </div>
+
+      <div class="meet-body">
+        <div class="meet-stage">
+          ${stageHtml}
+        </div>
+        ${rs.drawerOpen ? `
+          <aside class="meet-drawer" aria-label="Interview tools">
+            <div class="drawer-head">
+              <b>${esc(rs.rightTab)}</b>
+              <button type="button" class="btn btn-sm" id="closeDrawerBtn">×</button>
+            </div>
+            <div class="drawer-body">${drawerContent}</div>
+          </aside>
+        ` : ''}
+      </div>
+
+      <div class="meet-dock">
+        <div class="dock-left">
+          <span>VideoSDK · ap-south-1</span>
+        </div>
+        <div class="dock-center">
+          <button type="button" class="dock-btn ${rs.micOn ? '' : 'muted'}" id="toggleMic">${rs.micOn ? 'Mic On' : 'Mic Off'}</button>
+          <button type="button" class="dock-btn ${rs.camOn ? '' : 'muted'}" id="toggleCam">${rs.camOn ? 'Cam On' : 'Cam Off'}</button>
+          <button type="button" class="dock-btn ${rs.captionsOn ? 'active' : ''}" id="toggleCC">CC</button>
+          ${isHuman ? `<button type="button" class="dock-btn ${rs.whiteboardOpen ? 'active' : ''}" id="toggleWb">Whiteboard</button>` : ''}
+          <button type="button" class="dock-btn accent" id="bookmarkBtn">★ Bookmark (${rs.bookmarks.length})</button>
+          <button type="button" class="dock-btn end" id="leaveRoomBtn">End Call</button>
+        </div>
+        <div class="dock-right">
+          ${['Questions', 'Resume', 'Transcript'].map((t) => `<button type="button" class="dock-btn ${(rs.drawerOpen && rs.rightTab === t) ? 'active' : ''}" data-drawer-tab="${t}">${t}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderWorkQueue() {
+  const actor = currentActor();
+  const canSwitch = state.role === 'Recruiter' || state.role === 'Organization Admin';
+  const list = state.tasks.filter((t) => {
+    if (state.queueFilter === 'Open') return !t.done;
+    if (state.queueFilter === 'Mine') return !t.done && t.owner === actor;
+    if (state.queueFilter === 'Completed') return t.done;
+    return true;
+  });
+
+  return `
+    <div class="page-head">
+      <div><h1>Shared Interview Work Queue</h1><p>Tenant-isolated operational queue — claim atomically, resolve, or hand off with full audit history.</p></div>
+      ${canSwitch ? `
+        <div class="btn-row">
+          <label for="actorSelect" style="font-size:.8rem;color:var(--muted);font-weight:600">Acting as:</label>
+          <select id="actorSelect" class="input">
+            ${['Jordan Lee', 'Priya Shah', 'Isha Rao', 'Avery Brooks'].map((n) => `<option value="${esc(n)}" ${n === actor ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+          </select>
+        </div>
+      ` : ''}
+    </div>
+
+    <div class="tabs">
+      ${['Open', 'Mine', 'Completed', 'All'].map((f) => `<button type="button" class="tab ${state.queueFilter === f ? 'active' : ''}" data-qfilter="${f}">${f}</button>`).join('')}
+    </div>
+
+    <div class="card">
+      ${list.map((t) => {
+        const isMine = t.owner === actor;
+        return `
+          <div class="list-item" style="align-items:flex-start">
+            <div style="flex:1;min-width:220px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <b>${esc(t.title)}</b>
+                <span class="badge b-gray">${esc(t.category)}</span>
+                <span class="badge ${t.done ? 'b-green' : t.owner ? 'b-blue' : 'b-amber'}">${t.done ? 'Completed' : esc(t.owner || 'Unclaimed')}</span>
+              </div>
+              <span class="sub">${esc(t.detail)} · Due ${esc(t.due)}</span>
+              <details style="margin-top:6px;font-size:.78rem;color:var(--muted)">
+                <summary style="cursor:pointer;font-weight:600">Audit history (${t.history.length})</summary>
+                <ul style="margin:4px 0 0 18px;padding:0">${t.history.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>
+              </details>
+            </div>
+            <div class="btn-row">
+              ${t.done ? '' : !t.owner ? `<button type="button" class="btn btn-sm btn-primary" data-qact="claim" data-qid="${esc(t.id)}">Claim</button>` : isMine ? `
+                <button type="button" class="btn btn-sm btn-primary" data-qact="complete" data-qid="${esc(t.id)}">Complete</button>
+                <button type="button" class="btn btn-sm" data-qact="handoff" data-qid="${esc(t.id)}">Hand Off</button>
+                <button type="button" class="btn btn-sm" data-qact="release" data-qid="${esc(t.id)}">Release</button>
+              ` : `<span class="sub">Claimed by ${esc(t.owner)}</span>`}
+            </div>
+          </div>
+        `;
+      }).join('') || '<p class="sub">No tasks in this view.</p>'}
+    </div>
+  `;
+}
+
+function renderReports() {
+  const rep = byId(state.reports, state.selectedReportId);
+  if (rep) {
+    const c = byId(state.candidates, rep.candidateId);
+    const j = byId(state.jobs, rep.jobId);
+    return `
+      <div class="page-head">
+        <div>
+          <button type="button" class="btn btn-sm" id="backReports" style="margin-bottom:8px">← All Scorecards</button>
+          <h1>${esc(c?.name || 'Candidate')} · Evidence Report</h1>
+          <p>${esc(j?.title || '')} · Human-reviewed decision support</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="exportRepBtn">Export Report (.txt)</button>
+      </div>
+      <div class="metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="metric" style="cursor:default"><span>Overall Score</span><strong>${rep.score} / 100</strong><small>Benchmark: ${j?.benchmark || 75}</small></div>
+        <div class="metric" style="cursor:default"><span>Recommendation</span><strong>${esc(rep.verdict)}</strong><small>Recruiter review</small></div>
+        <div class="metric" style="cursor:default"><span>AI Anti-Spoof Check</span><strong style="font-size:1.1rem;color:var(--ok)">Verified</strong><small>${esc(rep.antiSpoof)}</small></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h2>Structured Feedback</h2></div>
+          <p style="margin-bottom:10px"><b>Strengths:</b> ${esc(rep.strengths)}</p>
+          <p><b>Areas to develop:</b> ${esc(rep.gaps)}</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Transcript Excerpt</h2><span class="badge b-blue">VideoSDK Recording</span></div>
+          <pre style="white-space:pre-wrap;font:inherit;font-size:.84rem;color:#334155;margin:0">${esc(rep.transcript)}</pre>
+        </div>
+      </div>
+      ${renderTimelineCard(
+        'Interview & Report Timeline',
+        'Verification, anti-spoofing, and scorecard submission timeline.',
+        state.auditLog.filter((a) => a.targetId === rep.id || a.targetId === rep.candidateId || (c && a.detail.toLowerCase().includes(c.name.toLowerCase())))
+      )}
+    `;
+  }
+
+  const sorted = state.reports.slice().sort((a, b) => b.score - a.score);
+  return `
+    <div class="page-head">
+      <div><h1>Reports & Candidate Leaderboard</h1><p>Evidence-linked scorecards, AI anti-spoof signals, recordings, and transcripts.</p></div>
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Rank</th><th>Candidate</th><th>Role</th><th>Score</th><th>Anti-Spoof</th><th>Verdict</th><th></th></tr></thead>
+        <tbody>
+          ${sorted.map((r, idx) => {
+            const c = byId(state.candidates, r.candidateId);
+            const j = byId(state.jobs, r.jobId);
+            return `<tr>
+              <td><b>#${idx + 1}</b></td>
+              <td><b>${esc(c?.name || 'Candidate')}</b></td>
+              <td>${esc(j?.title || '')}</td>
+              <td><span class="badge b-blue">${r.score} / 100</span></td>
+              <td><span class="badge b-green">Verified</span></td>
+              <td><span class="badge b-gray">${esc(r.verdict)}</span></td>
+              <td><button type="button" class="btn btn-sm" data-open-rep="${esc(r.id)}">View Evidence</button></td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="7">Submit a scorecard inside the Interview Room to see reports here.</td></tr>'}
+        </tbody>
+      </table></div>
+    </div>
+  `;
+}
+
+function renderAvailability() {
+  return `
+    <div class="page-head">
+      <div><h1>Weekly Availability</h1><p>Manage interview slots and calendar sync (IST).</p></div>
+      <button type="button" class="btn btn-primary" id="addSlotBtn">+ Add Window</button>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Active Interview Windows</h2></div>
+        ${state.availability.map((w) => `
+          <div class="list-item">
+            <div><b>${esc(w.day)}</b><span class="sub">${esc(w.start)} – ${esc(w.end)} IST</span></div>
+            <button type="button" class="btn btn-sm btn-danger" data-rem-slot="${esc(w.id)}">Remove</button>
+          </div>
+        `).join('') || '<p class="sub">No availability windows set.</p>'}
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Calendar Sync</h2><span class="badge ${state.calendarConnected ? 'b-green' : 'b-gray'}">${state.calendarConnected ? 'Connected' : 'Disconnected'}</span></div>
+        <p class="sub" style="margin-bottom:12px">Syncs busy times and interview invites via Cronofy / Calendar API.</p>
+        <button type="button" class="btn" id="toggleCalBtn">${state.calendarConnected ? 'Disconnect Calendar' : 'Connect Calendar'}</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderSettingsAndTeam() {
+  const tabs = ['Team', 'ATS API Engine', 'Compliance & Audit', 'Billing (INR)'];
+  let body = '';
+  if (state.settingsTab === 'Team') {
+    body = `
+      <div class="card">
+        <div class="card-head"><div><h2>Workspace Members</h2><p>Role-scoped Cognito access and workspace permissions.</p></div><button type="button" class="btn btn-primary" id="inviteMemberBtn">+ Invite Member</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>
+          <tbody>${state.team.map((m) => `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.email)}</td><td>${esc(m.role)}</td><td><span class="badge b-green">${esc(m.status)}</span></td></tr>`).join('')}</tbody>
+        </table></div>
+      </div>
+    `;
+  } else if (state.settingsTab === 'ATS API Engine') {
+    body = `
+      <div class="card">
+        <div class="card-head"><div><h2>Standardized ATS / HRIS Integration Engine</h2><p>Standardized REST APIs & signed webhooks ready for external ATS/HRIS integration.</p></div><span class="badge b-green">Ready</span></div>
+        <div class="field"><label>Outbound Webhook URL</label><input id="webhookInput" class="input" value="${esc(state.atsWebhookUrl)}"></div>
+        <div class="btn-row" style="margin-bottom:14px">
+          <button type="button" class="btn btn-primary" id="saveWebhookBtn">Save Webhook</button>
+          <button type="button" class="btn" id="testWebhookBtn">Send Test Event</button>
+        </div>
+        <div class="code-box">POST /api/v1/ats/candidates          # Ingest candidate & trigger round
+POST /api/v1/ats/interviews/schedule # Schedule VideoSDK room
+WEBHOOK: interview.completed         # Signed HMAC-SHA256 payload + report URL</div>
+      </div>
+    `;
+  } else if (state.settingsTab === 'Compliance & Audit') {
+    body = `
+      <div class="card">
+        <div class="card-head"><div><h2>Security, Privacy & Compliance Controls</h2><p>Aligned with India DPDP Act 2023, GDPR, SOC 2 Type II readiness, and ISO 27001.</p></div><span class="badge b-blue">AWS ap-south-1</span></div>
+        <div class="list-item">
+          <div><b>Recording & Transcript Retention</b><span class="sub">Encrypted S3 KMS buckets with automated expiry</span></div>
+          <select id="retentionSelect" class="input">
+            ${['30 days', '90 days', '180 days'].map((r) => `<option ${state.retentionDays === r ? 'selected' : ''}>${r}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Audit Trail (${state.auditLog.length})</h2></div>
+        ${state.auditLog.slice(0, 8).map((a) => `
+          <div class="list-item">
+            <div><b>${esc(a.entity)}</b> · ${esc(a.detail)}<span class="sub">${esc(a.actor)} · ${esc(a.at)}</span></div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } else {
+    body = `
+      <div class="card">
+        <div class="card-head"><div><h2>Plans & Credits (INR)</h2><p>Razorpay INR checkout, credit packs, and GST-ready invoices.</p></div><span class="badge b-blue">INR Billing</span></div>
+        <div class="metrics" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:0">
+          <div class="metric" style="cursor:default"><span>Active Plan</span><strong>Launch</strong><small>Client-funded AWS & APIs</small></div>
+          <div class="metric" style="cursor:default"><span>Launch Sizing</span><strong>500 / mo</strong><small>AI & Human interviews</small></div>
+          <div class="metric" style="cursor:default"><span>Currency</span><strong>INR (₹)</strong><small>GST invoicing ready</small></div>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="page-head"><div><h1>Settings & Team</h1><p>Organization administration, ATS API integration engine, compliance, and billing.</p></div></div>
+    <div class="tabs">
+      ${tabs.map((t) => `<button type="button" class="tab ${state.settingsTab === t ? 'active' : ''}" data-stab="${esc(t)}">${esc(t)}</button>`).join('')}
+    </div>
+    ${body}
+  `;
+}
+
+function renderExpertOnboarding() {
+  const steps = ['Account Setup', 'Professional Profile', 'KYC Verification', 'Weekly Availability', 'Recorded Verification Interview'];
+  return `
+    <div class="page-head"><div><h1>External Expert Onboarding & KYC</h1><p>Complete your profile, KYC, weekly availability, and recorded verification to join the panel.</p></div></div>
+    <div class="card">
+      <div class="card-head"><h2>Progress: ${state.expertOnboardingStep} of ${steps.length} complete</h2></div>
+      ${steps.map((s, i) => `
+        <div class="list-item">
+          <div><b>Step ${i + 1}: ${esc(s)}</b><span class="sub">${i < state.expertOnboardingStep ? 'Completed' : i === state.expertOnboardingStep ? 'Ready to complete' : 'Upcoming'}</span></div>
+          ${i < state.expertOnboardingStep ? '<span class="badge b-green">Done</span>' : i === state.expertOnboardingStep ? `<button type="button" class="btn btn-sm btn-primary" id="advanceOnboardBtn">Complete Step</button>` : '<span class="badge b-gray">Pending</span>'}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderEarnings() {
+  return `
+    <div class="page-head"><div><h1>Expert Earnings & Payouts (INR)</h1><p>Track completed interview payouts and downloadable invoices in INR.</p></div></div>
+    <div class="metrics" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div class="metric" style="cursor:default"><span>Paid This Month</span><strong>₹14,400</strong><small>6 completed interviews</small></div>
+      <div class="metric" style="cursor:default"><span>Processing</span><strong>₹4,800</strong><small>2 interviews pending payout</small></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Recent Payouts</h2></div>
+      <div class="list-item"><div><b>INV-2048 · Senior Full-Stack Panel</b><span class="sub">18 Nov 2026</span></div><span class="badge b-green">₹2,400 · Paid</span></div>
+      <div class="list-item"><div><b>INV-2041 · Product Design Review</b><span class="sub">12 Nov 2026</span></div><span class="badge b-amber">₹2,400 · Processing</span></div>
+    </div>
+  `;
+}
+
+function renderSuperadminOrgs() {
+  return `
+    <div class="page-head"><div><h1>Customer Organizations</h1><p>Provision isolated multi-tenant workspaces on AWS India (ap-south-1).</p></div><button type="button" class="btn btn-primary" id="addOrgBtn">+ Provision Tenant</button></div>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Organization</th><th>Region</th><th>Plan</th><th>Usage</th><th>Status</th></tr></thead>
+        <tbody>${state.organizations.map((o) => `<tr><td><b>${esc(o.name)}</b></td><td>${esc(o.region)}</td><td>${esc(o.plan)}</td><td>${o.interviewsUsed} interviews</td><td><span class="badge b-green">${esc(o.status)}</span></td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+  `;
+}
+
+function renderAiConsole() {
+  return `
+    <div class="page-head"><div><h1>Conversational AI Management Console</h1><p>Manage AI voice profiles, post-call webhooks, and call usage telemetry.</p></div></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Default AI Voice Profile</h2></div>
+        <div class="field">
+          <label>Voice Model</label>
+          <select id="voiceSelect" class="input">
+            ${['Mira (Indian English · Low Latency)', 'Arjun (Indian English · Formal)', 'Rhea (Global English · Warm)'].map((v) => `<option ${state.aiVoiceProfile === v ? 'selected' : ''}>${v}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Launch Capacity Estimate</h2></div>
+        <p class="sub">500 interviews/month · AI screening ~30 min (15,000 session-min) · Human 1:1 ~60 min (60,000 participant-min).</p>
+      </div>
+    </div>
+  `;
+}
+
+
+function renderAlertsAndComms() {
+  const unread = state.alerts.filter((a) => !a.read).length;
+  const tabs = ['Inbox', 'Email / SMS / WhatsApp', 'Delivery Log'];
+  let body = '';
+
+  if (state.alertsTab === 'Inbox') {
+    body = `
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Live Alerts & Notifications (${unread} unread)</h2><p>Operational alerts across scheduling conflicts, OTP verification, anti-spoofing, and queue handoffs.</p></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="markAllReadBtn">Mark All Read</button>
+            <button type="button" class="btn btn-sm btn-primary" id="openSendCommsBtn">+ Send Email / SMS / WhatsApp</button>
+          </div>
+        </div>
+        ${state.alerts.map((a) => `
+          <div class="list-item" style="${a.read ? 'opacity:.72' : 'background:#F8FAFC;padding:12px;border-radius:10px;margin-bottom:8px;border:1px solid var(--line)'}">
+            <div style="flex:1;min-width:220px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="badge ${a.severity === 'Critical' ? 'b-red' : a.severity === 'Warning' ? 'b-amber' : 'b-blue'}">${esc(a.severity)}</span>
+                <b>${esc(a.title)}</b>
+                <span class="badge b-gray">${esc(a.channel)}</span>
+              </div>
+              <span class="sub" style="margin-top:3px">${esc(a.detail)} · ${esc(a.at)}</span>
+            </div>
+            ${a.read ? '<span class="sub">Read</span>' : `<button type="button" class="btn btn-sm" data-read-alert="${esc(a.id)}">Mark Read</button>`}
+          </div>
+        `).join('') || '<p class="sub">No alerts yet.</p>'}
+      </div>
+    `;
+  } else if (state.alertsTab === 'Email / SMS / WhatsApp') {
+    body = `
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Multi-Channel Notification Rules</h2><p>Toggle Email (AWS SES), SMS & WhatsApp (Twilio), and In-App alerts per hiring event.</p></div>
+          <button type="button" class="btn btn-sm btn-primary" id="openSendCommsBtn">+ Send Manual Alert</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Hiring Trigger</th><th>Email (AWS SES)</th><th>SMS (Twilio)</th><th>WhatsApp (Twilio)</th><th>In-App</th></tr></thead>
+          <tbody>
+            ${state.commRules.map((r) => `<tr>
+              <td><b>${esc(r.trigger)}</b></td>
+              ${['email', 'sms', 'whatsapp', 'inApp'].map((ch) => `<td><button type="button" class="switch-pill ${r[ch] ? 'on' : ''}" data-rule-id="${esc(r.id)}" data-rule-ch="${ch}">${r[ch] ? 'ON' : 'OFF'}</button></td>`).join('')}
+            </tr>`).join('')}
+          </tbody>
+        </table></div>
+      </div>
+    `;
+  } else {
+    body = `
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Outbound Email, SMS & WhatsApp Delivery Log (${state.commLogs.length})</h2><p>Verified dispatch status for invitations, OTPs, and reminders.</p></div>
+          <button type="button" class="btn btn-sm btn-primary" id="openSendCommsBtn">+ Send Message</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Recipient</th><th>Channel</th><th>Message / Event</th><th>Time</th><th>Status</th></tr></thead>
+          <tbody>
+            ${state.commLogs.map((l) => `<tr>
+              <td><b>${esc(l.to)}</b></td>
+              <td><span class="badge ${l.channel.includes('Email') ? 'b-blue' : l.channel.includes('WhatsApp') ? 'b-green' : 'b-amber'}">${esc(l.channel)}</span></td>
+              <td>${esc(l.event)}</td>
+              <td>${esc(l.at)}</td>
+              <td><span class="badge b-green">${esc(l.status)}</span></td>
+            </tr>`).join('')}
+          </tbody>
+        </table></div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="page-head">
+      <div><h1>Alerts & Multi-Channel Notifications</h1><p>Real-time alerts plus Email (AWS SES), SMS, and WhatsApp (Twilio) communications.</p></div>
+      
+    </div>
+    <div class="tabs">
+      ${tabs.map((t) => `<button type="button" class="tab ${state.alertsTab === t ? 'active' : ''}" data-atab="${esc(t)}">${esc(t)}</button>`).join('')}
+    </div>
+    ${body}
+  `;
+}
+
+function renderActivityHistory() {
+  const users = ['All', ...Array.from(new Set(state.auditLog.map((a) => a.actor)))];
+  const entities = ['All', ...Array.from(new Set(state.auditLog.map((a) => a.entity)))];
+  const rows = state.auditLog.filter((a) =>
+    (state.historyUserFilter === 'All' || a.actor === state.historyUserFilter) &&
+    (state.historyEntityFilter === 'All' || a.entity === state.historyEntityFilter)
+  );
+
+  return `
+    <div class="page-head">
+      <div><h1>Activity History · Who Did What</h1><p>Immutable tenant audit log tracking every user action across jobs, candidates, rooms, queue, and alerts.</p></div>
+      <button type="button" class="btn" id="exportAuditBtn">Export Audit CSV</button>
+    </div>
+    <div class="search-bar">
+      <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;color:var(--muted)">
+        User:
+        <select id="histUserSel" class="input">${users.map((u) => `<option value="${esc(u)}" ${state.historyUserFilter === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;color:var(--muted)">
+        Module:
+        <select id="histEntSel" class="input">${entities.map((e) => `<option value="${esc(e)}" ${state.historyEntityFilter === e ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select>
+      </label>
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Timestamp</th><th>User</th><th>Role</th><th>Module</th><th>Action Performed</th></tr></thead>
+        <tbody>
+          ${rows.map((a) => `<tr>
+            <td style="white-space:nowrap">${esc(a.at)}</td>
+            <td><b>${esc(a.actor)}</b></td>
+            <td><span class="badge b-gray">${esc(a.actorRole || 'Member')}</span></td>
+            <td><span class="badge b-blue">${esc(a.entity)}</span></td>
+            <td>${esc(a.detail)}</td>
+          </tr>`).join('') || '<tr><td colspan="5">No matching activity records.</td></tr>'}
+        </tbody>
+      </table></div>
+    </div>
+  `;
+}
+
+function renderCandidateProfile() {
+  const c = state.candidates[0];
+  return `
+    <div class="page-head"><div><h1>My Profile</h1><p>Candidate contact details and consent preferences.</p></div></div>
+    <div class="card" style="max-width:560px">
+      <div class="list-item"><div><b>${esc(c.name)}</b><span class="sub">${esc(c.email)}</span></div><span class="badge b-green">OTP Verified</span></div>
+      <p class="sub" style="margin-top:10px">${esc(c.resume)}</p>
+    </div>
+  `;
+}
+
+/* Modals */
+function openCreateJobModal() {
+  openModal('Create Job & AI Questions', `
+    <form id="createJobForm">
+      <div class="field-row">
+        <div class="field"><label>Job Title</label><input name="title" class="input" placeholder="e.g. Backend Engineer" required></div>
+        <div class="field"><label>Department</label><input name="department" class="input" placeholder="e.g. Engineering" required></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Interview Rounds</label><select name="roundType" class="input"><option>AI Voice + Human 1:1</option><option>AI Avatar + Human 1:1</option><option>AI Voice</option><option>Human 1:1 Video</option></select></div>
+        <div class="field"><label>Score Benchmark (%)</label><input name="benchmark" type="number" class="input" value="75" min="1" max="100" required></div>
+      </div>
+      <div class="field">
+        <label>Upload JD File (.txt) or Paste Job Description</label>
+        <input type="file" id="jdFileInput" accept=".txt,text/plain" class="input" style="margin-bottom:6px">
+        <textarea name="description" id="jdDescInput" class="input" rows="3" placeholder="Paste job description..." required></textarea>
+      </div>
+      <div class="btn-row" style="margin-bottom:12px">
+        <button type="button" class="btn btn-sm" id="aiGenPreviewBtn">✧ Auto-Generate AI Questions & Sample Answers</button>
+      </div>
+      <div id="aiPreviewArea" class="sub" style="margin-bottom:12px"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Save Job</button>
+    </form>
+  `);
+
+  let generatedQs = null;
+  document.getElementById('jdFileInput').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    f.text().then((txt) => {
+      document.getElementById('jdDescInput').value = txt.slice(0, 1500);
+      toast('JD file loaded');
+    });
+  });
+
+  document.getElementById('aiGenPreviewBtn').addEventListener('click', () => {
+    const title = document.querySelector('#createJobForm [name="title"]').value.trim() || 'this role';
+    generatedQs = [
+      { q: `Describe a production system or deliverable you owned as a ${title}.`, sample: 'Look for clear architecture ownership, measurable outcomes, and trade-off reasoning.' },
+      { q: `How do you handle ambiguity and tight timelines in ${title} projects?`, sample: 'Strong answers show structured prioritization, stakeholder alignment, and risk mitigation.' }
+    ];
+    document.getElementById('aiPreviewArea').innerHTML = `<span class="badge b-green">Generated 2 AI questions + sample answers</span>`;
+  });
+
+  document.getElementById('createJobForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const job = {
+      id: uid('job'),
+      title: d.title.trim(),
+      department: d.department.trim(),
+      roundType: d.roundType,
+      benchmark: Number(d.benchmark) || 75,
+      positions: 1,
+      status: 'Open',
+      description: d.description.trim(),
+      questions: generatedQs || [{ q: `Walk through your most relevant experience for ${d.title.trim()}.`, sample: 'Assess depth of ownership, clarity, and domain fit.' }]
+    };
+    state.jobs.unshift(job);
+    state.selectedJobId = job.id;
+    state.view = 'Jobs';
+    closeModal();
+    persist('Job', `Created job: ${job.title}`, job.id);
+    render();
+    toast('Job created with AI questions');
+  });
+}
+
+function openAddCandidateModal(presetJobId = '') {
+  openModal('Add Candidate', `
+    <form id="addCandForm">
+      <div class="field"><label>Full Name</label><input name="name" class="input" required></div>
+      <div class="field"><label>Email</label><input name="email" type="email" class="input" required></div>
+      <div class="field"><label>Job Role</label><select name="jobId" class="input">${state.jobs.map((j) => `<option value="${esc(j.id)}" ${j.id === presetJobId ? 'selected' : ''}>${esc(j.title)}</option>`).join('')}</select></div>
+      <div class="field"><label>Resume Summary</label><input name="resume" class="input" placeholder="e.g. 5 yrs React & AWS · Bengaluru" required></div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Add Candidate</button>
+    </form>
+  `);
+  document.getElementById('addCandForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const c = { id: uid('cand'), name: d.name.trim(), email: d.email.trim(), jobId: d.jobId, stage: 'Shortlisted', match: 85, resume: d.resume.trim() };
+    state.candidates.unshift(c);
+    closeModal();
+    persist('Candidate', `Added candidate: ${c.name}`, c.id);
+    render();
+    toast('Candidate added');
+  });
+}
+
+function openScheduleModal(presetCandId = '') {
+  openModal('Schedule Interview (VideoSDK)', `
+    <form id="schedForm">
+      <div class="field"><label>Candidate</label><select name="candidateId" class="input">${state.candidates.map((c) => `<option value="${esc(c.id)}" ${c.id === presetCandId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="field-row">
+        <div class="field"><label>Date</label><input name="date" type="date" class="input" value="${todayOffset(1)}" required></div>
+        <div class="field"><label>Time (IST)</label><input name="time" type="time" class="input" value="11:30" required></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Interview Format</label><select name="mode" class="input"><option>Human 1:1 Video</option><option>AI Voice</option><option>AI Avatar</option></select></div>
+        <div class="field"><label>Interviewer</label><input name="interviewer" class="input" value="Avery Brooks" required></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Schedule & Send Invite</button>
+    </form>
+  `);
+  document.getElementById('schedForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const cand = byId(state.candidates, d.candidateId);
+    if (cand) cand.stage = 'Interview';
+    state.interviews.unshift({
+      id: uid('int'),
+      candidateId: d.candidateId,
+      jobId: cand?.jobId || state.jobs[0]?.id,
+      date: d.date,
+      time: d.time,
+      mode: d.mode,
+      interviewer: d.mode === 'Human 1:1 Video' ? d.interviewer.trim() : `${d.mode} Agent`,
+      status: 'Scheduled',
+      provider: 'VideoSDK'
+    });
+    closeModal();
+    persist('Interview', `Scheduled ${d.mode} for ${cand?.name || 'candidate'}`, cand?.id || '');
+    render();
+    toast('Interview scheduled');
+  });
+}
+
+/* Whiteboard wiring */
+function initWhiteboard() {
+  const canvas = document.getElementById('wbCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+  let color = '#0B6EFD';
+
+  const getPos = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const pt = e.touches ? e.touches[0] : e;
+    return {
+      x: (pt.clientX - rect.left) * (canvas.width / rect.width),
+      y: (pt.clientY - rect.top) * (canvas.height / rect.height)
+    };
+  };
+
+  const start = (e) => {
+    drawing = true;
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  };
+  const move = (e) => {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  };
+  const end = () => { drawing = false; };
+
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', start, { passive: false });
+  canvas.addEventListener('touchmove', move, { passive: false });
+  canvas.addEventListener('touchend', end);
+
+  document.querySelectorAll('[data-wb-color]').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      color = sw.dataset.wbColor;
+      document.querySelectorAll('[data-wb-color]').forEach((x) => x.classList.remove('active'));
+      sw.classList.add('active');
+    });
+  });
+
+  const clr = document.getElementById('wbClearBtn');
+  if (clr) clr.addEventListener('click', () => ctx.clearRect(0, 0, canvas.width, canvas.height));
+}
+
+/* Main Render & Event Binding */
+function render() {
+  renderSidebar();
+  document.getElementById('crumb').textContent = state.view;
+  const unreadCnt = state.alerts.filter((a) => !a.read).length;
+  const badgeEl = document.getElementById('alertUnreadBadge');
+  if (badgeEl) { badgeEl.textContent = String(unreadCnt); badgeEl.style.display = unreadCnt ? 'inline-grid' : 'none'; }
+  document.getElementById('alertsTopBtn')?.classList.toggle('active', state.view === 'Alerts & Comms');
+
+  const el = document.getElementById('content');
+  const map = {
+    'Overview': renderOverview,
+    'Jobs': renderJobs,
+    'Candidates': renderCandidates,
+    'Interviews': renderInterviews,
+    'My Interviews': renderInterviews,
+    'Assigned Interviews': renderInterviews,
+    'Interview Room': renderInterviewRoom,
+    'Work Queue': renderWorkQueue,
+    'Reports': renderReports,
+    'Availability': renderAvailability,
+    'Settings & Team': renderSettingsAndTeam,
+    'Onboarding & KYC': renderExpertOnboarding,
+    'Earnings': renderEarnings,
+    'Organizations': renderSuperadminOrgs,
+    'Plans & Billing': () => { state.settingsTab = 'Billing (INR)'; return renderSettingsAndTeam(); },
+    'AI Console': renderAiConsole,
+    'My Profile': renderCandidateProfile,
+    'Alerts & Comms': renderAlertsAndComms,
+    'Activity History': renderActivityHistory
+  };
+
+  el.innerHTML = (map[state.view] || renderOverview)();
+  bindViewEvents();
+  if (copilotOpen) renderCopilot();
+}
+
+function bindViewEvents() {
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
+  document.querySelectorAll('[data-launch]').forEach((b) => b.addEventListener('click', () => launchRoom(b.dataset.launch)));
+  document.querySelectorAll('[data-open-job]').forEach((b) => b.addEventListener('click', () => { state.selectedJobId = b.dataset.openJob; render(); }));
+  document.querySelectorAll('[data-open-cand]').forEach((b) => b.addEventListener('click', () => { state.selectedCandidateId = b.dataset.openCand; render(); }));
+  document.querySelectorAll('[data-open-rep]').forEach((b) => b.addEventListener('click', () => { state.selectedReportId = b.dataset.openRep; render(); }));
+  document.querySelectorAll('[data-sched-cand]').forEach((b) => b.addEventListener('click', () => openScheduleModal(b.dataset.schedCand)));
+
+  const on = (id, ev, fn) => { const x = document.getElementById(id); if (x) x.addEventListener(ev, fn); };
+
+  on('quickCreateJob', 'click', openCreateJobModal);
+  on('openCreateJob', 'click', openCreateJobModal);
+  on('backJobs', 'click', () => { state.selectedJobId = ''; render(); });
+  on('backCandidates', 'click', () => { state.selectedCandidateId = ''; render(); });
+  on('backReports', 'click', () => { state.selectedReportId = ''; render(); });
+  on('openAddCandidate', 'click', () => openAddCandidateModal());
+  on('addCandToJobBtn', 'click', () => openAddCandidateModal(state.selectedJobId));
+  on('openScheduleBtn', 'click', () => openScheduleModal());
+
+  on('genMoreQBtn', 'click', () => {
+    const j = byId(state.jobs, state.selectedJobId);
+    if (!j) return;
+    j.questions.push({ q: `How would you ensure reliability and security for ${j.title} deliverables?`, sample: 'Look for testing strategy, observability, least-privilege access, and rollback readiness.' });
+    persist('Job', `Added AI question to ${j.title}`, j.id);
+    render();
+    toast('AI question + sample answer added');
+  });
+
+  on('addManualQBtn', 'click', () => {
+    const j = byId(state.jobs, state.selectedJobId);
+    if (!j) return;
+    openModal('Add Interview Question', `
+      <form id="manualQForm">
+        <div class="field"><label>Interview Question</label><textarea name="q" class="input" rows="2" placeholder="Enter question..." required></textarea></div>
+        <div class="field"><label>Sample Answer / Evaluation Rubric</label><textarea name="sample" class="input" rows="2" placeholder="What does a strong answer cover?" required></textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%">Save Question</button>
+      </form>
+    `);
+    document.getElementById('manualQForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      j.questions.push({ q: d.q.trim(), sample: d.sample.trim() });
+      closeModal();
+      persist('Job', `Added custom question to ${j.title}`, j.id);
+      render();
+      toast('Interview question added');
+    });
+  });
+
+  on('jobSearchInput', 'input', (e) => { state.jobSearch = e.target.value; render(); document.getElementById('jobSearchInput')?.focus(); });
+  on('candSearchInput', 'input', (e) => { state.candSearch = e.target.value; render(); document.getElementById('candSearchInput')?.focus(); });
+
+  on('openBulkCsv', 'click', () => {
+    openModal('Bulk Import Candidates', `
+      <form id="csvForm">
+        <div class="field"><label>Paste Name, Email (one per line)</label><textarea name="lines" class="input" rows="4" required>Neha Gupta, neha.g@example.in\nVikram Rao, vikram.r@example.in</textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%">Import Candidates</button>
+      </form>
+    `);
+    document.getElementById('csvForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const lines = new FormData(e.target).get('lines').trim().split(/\r?\n/);
+      let added = 0;
+      lines.forEach((ln) => {
+        const [name, email] = ln.split(',').map((s) => s.trim());
+        if (name && email && !state.candidates.some((c) => c.email.toLowerCase() === email.toLowerCase())) {
+          state.candidates.unshift({ id: uid('cand'), name, email, jobId: state.jobs[0]?.id || '', stage: 'Applied', match: 80, resume: 'Imported via CSV' });
+          added++;
+        }
+      });
+      closeModal();
+      persist('Candidate', `Bulk imported ${added} candidate(s)`);
+      render();
+      toast(`Imported ${added} candidate(s)`);
+    });
+  });
+
+  document.querySelectorAll('[data-ifilter]').forEach((b) => b.addEventListener('click', () => { state.interviewFilter = b.dataset.ifilter; render(); }));
+  document.querySelectorAll('[data-req-resched]').forEach((b) => b.addEventListener('click', () => {
+    state.tasks.unshift({ id: uid('tsk'), title: 'Candidate requested new time', detail: 'Maya Chen · Product Designer', category: 'Scheduling', due: todayOffset(1), owner: '', done: false, history: ['Requested by Maya Chen'] });
+    persist('Work Queue', 'Candidate reschedule request queued');
+    render();
+    toast('Reschedule request sent to hiring team Work Queue');
+  }));
+
+  /* Room events */
+  document.querySelectorAll('[data-room-mode]').forEach((b) => b.addEventListener('click', () => { state.roomState.mode = b.dataset.roomMode; render(); }));
+  on('lobbyMic', 'click', () => { state.roomState.micOn = !state.roomState.micOn; render(); });
+  on('lobbyCam', 'click', () => { state.roomState.camOn = !state.roomState.camOn; render(); });
+  on('chkConsentRec', 'change', (e) => { state.roomState.consentRec = e.target.checked; });
+  on('chkConsentSpoof', 'change', (e) => { state.roomState.consentSpoof = e.target.checked; });
+  on('enterRoomBtn', 'click', () => {
+    if (!state.roomState.consentRec || !state.roomState.consentSpoof) {
+      toast('Please accept both recording and AI anti-spoofing consents to enter.');
+      return;
+    }
+    state.roomState.verified = true;
+    state.roomState.phase = 'live';
+    persist('Consent', `Candidate verified OTP & entered ${state.roomState.mode} room`);
+    render();
+  });
+  on('toggleMic', 'click', () => { state.roomState.micOn = !state.roomState.micOn; render(); });
+  on('toggleCam', 'click', () => { state.roomState.camOn = !state.roomState.camOn; render(); });
+  on('toggleCC', 'click', () => { state.roomState.captionsOn = !state.roomState.captionsOn; render(); });
+  on('toggleWb', 'click', () => { state.roomState.whiteboardOpen = !state.roomState.whiteboardOpen; render(); });
+  on('bookmarkBtn', 'click', () => {
+    const stamp = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    state.roomState.bookmarks.push(`[${stamp}] Strong explanation of AWS Serverless latency optimization`);
+    persist('Interview', 'Bookmarked timestamped evidence moment');
+    render();
+    toast('Evidence moment bookmarked to Scorecard');
+  });
+  on('wbSnapBtn', 'click', () => {
+    const stamp = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    state.roomState.bookmarks.push(`[${stamp}] Whiteboard architecture diagram snapshot attached`);
+    persist('Interview', 'Captured whiteboard snapshot to Scorecard');
+    render();
+    toast('Whiteboard snapshot saved to Scorecard');
+  });
+  on('leaveRoomBtn', 'click', () => {
+    state.roomState.verified = false;
+    state.roomState.drawerOpen = false;
+    if (state.role === 'Candidate') {
+      state.roomState.phase = 'lobby';
+      render();
+      toast('Interview completed — thank you!');
+    } else {
+      state.roomState.phase = 'feedback';
+      render();
+      toast('Interview ended — ready for quick AI-assisted feedback');
+    }
+  });
+  on('closeDrawerBtn', 'click', () => { state.roomState.drawerOpen = false; render(); });
+
+  document.querySelectorAll('[data-open-fb]').forEach((b) => b.addEventListener('click', () => {
+    const iv = byId(state.interviews, b.dataset.openFb);
+    if (iv) {
+      state.selectedInterviewId = iv.id;
+      state.roomState.mode = iv.mode;
+    }
+    state.roomState.verified = false;
+    state.roomState.phase = 'feedback';
+    if (ROLE_NAV[state.role].includes('Interview Room')) go('Interview Room');
+    else { state.view = 'Interview Room'; render(); }
+  }));
+
+  document.querySelectorAll('[data-verdict]').forEach((b) => b.addEventListener('click', () => {
+    state.roomState.fbVerdict = b.dataset.verdict;
+    render();
+  }));
+
+  on('fbScoreRange', 'input', (e) => {
+    state.roomState.fbScore = Number(e.target.value);
+    const lbl = document.getElementById('fbScoreVal');
+    if (lbl) lbl.textContent = `${state.roomState.fbScore} / 100`;
+  });
+
+  on('aiDraftFbBtn', 'click', () => {
+    const rs = state.roomState;
+    const bm = rs.bookmarks.length ? ' Bookmarked highlights: ' + rs.bookmarks.join('; ') + '.' : '';
+    rs.fbScore = 88;
+    rs.fbVerdict = 'Advance';
+    rs.fbStrengths = `Clear problem breakdown, strong hands-on architecture depth, and confident communication throughout the ${rs.mode} session.${bm}`;
+    rs.fbGaps = 'Explore cloud cost optimization and edge-case failure recovery in the next round.';
+    render();
+    toast('AI Copilot drafted feedback from transcript & bookmarks');
+  });
+
+  on('fbVoiceBtn', 'click', () => {
+    const sample = 'Strong system design and clear whiteboard explanation, minor gap on cost sizing, score 89, Advance';
+    const inp = document.getElementById('fbPromptInput');
+    if (inp) inp.value = sample;
+    state.roomState.fbPrompt = sample;
+    toast('Voice note captured — click Fill with AI');
+  });
+
+  on('fbCopilotForm', 'submit', (e) => {
+    e.preventDefault();
+    const txt = (document.getElementById('fbPromptInput')?.value || '').trim();
+    if (!txt) return;
+    state.roomState.fbPrompt = txt;
+    const low = txt.toLowerCase();
+    const scoreM = txt.match(/\b(100|[1-9]?\d)\b/);
+    if (scoreM) state.roomState.fbScore = Math.min(100, Math.max(0, Number(scoreM[1])));
+    if (/decline|reject|no\b/i.test(low)) state.roomState.fbVerdict = 'Decline';
+    else if (/hold|maybe|borderline/i.test(low)) state.roomState.fbVerdict = 'Hold';
+    else state.roomState.fbVerdict = 'Advance';
+    state.roomState.fbStrengths = `AI-structured from interviewer note: ${txt}.`;
+    state.roomState.fbGaps = /gap|weak|improve|cost|minor/i.test(low) ? 'Flagged follow-up area noted in interviewer summary.' : 'No major blockers identified.';
+    render();
+    toast('AI Copilot filled your feedback card');
+  });
+
+  on('skipFbBtn', 'click', () => {
+    state.roomState.phase = 'lobby';
+    go(ROLE_NAV[state.role][0]);
+    toast('Saved to pending feedback queue');
+  });
+
+  on('simpleFbForm', 'submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const iv = byId(state.interviews, state.selectedInterviewId) || state.interviews[0];
+    const cand = byId(state.candidates, iv?.candidateId) || state.candidates[0];
+    if (iv) iv.status = 'Completed';
+    if (cand) cand.stage = 'Reviewed';
+    const rep = {
+      id: uid('rep'),
+      interviewId: iv?.id,
+      candidateId: cand.id,
+      jobId: iv?.jobId || cand.jobId,
+      score: state.roomState.fbScore,
+      verdict: state.roomState.fbVerdict,
+      antiSpoof: 'Verified (98% liveness · No flags)',
+      strengths: d.strengths.trim(),
+      gaps: (d.gaps || '').trim() || 'None noted.',
+      transcript: 'Recorded and transcribed via VideoSDK (India ap-south-1).'
+    };
+    state.reports.unshift(rep);
+    state.roomState.phase = 'lobby';
+    state.roomState.fbStrengths = '';
+    state.roomState.fbGaps = '';
+    state.roomState.fbPrompt = '';
+    state.selectedReportId = rep.id;
+    persist('Report', `Submitted post-interview feedback for ${cand.name} (${rep.score}/100 · ${rep.verdict})`, cand.id);
+    if (ROLE_NAV[state.role].includes('Reports')) go('Reports');
+    else { go(ROLE_NAV[state.role][0]); toast('Feedback submitted and shared with hiring team'); }
+  });
+
+  document.querySelectorAll('[data-drawer-tab]').forEach((b) => b.addEventListener('click', () => {
+    const tab = b.dataset.drawerTab;
+    if (state.roomState.drawerOpen && state.roomState.rightTab === tab) {
+      state.roomState.drawerOpen = false;
+    } else {
+      state.roomState.rightTab = tab;
+      state.roomState.drawerOpen = true;
+    }
+    render();
+  }));
+
+  on('roomScoreForm', 'submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const iv = byId(state.interviews, state.selectedInterviewId) || state.interviews[0];
+    if (iv) iv.status = 'Completed';
+    const rep = {
+      id: uid('rep'),
+      interviewId: iv?.id,
+      candidateId: iv?.candidateId || state.candidates[0].id,
+      jobId: iv?.jobId || state.jobs[0].id,
+      score: Number(d.score),
+      verdict: d.verdict,
+      antiSpoof: 'Verified (98% liveness · No flags)',
+      strengths: d.strengths,
+      gaps: d.gaps,
+      transcript: 'Recorded and transcribed via VideoSDK (ap-south-1).'
+    };
+    state.reports.unshift(rep);
+    state.roomState.verified = false;
+    state.selectedReportId = rep.id;
+    persist('Scorecard', `Submitted scorecard (${rep.score}/100)`);
+    if (ROLE_NAV[state.role].includes('Reports')) go('Reports');
+    else { render(); toast('Scorecard submitted & saved to Reports'); }
+  });
+
+  /* Work Queue events */
+  on('actorSelect', 'change', (e) => { state.queueActor = e.target.value; render(); });
+  document.querySelectorAll('[data-qfilter]').forEach((b) => b.addEventListener('click', () => { state.queueFilter = b.dataset.qfilter; render(); }));
+  document.querySelectorAll('[data-qact]').forEach((b) => b.addEventListener('click', () => {
+    const t = byId(state.tasks, b.dataset.qid);
+    if (!t) return;
+    const act = b.dataset.qact;
+    const actor = currentActor();
+    if (act === 'claim' && !t.owner) {
+      t.owner = actor;
+      t.history.push(`Claimed by ${actor}`);
+      persist('Work Queue', `${actor} claimed "${t.title}"`);
+      render();
+      toast('Task claimed');
+    } else if (act === 'release' && t.owner === actor) {
+      t.owner = '';
+      t.history.push(`Released back to queue by ${actor}`);
+      persist('Work Queue', `${actor} released "${t.title}"`);
+      render();
+      toast('Task released to queue');
+    } else if (act === 'complete' && t.owner === actor) {
+      t.done = true;
+      t.history.push(`Completed by ${actor}`);
+      persist('Work Queue', `${actor} completed "${t.title}"`);
+      render();
+      toast('Task marked complete');
+    } else if (act === 'handoff' && t.owner === actor) {
+      openModal('Hand Off Task', `
+        <form id="handoffForm">
+          <div class="field"><label>Hand off to</label><select name="to" class="input">${['Jordan Lee', 'Priya Shah', 'Isha Rao', 'Avery Brooks'].filter((n) => n !== actor).map((n) => `<option>${esc(n)}</option>`).join('')}</select></div>
+          <div class="field"><label>Handoff Note</label><textarea name="note" class="input" rows="2" required>Rescheduled slot — ready for interviewer confirmation.</textarea></div>
+          <button type="submit" class="btn btn-primary" style="width:100%">Confirm Handoff</button>
+        </form>
+      `);
+      document.getElementById('handoffForm').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const fd = Object.fromEntries(new FormData(ev.target));
+        t.history.push(`${actor} → ${fd.to}: ${fd.note}`);
+        t.owner = fd.to;
+        closeModal();
+        persist('Work Queue', `Handed off "${t.title}" to ${fd.to}`);
+        render();
+        toast(`Handed off to ${fd.to}`);
+      });
+    }
+  }));
+
+  /* Availability events (fixed Remove!) */
+  document.querySelectorAll('[data-rem-slot]').forEach((b) => b.addEventListener('click', () => {
+    state.availability = state.availability.filter((w) => w.id !== b.dataset.remSlot);
+    persist('Availability', 'Removed weekly interview window');
+    render();
+    toast('Window removed');
+  }));
+  on('addSlotBtn', 'click', () => {
+    openModal('Add Weekly Window', `
+      <form id="slotForm">
+        <div class="field"><label>Day</label><select name="day" class="input"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select></div>
+        <div class="field-row">
+          <div class="field"><label>Start</label><input name="start" type="time" class="input" value="15:00" required></div>
+          <div class="field"><label>End</label><input name="end" type="time" class="input" value="17:00" required></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">Save Window</button>
+      </form>
+    `);
+    document.getElementById('slotForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      state.availability.push({ id: uid('av'), day: d.day, start: d.start, end: d.end });
+      closeModal();
+      persist('Availability', `Added ${d.day} ${d.start}–${d.end}`);
+      render();
+      toast('Availability window added');
+    });
+  });
+  on('toggleCalBtn', 'click', () => { state.calendarConnected = !state.calendarConnected; persist('Availability', 'Toggled calendar sync'); render(); });
+
+  /* Settings, Onboarding, Superadmin */
+  document.querySelectorAll('[data-stab]').forEach((b) => b.addEventListener('click', () => { state.settingsTab = b.dataset.stab; render(); }));
+  on('saveWebhookBtn', 'click', () => { state.atsWebhookUrl = document.getElementById('webhookInput').value.trim(); persist('ATS Engine', 'Updated signed webhook URL'); toast('Webhook URL saved'); });
+  on('testWebhookBtn', 'click', () => { persist('ATS Engine', 'Sent signed test webhook (200 OK)'); toast('Test webhook delivered (200 OK)'); });
+  on('retentionSelect', 'change', (e) => { state.retentionDays = e.target.value; persist('Compliance', `Updated retention policy to ${state.retentionDays}`); toast('Retention updated'); });
+  on('inviteMemberBtn', 'click', () => {
+    openModal('Invite Team Member', `
+      <form id="invForm">
+        <div class="field"><label>Name</label><input name="name" class="input" required></div>
+        <div class="field"><label>Email</label><input name="email" type="email" class="input" required></div>
+        <div class="field"><label>Role</label><select name="role" class="input"><option>Recruiter</option><option>Internal Interviewer</option><option>Organization Admin</option></select></div>
+        <button type="submit" class="btn btn-primary" style="width:100%">Send Invite</button>
+      </form>
+    `);
+    document.getElementById('invForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      state.team.push({ name: d.name.trim(), email: d.email.trim(), role: d.role, status: 'Active' });
+      closeModal();
+      persist('Team', `Provisioned ${d.name.trim()} (${d.role})`);
+      render();
+      toast('Member provisioned');
+    });
+  });
+
+  on('advanceOnboardBtn', 'click', () => {
+    if (state.expertOnboardingStep < 5) state.expertOnboardingStep++;
+    persist('Expert Onboarding', `Completed onboarding step ${state.expertOnboardingStep}`);
+    render();
+    toast('Onboarding step completed');
+  });
+
+  on('addOrgBtn', 'click', () => {
+    openModal('Provision Customer Organization', `
+      <form id="orgForm">
+        <div class="field"><label>Organization Name</label><input name="name" class="input" required></div>
+        <div class="field"><label>AWS Region</label><input name="region" class="input" value="AWS ap-south-1" required></div>
+        <button type="submit" class="btn btn-primary" style="width:100%">Provision Tenant</button>
+      </form>
+    `);
+    document.getElementById('orgForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      state.organizations.unshift({ id: uid('org'), name: d.name.trim(), region: d.region.trim(), plan: 'Enterprise', interviewsUsed: 0, status: 'Active' });
+      closeModal();
+      persist('Tenant', `Provisioned ${d.name.trim()}`);
+      render();
+      toast('Tenant provisioned');
+    });
+  });
+
+  on('voiceSelect', 'change', (e) => { state.aiVoiceProfile = e.target.value; persist('AI Console', `Changed voice to ${state.aiVoiceProfile}`); toast('Voice profile updated'); });
+
+  on('exportRepBtn', 'click', () => {
+    const r = byId(state.reports, state.selectedReportId);
+    if (!r) return;
+    const c = byId(state.candidates, r.candidateId);
+    const txt = `Innoclique Interview Report\nCandidate: ${c?.name}\nScore: ${r.score}/100 (${r.verdict})\nAnti-Spoof: ${r.antiSpoof}\nStrengths: ${r.strengths}\nGaps: ${r.gaps}\n\nTranscript:\n${r.transcript}`;
+    const url = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'innoclique-report.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  /* Alerts, Email/SMS/WhatsApp & History events */
+  document.querySelectorAll('[data-atab]').forEach((b) => b.addEventListener('click', () => { state.alertsTab = b.dataset.atab; render(); }));
+  document.querySelectorAll('[data-read-alert]').forEach((b) => b.addEventListener('click', () => {
+    const a = byId(state.alerts, b.dataset.readAlert);
+    if (a) a.read = true;
+    persist();
+    render();
+  }));
+  on('markAllReadBtn', 'click', () => { state.alerts.forEach((a) => { a.read = true; }); persist(); render(); toast('All alerts marked read'); });
+  document.querySelectorAll('[data-rule-id]').forEach((b) => b.addEventListener('click', () => {
+    const r = byId(state.commRules, b.dataset.ruleId);
+    if (!r) return;
+    const ch = b.dataset.ruleCh;
+    r[ch] = !r[ch];
+    persist('Comms', `Turned ${r[ch] ? 'ON' : 'OFF'} ${ch.toUpperCase()} for "${r.trigger}"`);
+    render();
+  }));
+  on('openSendCommsBtn', 'click', () => {
+    openModal('Send Email / SMS / WhatsApp Notification', `
+      <form id="sendCommsForm">
+        <div class="field"><label>Recipient</label><select name="to" class="input">${state.candidates.map((c) => `<option value="${esc(c.name + ' (' + c.email + ')')}">${esc(c.name)} · ${esc(c.email)}</option>`).join('')}</select></div>
+        <div class="field"><label>Channel</label><select name="channel" class="input"><option>Email (AWS SES)</option><option>SMS (Twilio)</option><option>WhatsApp (Twilio)</option></select></div>
+        <div class="field"><label>Message</label><textarea name="msg" class="input" rows="3" required>Reminder: Your Innoclique interview room link is ready. Please join 5 minutes early.</textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%">Send Notification</button>
+      </form>
+    `);
+    document.getElementById('sendCommsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + ' IST';
+      state.commLogs.unshift({ id: uid('cl'), to: d.to, channel: d.channel, event: d.msg.trim(), status: 'Delivered', at: now });
+      state.alertsTab = 'Delivery Log';
+      closeModal();
+      persist('Comms', `Sent ${d.channel} to ${d.to}`);
+      render();
+      toast(`${d.channel} delivered`);
+    });
+  });
+  on('histUserSel', 'change', (e) => { state.historyUserFilter = e.target.value; render(); });
+  on('histEntSel', 'change', (e) => { state.historyEntityFilter = e.target.value; render(); });
+  on('exportAuditBtn', 'click', () => {
+    const csv = ['Timestamp,User,Role,Module,Action', ...state.auditLog.map((a) => `"${a.at}","${a.actor}","${a.actorRole || ''}","${a.entity}","${String(a.detail).replace(/"/g, '""')}"`)].join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'innoclique-activity-history.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  if (state.view === 'Interview Room' && state.roomState.verified) initWhiteboard();
+}
+
+document.getElementById('menuToggle').addEventListener('click', () => document.body.classList.toggle('nav-open'));
+document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
+
+/* =========================================================================
+   INNOCLIQUE ACTION COPILOT — CHAT & VOICE EXECUTION ENGINE (ZERO FORMS)
+   ========================================================================= */
+let copilotOpen = false;
+let voiceRecognition = null;
+let isListening = false;
+let copilotMessages = [
+  {
+    who: 'bot',
+    text: 'Hi! Tell me or speak what you want to get done — I can create jobs with AI questions, add candidates, schedule VideoSDK interviews, claim or hand off queue tasks, or launch a live room without opening a single form.'
+  }
+];
+
+function contextualPrompts() {
+  const map = {
+    'Overview': [
+      'Create a DevOps Engineer job in Engineering with AI Voice + Human 1:1',
+      'Add candidate Neha Sharma neha@tech.in for Product Designer',
+      'Schedule AI Avatar interview for Priya Nair tomorrow at 4pm',
+      'Claim the scheduling conflict task'
+    ],
+    'Jobs': [
+      'Create a React Lead job in Engineering with AI Avatar + Human 1:1',
+      'Create a Sales Manager job in Revenue with AI Voice'
+    ],
+    'Candidates': [
+      'Add candidate Vikram Rao vikram@acme.in for Senior Full-Stack Engineer',
+      'Schedule Human 1:1 interview for Priya Nair tomorrow at 11:30'
+    ],
+    'Interviews': [
+      'Schedule AI Voice interview for Kabir Mehta tomorrow at 15:00',
+      'Launch Maya Chen interview room'
+    ],
+    'Work Queue': [
+      'Claim the scheduling conflict task',
+      'Hand off Rohan task to Priya Shah',
+      'Complete my claimed tasks'
+    ],
+    'Availability': [
+      'Add availability Thursday 14:00 to 17:00',
+      'Add availability Tuesday 10:00 to 12:30'
+    ]
+  };
+  return map[state.view] || map['Overview'];
+}
+
+function toggleCopilot(force) {
+  copilotOpen = typeof force === 'boolean' ? force : !copilotOpen;
+  document.getElementById('copilotPanel').classList.toggle('open', copilotOpen);
+  document.body.classList.toggle('copilot-open', copilotOpen);
+  document.getElementById('copilotToggleBtn').setAttribute('aria-expanded', String(copilotOpen));
+  if (copilotOpen) {
+    renderCopilot();
+    setTimeout(() => document.getElementById('copilotInput')?.focus(), 40);
+  }
+}
+
+function renderCopilot() {
+  const body = document.getElementById('copilotBody');
+  if (!body) return;
+  const chips = contextualPrompts();
+  body.innerHTML = `
+    <div>
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px">1-Tap Actions (or click 🎙 to speak)</div>
+      <div class="cp-chips">
+        ${chips.map((c) => `<button type="button" class="cp-chip" data-cp-prompt="${esc(c)}">${esc(c)}</button>`).join('')}
+      </div>
+    </div>
+    ${copilotMessages.map((m) => `
+      <div class="cp-msg ${m.who}">
+        <div>${esc(m.text)}</div>
+        ${m.card ? `
+          <div class="cp-action-card">
+            <div style="font-weight:650;font-size:.8rem;color:var(--ink)">${esc(m.card.title)}</div>
+            <div class="sub">${esc(m.card.sub)}</div>
+            ${m.card.btnLabel ? `<button type="button" class="btn btn-sm btn-primary" data-cp-act="${esc(m.card.act)}" data-cp-val="${esc(m.card.val || '')}">${esc(m.card.btnLabel)}</button>` : ''}
+          </div>
+        ` : ''}
+      </div>
+    `).join('')}
+  `;
+  body.scrollTop = body.scrollHeight;
+
+  body.querySelectorAll('[data-cp-prompt]').forEach((btn) => {
+    btn.addEventListener('click', () => runCopilotCommand(btn.dataset.cpPrompt));
+  });
+  body.querySelectorAll('[data-cp-act]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.cpAct;
+      const val = btn.dataset.cpVal;
+      if (act === 'openJob') { state.selectedJobId = val; go('Jobs'); }
+      else if (act === 'goView') { go(val); }
+      else if (act === 'launchRoom') { launchRoom(val); }
+    });
+  });
+}
+
+function parseTimeStr(text) {
+  const m24 = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  if (m24) return `${m24[1].padStart(2, '0')}:${m24[2]}`;
+  const m12 = text.match(/\b(1[0-2]|0?[1-9])\s*(am|pm)\b/i);
+  if (m12) {
+    let h = parseInt(m12[1], 10);
+    const ap = m12[2].toLowerCase();
+    if (ap === 'pm' && h < 12) h += 12;
+    if (ap === 'am' && h === 12) h = 0;
+    return `${String(h).padStart(2, '0')}:00`;
+  }
+  return '11:00';
+}
+
+function runCopilotCommand(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return;
+  copilotMessages.push({ who: 'user', text });
+  const low = text.toLowerCase();
+
+  let reply = '';
+  let card = null;
+
+  /* 1. CREATE JOB */
+  if (/(create|add|new|open)\s+(a\s+)?.*\b(job|role|opening|position)\b/i.test(text)) {
+    const deptMatch = text.match(/\bin\s+([A-Za-z &]+?)(?:\s+with|\s+for|$)/i);
+    const department = deptMatch ? deptMatch[1].trim() : 'Engineering';
+    let title = text
+      .replace(/^(please\s+)?(create|add|new|open)\s+(a\s+)?/i, '')
+      .replace(/\s+in\s+[A-Za-z &]+.*/i, '')
+      .replace(/\s+with\s+.*/i, '')
+      .replace(/\b(job|role|opening|position)\b/ig, '')
+      .trim();
+    if (!title) title = 'Software Engineer';
+
+    let roundType = 'AI Voice + Human 1:1';
+    if (/avatar/i.test(low) && /human|1:1|video/i.test(low)) roundType = 'AI Avatar + Human 1:1';
+    else if (/avatar/i.test(low)) roundType = 'AI Avatar';
+    else if (/human|1:1/i.test(low) && !/voice/i.test(low)) roundType = 'Human 1:1 Video';
+    else if (/voice/i.test(low) && !/human|1:1/i.test(low)) roundType = 'AI Voice';
+
+    const job = {
+      id: uid('job'),
+      title,
+      department,
+      roundType,
+      benchmark: 75,
+      positions: 1,
+      status: 'Open',
+      description: `Auto-drafted via Innoclique Copilot for ${title} in ${department}. Includes structured screening rubrics and evidence-linked evaluation.`,
+      questions: [
+        { q: `Walk through a high-impact project you owned as a ${title}.`, sample: 'Assess ownership, measurable business impact, and technical/domain depth.' },
+        { q: `Describe a tough trade-off you made in ${department} and how you validated the outcome.`, sample: 'Look for structured decision criteria, stakeholder alignment, and lessons learned.' }
+      ]
+    };
+    state.jobs.unshift(job);
+    state.selectedJobId = job.id;
+    persist('Copilot · Job', `Created job "${job.title}" with 2 AI questions`);
+    if (ROLE_NAV[state.role].includes('Jobs')) state.view = 'Jobs';
+    render();
+    reply = `Done! I created the "${job.title}" role in ${job.department} (${job.roundType}) and auto-generated 2 AI interview questions with sample answers.`;
+    card = { title: job.title, sub: `${job.department} · ${job.roundType} · 2 AI questions ready`, btnLabel: 'Open Job', act: 'openJob', val: job.id };
+  }
+
+  /* 2. ADD CANDIDATE */
+  else if (/(add|create|register)\s+(a\s+)?candidate\b/i.test(text)) {
+    const emailMatch = text.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i);
+    const email = emailMatch ? emailMatch[0] : 'candidate@example.in';
+    const forMatch = text.match(/\bfor\s+(.+)$/i);
+    const jobQuery = forMatch ? forMatch[1].trim().toLowerCase() : '';
+    const matchedJob = state.jobs.find((j) => jobQuery && j.title.toLowerCase().includes(jobQuery)) || state.jobs[0];
+    let name = text
+      .replace(/^(please\s+)?(add|create|register)\s+(a\s+)?candidate\s+/i, '')
+      .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i, '')
+      .replace(/\bfor\s+.+$/i, '')
+      .replace(/[,\-]+/g, ' ')
+      .trim();
+    if (!name) name = 'New Candidate';
+
+    const cand = {
+      id: uid('cand'),
+      name,
+      email,
+      jobId: matchedJob?.id || '',
+      stage: 'Shortlisted',
+      match: 87,
+      resume: `Added via Copilot · Matched to ${matchedJob?.title || 'Open Role'}`
+    };
+    state.candidates.unshift(cand);
+    persist('Copilot · Candidate', `Added ${cand.name} (${cand.email}) to ${matchedJob?.title || 'pipeline'}`);
+    if (ROLE_NAV[state.role].includes('Candidates')) state.view = 'Candidates';
+    render();
+    reply = `Added ${cand.name} (${cand.email}) and matched them to ${matchedJob?.title || 'your pipeline'} with an 87% AI profile match.`;
+    card = { title: cand.name, sub: `${matchedJob?.title || 'Pipeline'} · Shortlisted · 87% match`, btnLabel: 'View Candidates', act: 'goView', val: 'Candidates' };
+  }
+
+  /* 3. SCHEDULE INTERVIEW */
+  else if (/\b(schedule|book|set up)\b/i.test(text)) {
+    const cand = state.candidates.find((c) => low.includes(c.name.toLowerCase()) || low.includes(c.name.split(' ')[0].toLowerCase())) || state.candidates[0];
+    const mode = /avatar/i.test(low) ? 'AI Avatar' : /voice/i.test(low) ? 'AI Voice' : 'Human 1:1 Video';
+    const date = /today/i.test(low) ? todayOffset(0) : todayOffset(1);
+    const time = parseTimeStr(text);
+    const iv = {
+      id: uid('int'),
+      candidateId: cand.id,
+      jobId: cand.jobId,
+      date,
+      time,
+      mode,
+      interviewer: mode === 'Human 1:1 Video' ? 'Avery Brooks' : `${mode} Agent`,
+      status: 'Scheduled',
+      provider: 'VideoSDK'
+    };
+    cand.stage = 'Interview';
+    state.interviews.unshift(iv);
+    persist('Copilot · Interview', `Scheduled ${mode} for ${cand.name} on ${date} at ${time} IST`);
+    if (ROLE_NAV[state.role].includes('Interviews')) state.view = 'Interviews';
+    render();
+    reply = `Scheduled a ${mode} interview (VideoSDK) for ${cand.name} on ${date} at ${time} IST and updated their pipeline stage.`;
+    card = { title: `${cand.name} · ${mode}`, sub: `${date} at ${time} IST · VideoSDK`, btnLabel: 'Launch Room', act: 'launchRoom', val: iv.id };
+  }
+
+  /* 4. WORK QUEUE: CLAIM / HAND OFF / COMPLETE */
+  else if (/\b(claim|take|pick up)\b/i.test(text)) {
+    const target = state.tasks.find((t) => !t.done && !t.owner && (low.includes(t.category.toLowerCase()) || low.includes('conflict') || low.includes('task')))
+      || state.tasks.find((t) => !t.done && !t.owner);
+    if (target) {
+      const actor = currentActor();
+      target.owner = actor;
+      target.history.push(`Claimed via Copilot by ${actor}`);
+      persist('Copilot · Work Queue', `${actor} claimed "${target.title}"`);
+      if (ROLE_NAV[state.role].includes('Work Queue')) state.view = 'Work Queue';
+      render();
+      reply = `Claimed "${target.title}" for ${actor}. Colleagues now see you as the owner.`;
+      card = { title: target.title, sub: `Owner: ${actor} · ${target.detail}`, btnLabel: 'Open Work Queue', act: 'goView', val: 'Work Queue' };
+    } else {
+      reply = 'All open tasks in the Work Queue are already claimed.';
+    }
+  }
+  else if (/\b(hand off|handoff|assign|transfer)\b/i.test(text)) {
+    const actor = currentActor();
+    const toName = ['Jordan Lee', 'Priya Shah', 'Isha Rao', 'Avery Brooks'].find((n) => low.includes(n.toLowerCase()) || low.includes(n.split(' ')[0].toLowerCase())) || 'Priya Shah';
+    const target = state.tasks.find((t) => !t.done && t.owner === actor) || state.tasks.find((t) => !t.done);
+    if (target) {
+      target.history.push(`${target.owner || actor} → ${toName} via Copilot`);
+      target.owner = toName;
+      persist('Copilot · Work Queue', `Handed off "${target.title}" to ${toName}`);
+      if (ROLE_NAV[state.role].includes('Work Queue')) state.view = 'Work Queue';
+      render();
+      reply = `Handed off "${target.title}" to ${toName} with full audit history preserved.`;
+      card = { title: target.title, sub: `New owner: ${toName}`, btnLabel: 'Open Work Queue', act: 'goView', val: 'Work Queue' };
+    } else {
+      reply = 'No open queue tasks found to hand off.';
+    }
+  }
+  else if (/\b(complete|resolve|close|finish)\b.*\b(task|queue)/i.test(text)) {
+    const actor = currentActor();
+    const mine = state.tasks.filter((t) => !t.done && t.owner === actor);
+    if (mine.length) {
+      mine.forEach((t) => { t.done = true; t.history.push(`Completed via Copilot by ${actor}`); });
+      persist('Copilot · Work Queue', `${actor} completed ${mine.length} task(s)`);
+      render();
+      reply = `Marked ${mine.length} task(s) owned by ${actor} as completed.`;
+    } else {
+      reply = `You don't have any open claimed tasks right now. Try "Claim the scheduling conflict task" first.`;
+    }
+  }
+
+  /* 5. ADD AVAILABILITY */
+  else if (/\b(availability|slot|window|free)\b/i.test(text)) {
+    const dayMatch = text.match(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/i);
+    const day = dayMatch ? dayMatch[1][0].toUpperCase() + dayMatch[1].slice(1).toLowerCase() : 'Thursday';
+    const times = text.match(/\b(?:[01]?\d|2[0-3]):[0-5]\d|\b(?:1[0-2]|0?[1-9])\s*(?:am|pm)\b/ig) || [];
+    const start = times[0] ? parseTimeStr(times[0]) : '14:00';
+    const end = times[1] ? parseTimeStr(times[1]) : '17:00';
+    state.availability.push({ id: uid('av'), day, start, end });
+    persist('Copilot · Availability', `Added ${day} ${start}–${end} IST`);
+    if (ROLE_NAV[state.role].includes('Availability')) state.view = 'Availability';
+    render();
+    reply = `Added your weekly interview window: ${day}, ${start} – ${end} IST.`;
+  }
+
+  /* 6. LAUNCH INTERVIEW ROOM */
+  else if (/\b(launch|open|join|start)\b.*\b(room|interview|call)\b/i.test(text)) {
+    const cand = state.candidates.find((c) => low.includes(c.name.toLowerCase()) || low.includes(c.name.split(' ')[0].toLowerCase()));
+    const iv = (cand && state.interviews.find((i) => i.candidateId === cand.id)) || state.interviews[0];
+    if (iv) {
+      launchRoom(iv.id);
+      reply = `Opened the Google Meet–style pre-join lobby for ${byId(state.candidates, iv.candidateId)?.name || 'the candidate'} (${iv.mode}).`;
+    }
+  }
+
+  /* 6B. SEND EMAIL / SMS / WHATSAPP OR OPEN HISTORY / ALERTS */
+  else if (/\b(send|notify|remind)\b.*\b(email|sms|whatsapp|reminder|alert)/i.test(text)) {
+    const cand = state.candidates.find((c) => low.includes(c.name.toLowerCase()) || low.includes(c.name.split(' ')[0].toLowerCase())) || state.candidates[0];
+    const channel = /whatsapp/i.test(low) ? 'WhatsApp (Twilio)' : /sms/i.test(low) ? 'SMS (Twilio)' : 'Email (AWS SES)';
+    const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + ' IST';
+    state.commLogs.unshift({ id: uid('cl'), to: `${cand.name} (${cand.email})`, channel, event: 'Interview reminder sent via Copilot', status: 'Delivered', at: now });
+    state.alertsTab = 'Delivery Log';
+    persist('Copilot · Comms', `Sent ${channel} reminder to ${cand.name}`);
+    state.view = 'Alerts & Comms';
+    render();
+    reply = `Sent a ${channel} interview reminder to ${cand.name} and logged it in the Delivery Log & Activity History.`;
+    card = { title: `${channel} Delivered`, sub: `To: ${cand.name} · ${now}`, btnLabel: 'View Delivery Log', act: 'goView', val: 'Alerts & Comms' };
+  }
+  else if (/\b(feedback|scorecard|rate|evaluate)\b/i.test(text)) {
+    const cand = state.candidates.find((c) => low.includes(c.name.toLowerCase()) || low.includes(c.name.split(' ')[0].toLowerCase())) || state.candidates[0];
+    const iv = state.interviews.find((i) => i.candidateId === cand.id) || state.interviews[0];
+    const scoreM = text.match(/\b(100|[1-9]?\d)\b/);
+    const score = scoreM ? Number(scoreM[1]) : 88;
+    const verdict = /decline|reject/i.test(low) ? 'Decline' : /hold/i.test(low) ? 'Hold' : 'Advance';
+    if (iv) iv.status = 'Completed';
+    cand.stage = 'Reviewed';
+    const rep = {
+      id: uid('rep'),
+      interviewId: iv?.id,
+      candidateId: cand.id,
+      jobId: cand.jobId,
+      score,
+      verdict,
+      antiSpoof: 'Verified (98% liveness · No flags)',
+      strengths: `Submitted via Copilot: ${text}`,
+      gaps: 'Reviewed via quick post-interview capture.',
+      transcript: 'Recorded and transcribed via VideoSDK (India ap-south-1).'
+    };
+    state.reports.unshift(rep);
+    persist('Copilot · Report', `Submitted post-interview feedback for ${cand.name} (${score}/100 · ${verdict})`, cand.id);
+    render();
+    reply = `Saved post-interview feedback for ${cand.name} (${score}/100 · ${verdict}) and logged it to their timeline.`;
+    card = { title: `${cand.name} · ${score}/100`, sub: `Verdict: ${verdict} · Saved to Reports`, btnLabel: 'View Report', act: 'goView', val: 'Reports' };
+  }
+  else if (/\b(history|audit|who did what|log)\b/i.test(text)) {
+    go('Activity History');
+    reply = `Opened Activity History showing ${state.auditLog.length} tracked actions (who did what, role, and timestamp).`;
+  }
+  else if (/\b(alert|notification)/i.test(text)) {
+    go('Alerts & Comms');
+    reply = `Opened Alerts & Multi-Channel Notifications (${state.alerts.filter((a) => !a.read).length} unread).`;
+  }
+
+  /* 7. STATUS / SUMMARY */
+  else {
+    const openJobs = state.jobs.filter((j) => j.status === 'Open').length;
+    const openTasks = state.tasks.filter((t) => !t.done).length;
+    const sched = state.interviews.filter((i) => i.status === 'Scheduled').length;
+    reply = `Right now you have ${openJobs} open jobs, ${state.candidates.length} candidates, ${sched} scheduled VideoSDK interviews, and ${openTasks} open queue tasks. Try telling me: "Create a Backend Lead job with AI Voice", "Schedule AI Avatar for Priya Nair tomorrow at 4pm", or "Claim the scheduling conflict task".`;
+  }
+
+  copilotMessages.push({ who: 'bot', text: reply, card });
+  renderCopilot();
+}
+
+function toggleVoiceInput() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = document.getElementById('voiceMicBtn');
+  const bar = document.getElementById('voiceStatusBar');
+
+  if (isListening && voiceRecognition) {
+    voiceRecognition.stop();
+    isListening = false;
+    micBtn.classList.remove('recording');
+    bar.classList.remove('listening');
+    return;
+  }
+
+  if (!SR) {
+    /* Graceful fallback if browser preview lacks Web Speech API */
+    const sample = contextualPrompts()[0];
+    document.getElementById('copilotInput').value = sample;
+    toast('Browser voice API unavailable here — loaded a sample voice command. Press Run!');
+    return;
+  }
+
+  try {
+    voiceRecognition = new SR();
+    voiceRecognition.lang = 'en-IN';
+    voiceRecognition.interimResults = false;
+    voiceRecognition.maxAlternatives = 1;
+    isListening = true;
+    micBtn.classList.add('recording');
+    bar.classList.add('listening');
+
+    voiceRecognition.onresult = (event) => {
+      const spoken = event.results[0][0].transcript;
+      isListening = false;
+      micBtn.classList.remove('recording');
+      bar.classList.remove('listening');
+      document.getElementById('copilotInput').value = spoken;
+      runCopilotCommand(spoken);
+    };
+    voiceRecognition.onerror = () => {
+      isListening = false;
+      micBtn.classList.remove('recording');
+      bar.classList.remove('listening');
+      const sample = contextualPrompts()[0];
+      document.getElementById('copilotInput').value = sample;
+      toast('Mic permission blocked in preview — loaded sample voice command. Click Run to test!');
+    };
+    voiceRecognition.onend = () => {
+      isListening = false;
+      micBtn.classList.remove('recording');
+      bar.classList.remove('listening');
+    };
+    voiceRecognition.start();
+  } catch {
+    isListening = false;
+    micBtn.classList.remove('recording');
+    bar.classList.remove('listening');
+    const sample = contextualPrompts()[0];
+    document.getElementById('copilotInput').value = sample;
+    toast('Loaded sample voice command — click Run to execute!');
+  }
+}
+
+document.getElementById('alertsTopBtn').addEventListener('click', () => go('Alerts & Comms'));
+document.getElementById('copilotToggleBtn').addEventListener('click', () => toggleCopilot());
+document.getElementById('closeCopilotBtn').addEventListener('click', () => toggleCopilot(false));
+document.getElementById('voiceMicBtn').addEventListener('click', toggleVoiceInput);
+document.getElementById('stopVoiceBtn').addEventListener('click', toggleVoiceInput);
+document.getElementById('copilotForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const inp = document.getElementById('copilotInput');
+  const val = inp.value;
+  inp.value = '';
+  runCopilotCommand(val);
+});
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    toggleCopilot();
+  } else if (e.key === 'Escape' && copilotOpen) {
+    toggleCopilot(false);
+  }
+});
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+  "id": "S10",
+  "type": "story",
+  "title": "ATS REST API and Signed Webhooks",
+  "ai": false,
+  "parent": "E1",
+  "children": [],
+  "related": null,
+  "escaped": false,
+  "found_in_release": null,
+  "doc": "sdd/specs/S10-ats-rest-api-and-signed-webhooks.md",
+  "created_at": "2026-12-02T10:33:15+00:00",
+  "stages": {
+    "spec": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-02T10:33:18+00:00",
+      "evidence": {
+        "acs": 5,
+        "requirements": 10,
+        "spec_hash": "72d22ad25ff7abc1"
+      },
+      "errors": []
+    },
+    "critique": {
+      "status": "pending"
+    },
+    "approve_spec": {
+      "status": "pending"
+    },
+    "plan": {
+      "status": "pending"
+    },
+    "tests": {
+      "status": "pending"
+    },
+    "build": {
+      "status": "pending"
+    },
+    "eval": {
+      "status": "skipped"
+    },
+    "review": {
+      "status": "pending"
+    },
+    "ship": {
+      "status": "pending"
+    }
+  },
+  "approvals": {},
+  "allow_green": {},
+  "accepted_scope": {},
+  "test_hashes": {},
+  "updated_at": "2026-12-02T10:33:18+00:00"
+}

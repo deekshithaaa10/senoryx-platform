@@ -1,0 +1,34 @@
+{
+  "types": {
+    "epic":   {"prefix": "E", "doc": "spec", "stages": ["spec", "critique", "approve_spec", "decompose", "close"]},
+    "story":  {"prefix": "S", "doc": "spec", "stages": ["spec", "critique", "approve_spec", "plan", "tests", "build", "eval", "review", "ship"]},
+    "bug":    {"prefix": "B", "doc": "rca",  "stages": ["triage", "tests", "build", "eval", "review", "ship"]},
+    "hotfix": {"prefix": "H", "doc": "rca",  "stages": ["triage", "build", "review", "ship", "followup"]},
+    "chore":  {"prefix": "C", "doc": "spec", "stages": ["spec", "plan", "tests", "build", "review", "ship"]},
+    "spike":  {"prefix": "X", "doc": "spec", "stages": ["spec", "experiment", "findings"]}
+  },
+  "stages": {
+    "spec":         {"command": "/sdd:spec",       "edit": "docs",   "gate": "spec document is complete: every requirement has an AC, every AC has Given/When/Then, no TBD/placeholders/open questions"},
+    "critique":     {"command": "/sdd:critique",   "edit": "docs",   "gate": "every critical/high critique finding is resolved or accepted by a named human"},
+    "approve_spec": {"command": "/sdd:approve spec", "edit": "docs", "gate": "a human approved the spec; its hash is frozen"},
+    "decompose":    {"command": "/sdd:decompose",  "edit": "docs",   "gate": "every epic AC is covered by at least one child story AC"},
+    "close":        {"command": "/sdd:ship",       "edit": "docs",   "gate": "every child item is shipped or cancelled"},
+    "plan":         {"command": "/sdd:plan",       "edit": "docs",   "gate": "every AC appears in a plan task; files-in-scope listed"},
+    "tests":        {"command": "/sdd:tests",      "edit": "tests",  "gate": "100% of ACs mapped to a tagged test; tagged tests fail (red)"},
+    "build":        {"command": "/sdd:build",      "edit": "source", "gate": "test/lint/typecheck pass; every AC test passes; no out-of-scope changes"},
+    "eval":         {"command": "/sdd:eval",       "edit": "source", "gate": "every eval suite meets thresholds with no regression vs baseline", "conditional": "ai"},
+    "review":       {"command": "/sdd:review",     "edit": "source", "gate": "every AC traced AC->code->test; no open blocking findings; still green"},
+    "ship":         {"command": "/sdd:ship",       "edit": "docs",   "gate": "all stages passed; spec unchanged since approval; release recorded"},
+    "triage":       {"command": "/sdd:triage",     "edit": "docs",   "gate": "root cause classified; bug ACs written; spec-update target named for spec gaps"},
+    "followup":     {"command": "/sdd:triage --followup", "edit": "tests", "gate": "regression test exists and passes; spec updated for spec gaps"},
+    "experiment":   {"command": "/sdd:spike",      "edit": "all",    "gate": "experiment notes recorded"},
+    "findings":     {"command": "/sdd:spike --findings", "edit": "docs", "gate": "findings.md has a Decision (build / drop / investigate)"}
+  },
+  "edit_levels": {
+    "docs":   ["docs"],
+    "tests":  ["docs", "tests"],
+    "source": ["docs", "tests", "source"],
+    "all":    ["docs", "tests", "source", "other"]
+  },
+  "root_causes": ["spec_gap", "missing_test", "implementation_error", "environment", "eval_gap"]
+}

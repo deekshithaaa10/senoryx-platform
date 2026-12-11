@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobs and candidates architecture</title>
+<meta name="claude:search" content="System architecture and detailed workflow for the jobs and candidates part of an AI interview platform: a system map, sequence diagrams for every flow with the rules at each step, what happens inside each API call and background job, the data model, APIs, events, file storage, deployment settings, folder layout and a simple build process. Styled like a railway timetable in black, white and signal red.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+/* VOICE: an engineer's architecture brief, plain and exact.
+   IDEA: a railway timetable: stations, connections and the order things depart in.
+   PICTURE: the system map, then one sequence diagram per flow, with the owner's parts in signal red.
+   COLOUR and TYPE: white, black, signal red, one grey; Archivo wide for titles, Archivo for text.
+   LAYOUT: strict left edge, thick top rules, numbered steps hanging in a left column. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#d9d9d9,#333);--red:#e4002b;--soft:light-dark(#f4f4f4,#1a1a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(26px,4vw,52px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{font-stretch:112%;font-weight:800;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:28px;border-top:6px solid var(--ink);padding-top:14px}h3{font-size:19px;margin-top:30px}
+p{max-width:72ch;margin:10px 0}.mute{color:var(--mute)}.lead{font-size:19px;max-width:64ch}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;padding:12px max(5vw,16px);border-block:1px solid var(--line);font-size:15px;background:var(--bg)}
+.nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--red)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:2}}
+html{scroll-padding-top:64px}
+figure{margin:18px 0}figure svg{width:100%;height:auto;display:block;color:var(--ink)}figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:84ch}
+.wide{overflow-x:auto}.wide svg{min-width:820px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink)}
+td.n{width:2.4em;font-stretch:112%;font-weight:800;font-size:19px;line-height:1.1;color:var(--red)}
+code{font:13.5px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+pre{background:var(--soft);padding:12px 14px;font:13px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;margin:10px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border:1.5px solid currentColor;border-radius:3px;white-space:nowrap;vertical-align:2px}
+.p1{color:var(--ink)}.p2,.p3{color:var(--mute)}.new{color:var(--red);font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 40px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0}
+.steps li{counter-increment:s;display:grid;grid-template-columns:2.4em minmax(0,1fr);padding:9px 0;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);font-stretch:112%;font-weight:800;font-size:19px;color:var(--red)}
+.box{background:var(--soft);padding:14px 16px;margin:16px 0}
+ul{padding-left:1.2em;margin:8px 0}li{margin:3px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.stack td.n{padding-inline-start:0}.stack td.n::before{display:none}.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="band">
+<p class="mute">Suhas · Jobs and candidates · architecture brief · 10 December 2026</p>
+<h1>Jobs and candidates architecture</h1>
+<p class="lead">Everything a recruiter does before an interview starts runs through the parts on this page. Suhas owns each one end to end: the screens, the APIs, the tables, the file storage, the background workers and the ATS connection.</p>
+<p>Every request follows the same path, and so does every background job. Each flow below is drawn step by step and then explained. Names marked <span class="new">new</span> or <span class="new">proposed</span> don't exist yet and need agreeing with the owner shown.</p>
+</div>
+<nav class="nav" aria-label="Sections"><a href="#map">System map</a><a href="#layers">Layers</a><a href="#call">Inside a call</a><a href="#flows">Flows</a><a href="#states">States</a><a href="#data">Data</a><a href="#apis">APIs</a><a href="#events">Events</a><a href="#deploy">Deployment</a><a href="#code">Code layout</a><a href="#process">Process</a><a href="#open">Open points</a></nav>
+
+<div class="band" id="map">
+<h2>System map</h2>
+<figure><div class="wide"><svg viewBox="0 0 1100 440" role="img" aria-label="System map with three paths. Requests: recruiter, web app, API Gateway, Suhas's services, Aurora, event bus, teammates. Files: web app to S3, queue, Suhas's workers, AI router. Integration: a customer's ATS calls the ATS service with an API key, and Suhas's webhook worker sends results back.">
+<defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+<g font-family="Archivo, sans-serif" font-size="13" fill="currentColor" text-anchor="middle">
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="20" y="40" width="100" height="72" rx="3" stroke-dasharray="4 3"/><rect x="370" y="40" width="110" height="72" rx="3"/><rect x="950" y="40" width="130" height="72" rx="3" stroke-dasharray="4 3"/>
+<rect x="180" y="170" width="130" height="72" rx="3"/><rect x="370" y="170" width="110" height="72" rx="3"/><rect x="760" y="170" width="130" height="72" rx="3" stroke-dasharray="4 3"/><rect x="950" y="170" width="130" height="72" rx="3" stroke-dasharray="4 3"/>
+<rect x="20" y="300" width="100" height="72" rx="3" stroke-dasharray="4 3"/><rect x="370" y="300" width="110" height="72" rx="3"/></g>
+<g fill="none" stroke="#e4002b" stroke-width="2.5"><rect x="180" y="40" width="130" height="72" rx="3"/><rect x="540" y="40" width="160" height="72" rx="3"/><rect x="760" y="40" width="130" height="72" rx="3"/><rect x="540" y="170" width="160" height="72" rx="3"/><rect x="540" y="300" width="160" height="72" rx="3"/><rect x="760" y="300" width="130" height="72" rx="3"/></g>
+<text x="70" y="72" font-weight="700">Recruiter /</text><text x="70" y="90">Org Admin</text>
+<text x="245" y="66" font-weight="700">Web app</text><text x="245" y="84">Jobs, Candidates,</text><text x="245" y="100">Overview, ATS tab</text>
+<text x="425" y="72" font-weight="700">API Gateway</text><text x="425" y="90">Cognito login</text>
+<text x="620" y="66" font-weight="700">Services</text><text x="620" y="84">jobs-questions</text><text x="620" y="100">candidates-pipeline</text>
+<text x="825" y="72" font-weight="700">Aurora</text><text x="825" y="90">Suhas's tables</text>
+<text x="1015" y="66" font-weight="700">Event bus</text><text x="1015" y="84">outbox relay,</text><text x="1015" y="100">Akhil</text>
+<text x="245" y="202" font-weight="700">S3, encrypted</text><text x="245" y="220">JD, resume, CSV</text>
+<text x="425" y="202" font-weight="700">SQS queues</text><text x="425" y="220">with dead letters</text>
+<text x="620" y="196" font-weight="700">Workers</text><text x="620" y="214">jd-resume-parser</text><text x="620" y="230">csv-bulk-import</text>
+<text x="825" y="202" font-weight="700">AI router</text><text x="825" y="220">prompts, Akhil</text>
+<text x="1015" y="196" font-weight="700">Teammates</text><text x="1015" y="214">Praneeth, Akhil,</text><text x="1015" y="230">Deekshitha</text>
+<text x="70" y="332" font-weight="700">Customer's</text><text x="70" y="350">ATS</text>
+<text x="425" y="332" font-weight="700">API Gateway</text><text x="425" y="350">API key</text>
+<text x="620" y="326" font-weight="700">ats-billing</text><text x="620" y="344">service: ATS API,</text><text x="620" y="360">keys, webhooks</text>
+<text x="825" y="326" font-weight="700">Webhook</text><text x="825" y="344">delivery</text><text x="825" y="360">worker</text>
+<g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#m)">
+<line x1="120" y1="76" x2="178" y2="76"/><line x1="310" y1="76" x2="368" y2="76"/><line x1="480" y1="76" x2="538" y2="76"/><line x1="700" y1="76" x2="758" y2="76"/><line x1="890" y1="76" x2="948" y2="76"/><line x1="1015" y1="112" x2="1015" y2="168"/>
+<line x1="245" y1="112" x2="245" y2="168"/><line x1="310" y1="206" x2="368" y2="206"/><line x1="480" y1="206" x2="538" y2="206"/><line x1="700" y1="206" x2="758" y2="206"/><line x1="696" y1="172" x2="770" y2="116"/>
+<line x1="120" y1="336" x2="368" y2="336"/><line x1="480" y1="336" x2="538" y2="336"/>
+<polyline points="1080,90 1092,90 1092,350 892,350"/>
+<polyline points="825,372 825,416 70,416 70,374"/></g>
+<g font-size="11"><text x="149" y="68">uses</text><text x="339" y="68">HTTPS</text><text x="509" y="68">routes</text><text x="729" y="68">SQL</text><text x="919" y="68">outbox</text>
+<text x="252" y="146" text-anchor="start">upload, signed address</text><text x="339" y="198">new file</text><text x="509" y="198">message</text><text x="729" y="198">prompt</text><text x="744" y="146" text-anchor="start">saves results</text>
+<text x="244" y="328">calls with an API key</text><text x="509" y="328">routes</text><text x="1040" y="290" text-anchor="end">events to send</text><text x="450" y="408">signed webhook, at most 4 attempts</text></g>
+</g></svg></div>
+<figcaption>Red outline: Suhas builds it. Dashed: a person, a customer or another developer's part. The ATS service creates candidates through the candidates API, never by writing their tables directly.</figcaption></figure>
+</div>
+
+<div class="band" id="layers">
+<h2>Layers</h2>
+<table class="stack"><thead><tr><th>Layer</th><th>Technology</th><th>Suhas's part</th><th>Who provides the rest</th></tr></thead><tbody>
+<tr><td>Screens</td><td>Next.js 15, React, TypeScript, Tailwind</td><td>Jobs list, job page, create job, Candidates, candidate profile, hiring Overview, ATS tab in Settings</td><td>Deekshitha: menu, layout, sign-in</td></tr>
+<tr><td>Entry</td><td>API Gateway HTTP API, Cognito</td><td>Route list and the roles allowed on each</td><td>Deekshitha: login, token check</td></tr>
+<tr><td>Services</td><td>Node.js 22 Lambdas, Zod, Drizzle</td><td>jobs-questions, candidates-pipeline, ats-billing</td><td>Akhil: shared errors and logging</td></tr>
+<tr><td>Background</td><td>S3 events, SQS, Lambda workers</td><td>jd-resume-parser (Python), csv-bulk-import, ats-webhook-delivery</td><td>Deekshitha: queues in CDK</td></tr>
+<tr><td>AI</td><td>AI router and prompt registry</td><td>Prompts: jd_parse, jd_enhance, question_gen, resume_parse, match_score <span class="new">proposed names</span></td><td>Akhil: router, providers, cost tracking</td></tr>
+<tr><td>Data</td><td>Aurora PostgreSQL, row-level security</td><td>15 tables and migrations 200–299</td><td>Deekshitha: database, roles, tenant helper</td></tr>
+<tr><td>Files</td><td>S3 with KMS, signed addresses</td><td>Folder layout under each company's prefix</td><td>Deekshitha: bucket, keys, deletion rules</td></tr>
+<tr><td>Events</td><td>Outbox table, then EventBridge</td><td>Writes the job and candidate events</td><td>Akhil: relay</td></tr>
+</tbody></table>
+</div>
+
+<div class="band" id="call">
+<h2>Inside every call</h2>
+<p>Every API endpoint Suhas builds runs these steps in this order. Get them into one shared wrapper once, and each endpoint only supplies its checks and its query.</p>
+<figure><div class="wide"><svg id="pipe" role="img" aria-label="Eight steps inside every API call: token checked, input validated, role checked, transaction opened with the company set, rows read and written, audit row and event written, commit, reply."></svg></div></figure>
+<ol class="steps">
+<li><div><b>API Gateway checks the login token.</b> A missing or expired token never reaches the code: <code>401 INC_AUTH_001</code>.</div></li>
+<li><div><b>Validate the input with a Zod schema.</b> Unknown fields are refused. Failure: <code>400 INC_SYS_001</code>, with the field names.</div></li>
+<li><div><b>Check the role for this action.</b> Recruiter or Org Admin for every write. Anyone else: <code>403 INC_AUTH_002</code>.</div></li>
+<li><div><b>Open a transaction and set the company.</b> <code>withTenant()</code> runs <code>set_config('app.tenant_id', $1, true)</code>, so the database only shows this company's rows.</div></li>
+<li><div><b>Read and write through the repository.</b> A record from another company simply isn't found: <code>404</code>. A duplicate hits a unique rule: <code>409</code>.</div></li>
+<li><div><b>Write the audit row and the event in the same transaction.</b> They succeed or fail together with the change.</div></li>
+<li><div><b>Commit.</b></div></li>
+<li><div><b>Reply.</b> Success is plain JSON. Any error uses the shared envelope: <code>{ error: { code, message, httpStatus, retryable, traceId, requestId } }</code>. No SQL or stack traces ever leave the service.</div></li>
+</ol>
+<h3>Inside every background job</h3>
+<ol class="steps">
+<li><div>A message arrives on the worker's queue. It carries ids only, never file contents or personal data.</div></li>
+<li><div>Load the record with its company set. If its status is already final, stop: the message is a duplicate.</div></li>
+<li><div>Mark it <code>processing</code>, do the work, then save the result, the audit row and the event in one transaction.</div></li>
+<li><div>On an error, let the queue retry: 3 tries, then the dead-letter queue. The record ends as <code>failed</code> with a reason the screen can show.</div></li>
+</ol>
+</div>
+
+<div class="band" id="flows">
+<h2>Flows</h2>
+<p>Each diagram is read top to bottom. Solid arrows are requests; dashed arrows are replies or events. <span class="tag p1">Phase 1</span>, <span class="tag p2">Phase 2</span> and <span class="tag p3">Phase 3</span> follow the SOW.</p>
+<div id="flowlist"></div>
+</div>
+
+<div class="band" id="states">
+<h2>States</h2>
+<p>These are the only values each status can take; they match the database's checks. Any move not drawn is refused with <code>400</code>.</p>
+<h3>A job</h3>
+<figure><div class="wide"><svg viewBox="0 0 800 196" style="min-width:640px;max-width:800px" role="img" aria-label="Job states: draft to open when it has a description; open to paused and back; open to filled when every position is filled; open or paused to closed.">
+<defs><marker id="jm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+<g font-family="Archivo, sans-serif" fill="currentColor" font-size="13" text-anchor="middle">
+<g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="10" y="24" width="130" height="40" rx="20" stroke="#e4002b" stroke-width="2.4"/><rect x="290" y="24" width="130" height="40" rx="20"/><rect x="620" y="24" width="130" height="40" rx="20"/><rect x="290" y="134" width="130" height="40" rx="20"/><rect x="620" y="134" width="130" height="40" rx="20"/></g>
+<text x="75" y="49">draft</text><text x="355" y="49" font-weight="700">open</text><text x="685" y="49">filled</text><text x="355" y="159">paused</text><text x="685" y="159">closed</text>
+<g stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#jm)"><line x1="142" y1="44" x2="287" y2="44"/><line x1="422" y1="44" x2="617" y2="44"/><line x1="340" y1="66" x2="340" y2="131"/><line x1="370" y1="132" x2="370" y2="67"/><line x1="422" y1="154" x2="617" y2="154"/><polyline points="420,58 560,58 560,120 640,120 640,132"/></g>
+<g font-size="12" style="stroke:var(--bg);stroke-width:4px;paint-order:stroke"><text x="214" y="36">has a description</text><text x="520" y="36">every position filled</text><text x="312" y="104">pause</text><text x="402" y="104">resume</text><text x="520" y="146">close</text><text x="592" y="86" text-anchor="start">close</text></g>
+</g></svg></div>
+<figcaption>Only a Recruiter or Org Admin moves a job. A job can't open without a description: <code>400 INC_SYS_001</code> (S2 AC-7).</figcaption></figure>
+<div id="statelist"></div>
+<p class="mute">The job and application moves aren't written in S2 or S3 yet. Agree them with your lead and add them before approval.</p>
+</div>
+
+<div class="band" id="data">
+<h2>Data model</h2>
+<figure><div class="wide"><svg id="er" role="img" aria-label="Suhas's tables and how they connect: questions belong to rounds, rounds and documents to jobs, applications join jobs to candidates, and candidate documents and merge logs belong to candidates."></svg></div>
+<figcaption>Arrows point to the table that a column refers to. Every table also has <code>tenant_id</code> and row-level security. Red marks a change from the current migrations.</figcaption></figure>
+<h3>Files in S3</h3>
+<pre>tenants/{tenant_id}/jobs/{job_id}/jd/{document_id}.{pdf|docx|txt}
+tenants/{tenant_id}/candidates/{candidate_id}/resume/{document_id}.{pdf|docx|txt}
+tenants/{tenant_id}/imports/{batch_id}.csv</pre>
+<p>Upload addresses last at most 300 seconds, are tied to one key and content type, and include the size limit. Each folder fires its own queue. <span class="new">Proposed layout</span>; Deekshitha owns the bucket.</p>
+</div>
+
+<div class="band" id="apis">
+<h2>APIs</h2>
+<p>All writes need Recruiter or Org Admin. Reads are also open to teammates' services. Another company's record always returns <code>404</code>.</p>
+<table class="stack"><thead><tr><th>Call</th><th>Does</th><th>Success</th><th>Errors</th><th>Phase</th></tr></thead><tbody id="apirows"></tbody></table>
+<h3>Example: create a job</h3>
+<pre>POST /jobs
+{ "title": "Senior Backend Engineer", "department": "Engineering",
+  "jdRawText": "Build APIs for ...", "mustHaveSkills": ["Node.js", "PostgreSQL"],
+  "experienceMinYrs": 4, "positionsTarget": 2, "status": "draft" }
+
+201 { "id": "8f1c…", "status": "draft", "version": 1, "createdAt": "2026-12-14T10:02:11Z" }</pre>
+<h3>Example: a duplicate candidate</h3>
+<pre>POST /candidates  { "fullName": "Maya Chen", "email": "MAYA@EXAMPLE.IN" }
+
+409 { "error": { "code": "INC_CAND_001", "httpStatus": 409, "retryable": false,
+      "message": "Candidate with this email, phone, or ATS reference already exists.",
+      "existingCandidateId": "c71e…", "traceId": "4bf9…", "requestId": "req_01J…" } }</pre>
+<p class="mute">Returning the existing id is <span class="new">proposed</span>: the screen can then offer "Use this candidate" in one click.</p>
+</div>
+
+<div class="band" id="events">
+<h2>Events</h2>
+<table class="stack"><thead><tr><th>Event</th><th>Written when</th><th>Payload</th><th>Read by</th></tr></thead><tbody>
+<tr><td><code>job.created</code></td><td>A job is saved</td><td>tenant, job id, status, title</td><td>Akhil: Copilot search</td></tr>
+<tr><td><code>job.jd_uploaded</code></td><td>A JD file has been read</td><td>tenant, job id, document id, result</td><td>Akhil: Copilot search</td></tr>
+<tr><td><code>candidate.created</code></td><td>A candidate is saved</td><td>tenant, candidate id, source</td><td>Akhil: Copilot search</td></tr>
+<tr><td><code>candidate.csv_uploaded</code></td><td>A CSV import finishes</td><td>tenant, batch id, counts</td><td>Alerts: "import finished"</td></tr>
+<tr><td><code>application.stage_changed</code> <span class="new">new</span></td><td>A stage moves</td><td>tenant, application id, from, to</td><td>Reports, ATS webhooks</td></tr>
+</tbody></table>
+<p>Suhas's webhook worker listens for <code>interview.scheduled</code>, <code>interview.completed</code> and <code>scorecard.submitted</code> from other modules, and forwards them to each customer's ATS. Every event carries the trace id, so one request can be followed across services.</p>
+</div>
+
+<div class="band" id="deploy">
+<h2>Deployment units</h2>
+<table class="stack"><thead><tr><th>Unit</th><th>Runs on</th><th>Started by</th><th>Limits</th><th>Settings it reads</th></tr></thead><tbody>
+<tr><td>jobs-questions-service</td><td>Node.js 22 Lambda, ARM</td><td>API Gateway</td><td>29 s, 512 MB</td><td>database secret, upload bucket, router address</td></tr>
+<tr><td>candidates-pipeline-service</td><td>Node.js 22 Lambda, ARM</td><td>API Gateway</td><td>29 s, 512 MB</td><td>database secret, upload bucket</td></tr>
+<tr><td>ats-billing-service</td><td>Node.js 22 Lambda, ARM</td><td>API Gateway (API key)</td><td>29 s, 512 MB</td><td>database secret, candidates API address</td></tr>
+<tr><td>jd-resume-parser-worker</td><td>Python 3.12 Lambda</td><td>SQS, one message at a time</td><td>120 s, 1 GB, 3 tries</td><td>database secret, bucket, router address</td></tr>
+<tr><td>csv-bulk-import-worker</td><td>Node.js 22 Lambda</td><td>SQS, one batch at a time</td><td>300 s, 512 MB, 3 tries</td><td>database secret, bucket</td></tr>
+<tr><td>ats-webhook-delivery-worker</td><td>Node.js 22 Lambda</td><td>SQS, delayed retries</td><td>30 s, 256 MB, 4 attempts</td><td>database secret, signing-key access</td></tr>
+</tbody></table>
+<p class="mute">Starting values, <span class="new">proposed</span>. Deekshitha's CDK sets them. Each unit gets only the permissions it needs: for example, the parser can read uploads but never delete them.</p>
+<h3>Watching it run</h3>
+<ul><li><b>Traces:</b> one span per call and per AI request, carrying <code>innoclique.tenant_id</code> and the job or candidate id.</li><li><b>Logs:</b> JSON, with email, phone and resume text replaced by <code>[REDACTED]</code>.</li><li><b>Alarms:</b> anything in a dead-letter queue; JD reading failing more than 5% in an hour <span class="new">proposed</span>; AI cost per JD above INR 3, the S2 limit.</li></ul>
+</div>
+
+<div class="band" id="code">
+<h2>Code layout</h2>
+<pre>apps/web/src/app/(workspace)/
+  jobs/            list, new/, [jobId]/ (description, rounds, questions, candidates)
+  candidates/      list, [candidateId]/
+  overview/        hiring Overview
+  settings/ats/    ATS keys and webhooks tab
+services/core-node/
+  jobs-questions-service/src/      handler.ts  routes/  schemas/  service/  repository/  ai/
+  candidates-pipeline-service/src/ handler.ts  routes/  schemas/  service/  repository/
+  ats-billing-service/src/         handler.ts  routes/  keys/  webhooks/
+workers/
+  jd-resume-parser-worker/src/     index.py  readers/ (pdf, docx, txt)  checks.py
+  csv-bulk-import-worker/src/      index.ts
+  ats-webhook-delivery-worker/src/ index.ts  sign.ts
+db/migrations/                     2xx_*.sql (Suhas's range)
+sdd/evals/                         innoclique-jd-questions-v1/  innoclique-match-score-v1/</pre>
+<p class="mute">The web app has no page folders yet, so its layout is <span class="new">proposed</span>. The services and workers folders already exist in the starter.</p>
+<p>Tests sit next to the code they test, and each carries its acceptance criterion in its name, for example <code>it("S2.AC-6 swaps two unlocked rounds", …)</code>.</p>
+</div>
+
+<div class="band" id="process">
+<h2>Process</h2>
+<p>Every feature goes through the same six steps. The <code>sdd</code> tool runs each check; nobody marks a step passed by hand.</p>
+<ol class="steps">
+<li><div><b>Spec approved.</b> Acceptance criteria written, reviewed and approved by a person. <code>sdd gate critique</code>, then <code>/sdd:approve</code>.</div></li>
+<li><div><b>Plan.</b> Small tasks and the exact files each one touches. Only those files may change. <code>sdd gate plan</code></div></li>
+<li><div><b>Failing tests first.</b> At least one test per criterion, named with its id, and every one must fail before any code exists. <code>sdd gate tests</code></div></li>
+<li><div><b>Build until green.</b> In your own branch, such as <code>suhas/S2-jobs</code>, until tests, lint and type checks pass. AI features must also pass their eval set. <code>sdd gate build</code>, <code>sdd gate eval</code></div></li>
+<li><div><b>Review.</b> Deekshitha reviews Suhas's work, and Suhas reviews hers. Each criterion is traced to its code and its test. <code>sdd gate review</code></div></li>
+<li><div><b>Ship.</b> Merge, set the task to Done in the tracker, and post the day's update. <code>sdd gate ship</code></div></li>
+</ol>
+</div>
+
+<div class="band" id="open">
+<h2>Open points to settle before building</h2>
+<ol class="steps">
+<li><div><b>Timeline.</b> The SOW's Phase 1 is 22 working days, with an AI avatar demo by day 3. The team plan is about 9 weeks with the AI interview last.</div></li>
+<li><div><b>Phase 2 items in the specs:</b> the question bank (S2), and match score and resume upload (S3). The SOW puts them in Phase 2.</div></li>
+<li><div><b>Phase 1 items missing from S2:</b> AI improvement of the job description, and AI-suggested pass marks. Flow 1 and flow 3 show where they fit.</div></li>
+<li><div><b>CSV import</b> isn't in the SOW. Keep it, or drop it until asked.</div></li>
+<li><div><b>The AI provider:</b> the SOW names Gemini or OpenAI, while E1 keeps AI processing of candidate data in India by default. This affects resume reading and match score.</div></li>
+<li><div><b>Job and application moves</b> in States, the <span class="new">new</span> event, the prompt names and the file layout all need agreeing with their owners.</div></li>
+<li><div><b>Which team plan</b> applies. In the workbook, reports and the interview waiting room are Suhas's and the ATS connection is Deekshitha's.</div></li>
+</ol>
+</div>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RED='#e4002b';
+const A={U:['Recruiter',0],W:['Web app',1],G:['API Gateway',0],J:['jobs-questions',1],C:['candidates-pipeline',1],T:['ats-billing',1],D:['Aurora',1],S:['S3',0],Q:['SQS',0],P:['jd-resume-parser',1],I:['csv-bulk-import',1],R:['AI router',0],E:['Event bus',0],H:['webhook worker',1],X:["Customer's ATS",0],K:['Scheduling',0]};
+const FL=[
+{t:'1 · Create a job and improve its description',ph:1,a:'UWGJRDE',s:[
+['U','W','fill in the job form','c','Title, department, description, skills, experience, positions. Draft is allowed without a description.'],
+['W','G','POST /jobs','c','The web app sends the form with the login token.'],
+['G','J','token OK: company and role','c','API Gateway passes the company id and role from the token.'],
+['J','J','validate, check role','c','Zod schema; Recruiter or Org Admin only.'],
+['J','D','job + audit + outbox','c','One transaction with the company set. Status draft, or open if it has a description.'],
+['J','W','201 job','r','The new id and version. The page opens on the job.'],
+['D','E','job.created','r','The outbox relay publishes it after commit.'],
+['U','W','Improve with AI','c','Phase 1 in the SOW, not yet in S2.'],
+['W','J','POST /jobs/:id/enhance','c','Proposed endpoint. Passes the same gateway checks as step 3.'],
+['J','R','prompt jd_enhance','c','Sends the description and job fields only. No candidate data, so the India rule does not apply.'],
+['R','J','improved text','r','Checked for length and format before saving. Unusable twice: 503 INC_AI_001.'],
+['J','D','save jd_ai_enhanced_text','c','Kept separate; the original is never overwritten.'],
+['J','W','both versions','r','Shown side by side.'],
+['U','W','keep it, open the job','c','PATCH /jobs/:id copies it into the description and sets status open.']]},
+{t:'2 · Create a job from a job description file',ph:1,a:'UWJSQPRDE',s:[
+['U','W','choose a JD file','c','PDF, DOCX or TXT, up to 10 MB.'],
+['W','J','POST /jobs (draft)','c','Title only; the description comes from the file.'],
+['W','J','POST …/jd-upload-url','c','Declared name, type and size. Wrong type or over 10 MB: 400 INC_JOB_002.'],
+['J','D','job_documents: pending','c','Records the file and the key it will be stored under.'],
+['J','W','signed address, 300 s','r','Tied to that key, type and size.'],
+['W','S','upload the file','c','Straight from the browser; it never passes through the service.'],
+['S','Q','file created','r','The jobs folder fires the parser queue.'],
+['Q','P','message: document id','r','Ids only.'],
+['P','S','read; check size and type','c','Real size and file signature. A mismatch deletes the file and sets failed.'],
+['P','R','prompt jd_parse','c','Extracted text in; skills, level, experience and sections out.'],
+['R','P','structured fields','r','Validated against a schema; one retry if invalid.'],
+['P','D','save text and fields','c','jd_raw_text, jd_parsed_json, skills; status completed.'],
+['D','E','job.jd_uploaded','r','After commit.'],
+['W','J','GET /jobs/:id','c','The page checks every few seconds while the status is pending or processing.'],
+['U','W','check fields, open job','c','Recruiter corrects anything, then opens the job.']]},
+{t:'3 · Interview questions for a round',ph:1,a:'UWJRD',s:[
+['U','W','Generate on a round','c','Round format must be Human 1:1 until the AI interview exists.'],
+['W','J','POST …/generate-questions','c','Answers within the request: 8 seconds at the 95th percentile (S2).'],
+['J','D','read job and round','c','Description, skills, level, round length.'],
+['J','R','prompt question_gen','c','Asks for questions, sample answers, a rubric and a pass mark (SOW Phase 1).'],
+['R','J','questions as JSON','r','One router call; the router handles provider fallback.'],
+['J','J','check against schema','c','Invalid: ask once more. Invalid again: 503 INC_AI_001 and the round is unchanged (S2 AC-13).'],
+['J','D','save as suggested','c','job_round_questions with review_status suggested.'],
+['J','W','suggestions','r','Shown with their sample answers and rubric.'],
+['U','W','accept, edit or delete','c','Nothing reaches candidates until accepted.'],
+['W','J','PATCH …/questions/:qid','c','Accepting copies the final text; later edits to the bank never change it.'],
+['J','D','accepted + audit','c','Only accepted questions are visible to the interview room.']]},
+{t:'4 · Add a candidate to a job',ph:1,a:'UWCDEK',s:[
+['U','W','add a candidate','c','Name, email, phone.'],
+['W','C','POST /candidates','c','Email is compared without case; phone in E.164 format.'],
+['C','D','look for the same person','c','Same email, phone or ATS reference within the company.'],
+['C','W','409 + existing id','r','Only if found: the screen offers to use the existing candidate.'],
+['C','D','candidate + audit + outbox','c','When no match was found.'],
+['W','C','POST /applications','c','Attach to a job. A second application to the same job: 409.'],
+['C','D','application: applied','c','Unique per job and candidate.'],
+['D','E','candidate.created','r','After commit.'],
+['K','C','read application','c',"Praneeth's scheduling books interviews against it and sends invitations."],
+['U','W','move the stage','c','PATCH /applications/:id/stage, only along the allowed moves.']]},
+{t:"5 · Candidates from a customer's ATS, results back",ph:1,a:'XGTCDEH',s:[
+['X','G','POST /ats/v1/candidates','c','Sends the API key in a header.'],
+['G','T','route','c',''],
+['T','D','find key by its hash','c','The key decides the company. Revoked or unknown: 401 INC_AUTH_001.'],
+['T','C','create candidate + application','c','Through the candidates API, never by writing its tables.'],
+['C','D','same checks as flow 4','c','Duplicates return 409 INC_CAND_001.'],
+['T','X','201 or 409','r',''],
+['E','H','interview.completed','r',"Published by Praneeth's module; also interview.scheduled and scorecard.submitted."],
+['H','D','webhooks + delivery row','c','Only active webhooks that subscribed to this event.'],
+['H','X','POST, signed','c','Header X-Innoclique-Signature: HMAC-SHA256 of the body.'],
+['X','H','2xx, or retry','r','At most 4 attempts in total, with growing waits.'],
+['H','D','delivered or dead_letter','c','After the 4th failure: dead_letter and INC_COMMS_004 logged.']]},
+{t:'6 · Import candidates from a CSV',ph:2,a:'UWCSQID',s:[
+['U','W','choose a CSV','c','Not in the SOW; keep only if the client wants it.'],
+['W','C','POST /candidates/import-csv','c','Optionally for one job.'],
+['C','D','batch: queued','c',''],
+['C','W','signed address','r',''],
+['W','S','upload the CSV','c',''],
+['S','Q','file created','r','The imports folder fires the import queue.'],
+['Q','I','message: batch id','r',''],
+['I','S','read row by row','c','Never loads the whole file at once.'],
+['I','D','each row: create, reuse or skip','c','Same duplicate rules as flow 4; every row gets an outcome.'],
+['I','D','totals; completed','c','500 rows in 15 seconds or less.'],
+['W','C','GET batch','c','The screen shows the counts and the rows that failed.']]},
+{t:'7 · Resumes and match score',ph:2,a:'UWCSQPRD',s:[
+['U','W','upload a resume','c','One or many at once (SOW Phase 2).'],
+['W','C','resume-upload-url','c','Same checks as JD files.'],
+['W','S','upload','c',''],
+['S','Q','file created','r','The resume folder fires the parser queue.'],
+['Q','P','message: document id','r',''],
+['P','R','prompt resume_parse','c','Candidate data: the India rule applies.'],
+['P','D','save parsed profile','c','candidates.parsed_profile_json, extracted text.'],
+['P','R','prompt match_score','c','For each application: job plus profile.'],
+['P','D','score and reason','c','0 to 100 with a written reason, within 60 seconds (S3). The stage never changes.']]}
+];
+const HALO='style="stroke:var(--bg);stroke-width:4px;paint-order:stroke"';
+function seq(f,fi){const ks=[...f.a],n=ks.length,cw=n>7?146:168,bw=cw-10,x0=bw/2+8,top=62,rh=34,W=x0*2+(n-1)*cw,H=top+f.s.length*rh+18,X=k=>x0+ks.indexOf(k)*cw,mk='q'+fi;
+let s=`<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(f.t)}: ${f.s.length} steps between ${esc(ks.map(k=>A[k][0]).join(', '))}"><defs><marker id="${mk}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs><g font-family="Archivo, sans-serif" fill="currentColor">`;
+ks.forEach(k=>{const x=X(k),o=A[k][1];s+=`<line x1="${x}" y1="42" x2="${x}" y2="${H-6}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="3 4"/><rect x="${x-bw/2}" y="8" width="${bw}" height="34" rx="3" fill="none" stroke="${o?RED:'currentColor'}" stroke-width="${o?2.5:1.3}"/><text x="${x}" y="30" font-size="13" text-anchor="middle" font-weight="700">${esc(A[k][0])}</text>`});
+f.s.forEach((st,i)=>{const y=top+i*rh+12,a=X(st[0]),b=X(st[1]),d=st[3]==='r'?' stroke-dasharray="5 4"':'',lab=`${i+1}  ${st[2]}`;
+if(a===b){s+=`<path d="M${a},${y-8} h26 v14 h-22" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#${mk})"/><text x="${a+32}" y="${y+3}" font-size="12.5" ${HALO}>${esc(lab)}</text>`}
+else{const dir=b>a?1:-1;s+=`<line x1="${a+dir*3}" y1="${y}" x2="${b-dir*5}" y2="${y}" stroke="currentColor" stroke-width="1.4"${d} marker-end="url(#${mk})"/><text x="${(a+b)/2}" y="${y-6}" font-size="12.5" text-anchor="middle" ${HALO}>${esc(lab)}</text>`}});
+return s+'</g></svg>'}
+document.getElementById('flowlist').innerHTML=FL.map((f,fi)=>`<h3>${esc(f.t)} <span class="tag p${f.ph}">Phase ${f.ph}</span></h3><figure><div class="wide">${seq(f,fi)}</div></figure><table class="stack"><thead><tr><th></th><th>Step</th><th>Detail and rules</th></tr></thead><tbody>${f.s.map((st,i)=>`<tr><td class="n">${i+1}</td><td>${esc(A[st[0]][0])} → ${esc(A[st[1]][0])}: ${esc(st[2])}</td><td>${esc(st[4])}</td></tr>`).join('')}</tbody></table>`).join('');
+
+const PIPE=[['Token','checked'],['Input','validated'],['Role','checked'],['Transaction,','company set'],['Read and','write'],['Audit row','and event'],['Commit',''],['Reply or','error']];
+{const w=124,g=16,W=PIPE.length*(w+g)-g+8;let s=`<defs><marker id="pm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs><g font-family="Archivo, sans-serif" fill="currentColor" font-size="13" text-anchor="middle">`;
+PIPE.forEach(([a,b],i)=>{const x=4+i*(w+g),cx=x+w/2,o=i===3;s+=`<rect x="${x}" y="6" width="${w}" height="70" rx="3" fill="none" stroke="${o?RED:'currentColor'}" stroke-width="${o?2.5:1.3}"/><text x="${cx}" y="28" font-weight="800" font-size="15"${o?` fill="${RED}"`:''}>${i+1}</text><text x="${cx}" y="${b?48:54}">${esc(a)}</text>${b?`<text x="${cx}" y="64">${esc(b)}</text>`:''}`;if(i<PIPE.length-1)s+=`<line x1="${x+w+2}" y1="41" x2="${x+w+g-2}" y2="41" stroke="currentColor" stroke-width="1.4" marker-end="url(#pm)"/>`});
+const p=document.getElementById('pipe');p.setAttribute('viewBox',`0 0 ${W} 82`);p.innerHTML=s+'</g>'}
+
+const ST=[['A JD or resume file','pending|processing|completed','failed','or','failed keeps a reason the page shows; the recruiter can upload again'],
+['A generated question','suggested|accepted','','','a person accepts, edits or deletes each suggestion. Only accepted questions are ever asked'],
+['An application','applied|shortlisted|screening|interview|reviewed|offer|hired','rejected|withdrawn','from any stage','agree with your lead whether stages can be skipped. AI scores never move an application'],
+['A CSV import','queued|processing|completed','failed','or','each row also gets one outcome: created, reused, duplicate_skipped or invalid_row'],
+['A webhook delivery','pending|retrying|delivered','dead_letter','after 4 attempts','pending can go straight to delivered. dead_letter logs INC_COMMS_004 (S10)']];
+document.getElementById('statelist').innerHTML=ST.map(([n,v,side,sl,r],si)=>{const vs=v.split('|'),ss=side?side.split('|'):[],w=112,g=22,gap=ss.length?118:0,W=vs.length*(w+g)-g+gap+ss.length*(w+10)+4,mk='sm'+si;
+let s=`<defs><marker id="${mk}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs><g font-family="Archivo, sans-serif" fill="currentColor" font-size="12.5" text-anchor="middle">`;
+vs.forEach((t,i)=>{const x=2+i*(w+g);s+=`<rect x="${x}" y="8" width="${w}" height="32" rx="16" fill="none" stroke="${i===0?RED:'currentColor'}" stroke-width="${i===0?2.4:1.3}"/><text x="${x+w/2}" y="29">${esc(t)}</text>`;if(i<vs.length-1)s+=`<line x1="${x+w+2}" y1="24" x2="${x+w+g-3}" y2="24" stroke="currentColor" stroke-width="1.3" marker-end="url(#${mk})"/>`});
+const x1=2+vs.length*(w+g)-g;if(ss.length){s+=`<text x="${x1+gap/2}" y="29" font-size="12" fill-opacity=".7">${esc(sl)}</text>`;ss.forEach((t,i)=>{const x=x1+gap+i*(w+10);s+=`<rect x="${x}" y="8" width="${w}" height="32" rx="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"/><text x="${x+w/2}" y="29">${esc(t)}</text>`})}
+return `<h3>${esc(n)}</h3><figure><div class="wide"><svg viewBox="0 0 ${W} 48" style="min-width:${Math.min(W,820)}px;max-width:${W}px" role="img" aria-label="${esc(n)}: ${esc([...vs,...ss].join(', '))}">${s}</g></svg></div><figcaption>${esc(r[0].toUpperCase()+r.slice(1))}.</figcaption></figure>`}).join('');
+
+const T=[['job_round_questions',20,20,['id','round_id → job_rounds','source_bank_id → question_bank','question_text','sample_answer','scoring_rubric','*review_status (new)','source_origin','weight']],
+['job_rounds',300,20,['id','job_id → jobs','*round_order (deferrable unique)','title','interview_mode','duration_minutes','passing_score','weight_percent','kit_status (unused)']],
+['jobs',580,20,['id','title, department','status','*jd_raw_text (empty while draft)','jd_ai_enhanced_text','jd_parsed_json','must_have / nice_to_have','benchmark_score','positions_target','version']],
+['job_documents',860,20,['id','job_id → jobs','file_name, mime_type','file_size_bytes','s3_key','parse_status']],
+['question_bank',20,270,['id','*tenant_id (null = platform)','scope','question_type, difficulty','skill_tags','question_text','sample_answer']],
+['job_labels, job_label_links',300,270,['label_name, color_hex','job_id → jobs','label_id → job_labels','*isolated by company']],
+['applications',580,270,['id','job_id → jobs','candidate_id → candidates','current_round_id','stage','ai_match_score','ai_match_rationale','source','unique (job, candidate)']],
+['candidates',860,270,['id','full_name','email (unique per company)','phone_e164 (unique)','ats_source + external_ats_ref','parsed_profile_json','erased_at, deleted_at']],
+['ats_* (3 tables)',20,500,['api_keys: key_prefix, key_hash','api_keys: scopes, revoked_at','webhooks: target_url','webhooks: signing_secret_enc','webhooks: subscribed_events','deliveries: status, http_status','deliveries: attempt_count','deliveries: next_retry_at']],
+['candidate_import_* (2 tables)',300,500,['batches: file_name, status','batches: created / reused / skipped','rows: row_number, outcome','rows: candidate_id','rows: error_message']],
+['candidate_merge_logs',580,500,['primary_candidate_id → candidates','merged_candidate_id','merged_snapshot_json','merged_by']],
+['candidate_documents',860,500,['id','candidate_id → candidates','doc_type','s3_key','extracted_text','is_primary','expires_at']]];
+const hgt=c=>30+c.length*17+8;
+{let s=`<defs><marker id="em" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs><g font-family="Archivo, sans-serif" fill="currentColor" font-size="12">`;
+T.forEach(([n,x,y,c])=>{const h=hgt(c);s+=`<rect x="${x}" y="${y}" width="240" height="${h}" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><line x1="${x}" y1="${y+26}" x2="${x+240}" y2="${y+26}" stroke="currentColor" stroke-width="1"/><text x="${x+10}" y="${y+18}" font-weight="700" font-size="13">${esc(n)}</text>`;
+c.forEach((t,i)=>{const nw=t.startsWith('*');s+=`<text x="${x+10}" y="${y+44+i*17}"${nw?` fill="${RED}" font-weight="700"`:''}>${esc(nw?t.slice(1):t)}</text>`})});
+const L=[[260,50,300,50],[540,50,580,50],[860,50,820,50],[140,20+hgt(T[0][3]),140,270],[700,270,700,20+hgt(T[2][3])],[820,330,860,330],[540,270,580,20+hgt(T[2][3])],[980,500,980,270+hgt(T[7][3])],[820,500,860,270+hgt(T[7][3])]];
+L.forEach(([a,b,c,d])=>{s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="currentColor" stroke-width="1.5" marker-end="url(#em)"/>`});
+const e=document.getElementById('er');e.setAttribute('viewBox','0 0 1120 '+(500+hgt(T[8][3])+12));e.innerHTML=s+'</g>'}
+
+const API=[['POST /jobs','Create a job, draft or open','201 job','INC_SYS_001, INC_AUTH_002',1],
+['GET /jobs, GET /jobs/:id','List and read jobs','200','404 INC_JOB_001',1],
+['PATCH /jobs/:id','Edit, open, pause, close','200 job','400 without a description, 409 stale version',1],
+['POST /jobs/:id/enhance','Improve the description with AI (new)','200 text','503 INC_AI_001',1],
+['POST /jobs/:id/jd-upload-url','Upload address for a JD file','200 address','400 INC_JOB_002',1],
+['POST /jobs/:id/rounds','Add a round','201 round','400 AI format too early',1],
+['PATCH /jobs/:id/rounds/reorder','Reorder rounds','200','409 INC_JOB_004 (new)',1],
+['POST /jobs/:id/rounds/:rid/generate-questions','AI question suggestions','200 suggestions','503 INC_AI_001',1],
+['POST, PATCH, DELETE …/questions/:qid','Add, accept, edit, remove','200 / 204','404',1],
+['POST /candidates, GET /candidates/:id','Add and read a candidate','201 / 200','409 INC_CAND_001, 410 INC_CAND_004',1],
+['POST /applications','Attach a candidate to a job','201','409 same job twice',1],
+['PATCH /applications/:id/stage','Move a stage','200','400 move not allowed',1],
+['POST /ats/v1/candidates, /ats/v1/interviews/schedule','For a customer\'s ATS, with an API key','201','401 INC_AUTH_001, 409',1],
+['GET, POST, DELETE /ats/api-keys; GET, POST /ats/webhooks; POST /ats/webhooks/:id/test','ATS tab (Org Admin only)','200 / 201','403 INC_AUTH_002',1],
+['GET, POST /question-bank','Shared and company questions','200 / 201','404',2],
+['POST /candidates/:id/resume-upload-url','Upload address for a resume','200','400 INC_JOB_002',2],
+['POST /candidates/import-csv, GET /candidates/import-csv/:id','CSV import and its results','202 / 200','400 INC_CAND_003',2],
+['POST /candidates/merge','Merge two duplicates','200','404',2]];
+document.getElementById('apirows').innerHTML=API.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[4]}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

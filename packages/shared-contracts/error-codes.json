@@ -1,0 +1,192 @@
+{
+  "INC_AUTH_001": {
+    "http": 401,
+    "retryable": false,
+    "message": "Invalid or expired authentication token."
+  },
+  "INC_AUTH_002": {
+    "http": 403,
+    "retryable": false,
+    "message": "Insufficient role permissions for this action."
+  },
+  "INC_AUTH_003": {
+    "http": 400,
+    "retryable": false,
+    "message": "Verification OTP has expired."
+  },
+  "INC_AUTH_004": {
+    "http": 429,
+    "retryable": false,
+    "message": "Maximum OTP verification attempts exceeded."
+  },
+  "INC_AUTH_005": {
+    "http": 403,
+    "retryable": false,
+    "message": "Cross-tenant resource access denied."
+  },
+  "INC_TENANT_001": {
+    "http": 400,
+    "retryable": false,
+    "message": "Tenant context missing from request."
+  },
+  "INC_TENANT_002": {
+    "http": 403,
+    "retryable": false,
+    "message": "Organization workspace is suspended."
+  },
+  "INC_TENANT_003": {
+    "http": 402,
+    "retryable": false,
+    "message": "Monthly interview quota reached."
+  },
+  "INC_TENANT_004": {
+    "http": 412,
+    "retryable": false,
+    "message": "Mandatory DPDP/GDPR consent is required."
+  },
+  "INC_JOB_001": {
+    "http": 404,
+    "retryable": false,
+    "message": "Job opening not found."
+  },
+  "INC_JOB_002": {
+    "http": 400,
+    "retryable": false,
+    "message": "Unsupported or oversized JD file."
+  },
+  "INC_JOB_003": {
+    "http": 409,
+    "retryable": false,
+    "message": "Round question kit must be approved before scheduling."
+  },
+  "INC_CAND_001": {
+    "http": 409,
+    "retryable": false,
+    "message": "Candidate with this email, phone, or ATS reference already exists."
+  },
+  "INC_CAND_002": {
+    "http": 404,
+    "retryable": false,
+    "message": "Candidate profile not found."
+  },
+  "INC_CAND_003": {
+    "http": 400,
+    "retryable": false,
+    "message": "CSV import validation failed."
+  },
+  "INC_CAND_004": {
+    "http": 410,
+    "retryable": false,
+    "message": "Candidate record erased per DPDP/GDPR request."
+  },
+  "INC_SCHED_001": {
+    "http": 409,
+    "retryable": false,
+    "message": "Interviewer already has an overlapping interview slot."
+  },
+  "INC_SCHED_002": {
+    "http": 409,
+    "retryable": false,
+    "message": "Candidate already has an overlapping interview slot."
+  },
+  "INC_SCHED_003": {
+    "http": 400,
+    "retryable": false,
+    "message": "Invalid interview start/end time range."
+  },
+  "INC_SCHED_004": {
+    "http": 502,
+    "retryable": true,
+    "message": "External calendar provider sync failed."
+  },
+  "INC_ROOM_001": {
+    "http": 412,
+    "retryable": false,
+    "message": "Recording and anti-spoofing consent required before entering room."
+  },
+  "INC_ROOM_002": {
+    "http": 403,
+    "retryable": false,
+    "message": "Candidates cannot end a human interview for all participants."
+  },
+  "INC_ROOM_003": {
+    "http": 502,
+    "retryable": true,
+    "message": "VideoSDK room or token provisioning failed."
+  },
+  "INC_ROOM_004": {
+    "http": 422,
+    "retryable": false,
+    "message": "AI face-verification / anti-spoof check flagged."
+  },
+  "INC_QUEUE_001": {
+    "http": 409,
+    "retryable": false,
+    "message": "Work queue task has already been claimed by another teammate."
+  },
+  "INC_QUEUE_002": {
+    "http": 409,
+    "retryable": true,
+    "message": "Optimistic concurrency version conflict; reload task."
+  },
+  "INC_QUEUE_003": {
+    "http": 403,
+    "retryable": false,
+    "message": "Only the current task owner can release, hand off, or complete."
+  },
+  "INC_AI_001": {
+    "http": 503,
+    "retryable": true,
+    "message": "All configured LLM providers timed out or rate-limited."
+  },
+  "INC_AI_002": {
+    "http": 502,
+    "retryable": true,
+    "message": "RAG pgvector embedding generation failed."
+  },
+  "INC_AI_003": {
+    "http": 403,
+    "retryable": false,
+    "message": "Copilot action denied by user RBAC policy."
+  },
+  "INC_AI_004": {
+    "http": 404,
+    "retryable": false,
+    "message": "Prompt template key/version not found."
+  },
+  "INC_COMMS_001": {
+    "http": 502,
+    "retryable": true,
+    "message": "Email delivery bounced via AWS SES."
+  },
+  "INC_COMMS_002": {
+    "http": 502,
+    "retryable": true,
+    "message": "SMS/WhatsApp dispatch failed via Twilio."
+  },
+  "INC_COMMS_003": {
+    "http": 409,
+    "retryable": false,
+    "message": "Duplicate notification idempotency key."
+  },
+  "INC_COMMS_004": {
+    "http": 502,
+    "retryable": true,
+    "message": "Customer ATS webhook delivery exhausted retries."
+  },
+  "INC_SYS_001": {
+    "http": 400,
+    "retryable": false,
+    "message": "Request payload schema validation failed."
+  },
+  "INC_SYS_002": {
+    "http": 503,
+    "retryable": true,
+    "message": "Database connection pool temporarily saturated."
+  },
+  "INC_SYS_003": {
+    "http": 500,
+    "retryable": true,
+    "message": "Unexpected internal server error."
+  }
+}

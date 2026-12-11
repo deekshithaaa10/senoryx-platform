@@ -1,0 +1,55 @@
+{
+  "id": "S8",
+  "type": "story",
+  "title": "Scheduling, Interviewer Availability and Reminders",
+  "ai": false,
+  "parent": "E1",
+  "children": [],
+  "related": null,
+  "escaped": false,
+  "found_in_release": null,
+  "doc": "sdd/specs/S8-scheduling-interviewer-availability-and-reminder.md",
+  "created_at": "2026-12-02T10:33:14+00:00",
+  "stages": {
+    "spec": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-02T10:33:17+00:00",
+      "evidence": {
+        "acs": 9,
+        "requirements": 15,
+        "spec_hash": "8f6a00ca40692082"
+      },
+      "errors": []
+    },
+    "critique": {
+      "status": "pending"
+    },
+    "approve_spec": {
+      "status": "pending"
+    },
+    "plan": {
+      "status": "pending"
+    },
+    "tests": {
+      "status": "pending"
+    },
+    "build": {
+      "status": "pending"
+    },
+    "eval": {
+      "status": "skipped"
+    },
+    "review": {
+      "status": "pending"
+    },
+    "ship": {
+      "status": "pending"
+    }
+  },
+  "approvals": {},
+  "allow_green": {},
+  "accepted_scope": {},
+  "test_hashes": {},
+  "updated_at": "2026-12-02T10:33:17+00:00"
+}

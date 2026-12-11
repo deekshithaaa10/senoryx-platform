@@ -1,0 +1,37 @@
+{
+  "propagation": "W3C traceparent (UI -> API Gateway -> Lambda -> Outbox/SQS -> Worker)",
+  "exporter": "ADOT Lambda Layer -> AWS X-Ray (OTLP swappable via OTEL_EXPORTER_OTLP_ENDPOINT)",
+  "standard_attributes": [
+    "innoclique.tenant_id",
+    "innoclique.user_id",
+    "innoclique.actor_role",
+    "innoclique.source",
+    "innoclique.job_id",
+    "innoclique.candidate_id",
+    "innoclique.interview_id",
+    "innoclique.room_mode",
+    "innoclique.error_code",
+    "innoclique.retryable",
+    "innoclique.agent_name",
+    "gen_ai.system",
+    "gen_ai.request.model",
+    "gen_ai.usage.input_tokens",
+    "gen_ai.usage.output_tokens",
+    "innoclique.llm.fallback_used",
+    "innoclique.rag.chunks_retrieved"
+  ],
+  "pii_redaction_fields": [
+    "email",
+    "phone",
+    "phone_e164",
+    "otp",
+    "code_hash",
+    "pan",
+    "pan_encrypted",
+    "aadhaar",
+    "bank_account",
+    "authorization",
+    "x-api-key",
+    "signing_secret"
+  ]
+}

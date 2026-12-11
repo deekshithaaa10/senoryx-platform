@@ -1,0 +1,58 @@
+{
+  "id": "S7",
+  "type": "story",
+  "title": "AI Voice and AI Avatar Interviewer",
+  "ai": true,
+  "parent": "E1",
+  "children": [],
+  "related": null,
+  "escaped": false,
+  "found_in_release": null,
+  "doc": "sdd/specs/S7-ai-voice-and-ai-avatar-interviewer.md",
+  "created_at": "2026-12-02T09:21:52+00:00",
+  "stages": {
+    "spec": {
+      "status": "failed",
+      "attempts": 2,
+      "at": "2026-12-02T10:33:19+00:00",
+      "evidence": {
+        "acs": 10,
+        "requirements": 17,
+        "spec_hash": "6dad0f16d869464b"
+      },
+      "errors": [
+        "sdd/specs/S7-ai-voice-and-ai-avatar-interviewer.md:141: open question not resolved (mark 'Resolved: ...' or move the answer into the spec): - Which runtime hosts the interviewer? Answered by spike X1.",
+        "sdd/specs/S7-ai-voice-and-ai-avatar-interviewer.md:142: open question not resolved (mark 'Resolved: ...' or move the answer into the spec): - What is the maximum AI cost per 30-minute interview in INR? Set from the costs measured "
+      ]
+    },
+    "critique": {
+      "status": "pending"
+    },
+    "approve_spec": {
+      "status": "pending"
+    },
+    "plan": {
+      "status": "pending"
+    },
+    "tests": {
+      "status": "pending"
+    },
+    "build": {
+      "status": "pending"
+    },
+    "eval": {
+      "status": "pending"
+    },
+    "review": {
+      "status": "pending"
+    },
+    "ship": {
+      "status": "pending"
+    }
+  },
+  "approvals": {},
+  "allow_green": {},
+  "accepted_scope": {},
+  "test_hashes": {},
+  "updated_at": "2026-12-02T10:33:19+00:00"
+}

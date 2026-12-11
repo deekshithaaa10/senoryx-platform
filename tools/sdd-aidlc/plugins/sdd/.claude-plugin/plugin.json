@@ -1,0 +1,8 @@
+{
+  "name": "sdd",
+  "description": "Spec-driven + eval-driven AIDLC for new projects: specs with AC IDs, spec critique, test-first red gate, green gate with scope and tamper checks, AC->code->test traceability review, golden-set evals for AI features, root-cause triage that closes spec/test gaps, and escaped-defect metrics. Includes development-stack skills (Java/Spring, Node, React, Angular, Vue, Python/FastAPI, migrations, containers/K8s, performance) loaded per stage, plus AI-agent skills (agent design, Claude API, tools, MCP, safety, agent evals, observability, RAG, Claude Code extensions).",
+  "version": "0.3.0",
+  "author": {
+    "name": "Agent-Dev team"
+  }
+}

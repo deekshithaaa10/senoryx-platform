@@ -1,0 +1,51 @@
+{
+  "project": "innoclique-platform",
+  "enforcement": "block",
+  "paths": {
+    "specs": "sdd/specs",
+    "work": "sdd/work",
+    "evals": "sdd/evals",
+    "source": [
+      "apps/**",
+      "services/**",
+      "workers/**",
+      "packages/**",
+      "infra/**",
+      "db/**"
+    ],
+    "tests": [
+      "tests/**",
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/test_*.py"
+    ]
+  },
+  "commands": {
+    "test": "npm test",
+    "lint": "npm run lint",
+    "typecheck": "npm run typecheck",
+    "junit": "reports/junit.xml"
+  },
+  "thresholds": {
+    "ac_test_coverage": 1.0
+  },
+  "review": {
+    "block_on": [
+      "critical",
+      "high"
+    ]
+  },
+  "git": {
+    "base_branch": "main"
+  },
+  "scope": {
+    "always_allowed": [
+      "**/__pycache__/**",
+      "**/*.pyc",
+      "**/.DS_Store",
+      "**/*.lock",
+      "package-lock.json",
+      "**/.pytest_cache/**"
+    ]
+  }
+}

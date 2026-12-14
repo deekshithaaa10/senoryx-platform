@@ -1,0 +1,138 @@
+{
+  "id": "S2",
+  "type": "story",
+  "title": "Jobs, JD Parsing, Typed Question Bank and AI Question Generation",
+  "ai": true,
+  "parent": "E1",
+  "children": [],
+  "related": null,
+  "escaped": false,
+  "found_in_release": null,
+  "doc": "sdd/specs/S2-jobs-jd-parsing-typed-question-bank-and-ai-quest.md",
+  "created_at": "2026-12-02T08:37:43+00:00",
+  "stages": {
+    "spec": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-14T05:49:55+00:00",
+      "evidence": {
+        "acs": 20,
+        "requirements": 29,
+        "spec_hash": "4f0335cfaf9e348f"
+      },
+      "errors": []
+    },
+    "critique": {
+      "status": "passed",
+      "attempts": 3,
+      "at": "2026-12-14T06:02:53+00:00",
+      "evidence": {
+        "acs": 21,
+        "requirements": 31,
+        "spec_hash": "9c81dcc598fe1acf",
+        "findings": 44,
+        "by_severity": {
+          "critical": 1,
+          "high": 14,
+          "medium": 23,
+          "low": 6
+        }
+      },
+      "errors": []
+    },
+    "approve_spec": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-14T06:04:11+00:00",
+      "evidence": {},
+      "errors": []
+    },
+    "plan": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-14T06:04:11+00:00",
+      "evidence": {
+        "files_in_scope": [
+          "services/core-node/jobs-questions-service.ts",
+          "services/core-node/jobs-ai.ts",
+          "services/core-node/candidates-pipeline-service.ts",
+          "services/core-node/interviews-room-service.ts",
+          "packages/server-kit/ai.ts",
+          "packages/server-kit/files.ts",
+          "packages/shared-contracts/error-codes.json",
+          "packages/shared-contracts/events.json",
+          "db/migrations/200_s2_jobs_questions.sql",
+          "db/rollback/200_s2_jobs_questions.sql",
+          "apps/web/app/(app)/jobs/**",
+          "apps/web/components/job-form.tsx",
+          "apps/web/components/question-form.tsx",
+          "package.json",
+          ".gitignore",
+          ".env.example",
+          ".sdd/config.json",
+          "reports/.gitkeep",
+          "sdd/evals/innoclique-jd-questions-v1/**"
+        ]
+      },
+      "errors": []
+    },
+    "tests": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-14T06:41:44+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/S2/gates/tests-test-20261214T064133Z.log"
+        ],
+        "coverage": 1.0,
+        "tagged_test_files": [
+          "tests/s2-ai-description.test.ts",
+          "tests/s2-ai-questions.test.ts",
+          "tests/s2-files.test.ts",
+          "tests/s2-jobs.test.ts",
+          "tests/s2-overview.test.ts",
+          "tests/s2-questions.test.ts",
+          "tests/s2-rounds.test.ts"
+        ]
+      },
+      "errors": []
+    },
+    "build": {
+      "status": "pending"
+    },
+    "eval": {
+      "status": "pending"
+    },
+    "review": {
+      "status": "pending"
+    },
+    "ship": {
+      "status": "pending"
+    }
+  },
+  "approvals": {
+    "spec": {
+      "by": "Suhasvarma2003",
+      "at": "2026-12-14T06:04:11+00:00",
+      "note": "Approved in chat on 2026-12-14 after matching the spec to Deekshitha's app and applying critique fixes F-27 to F-44",
+      "hash": "10c97ed104af8210"
+    }
+  },
+  "allow_green": {
+    "AC-1": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it",
+    "AC-6": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it",
+    "AC-8": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it",
+    "AC-9": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it"
+  },
+  "accepted_scope": {},
+  "test_hashes": {
+    "tests/s2-ai-description.test.ts": "a56e50667817b35b",
+    "tests/s2-ai-questions.test.ts": "c952dfd5251082cd",
+    "tests/s2-files.test.ts": "5421b1ecdbc0f10e",
+    "tests/s2-jobs.test.ts": "e663c537cdf15930",
+    "tests/s2-overview.test.ts": "c7551bf98e30b260",
+    "tests/s2-questions.test.ts": "291993a9e6451c86",
+    "tests/s2-rounds.test.ts": "08c35fb3161e655c"
+  },
+  "updated_at": "2026-12-14T06:41:44+00:00"
+}

@@ -56,3 +56,4 @@
 {"at": "2026-12-14T06:41:32+00:00", "item": "S2", "kind": "allow_green", "reason": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it", "target": "AC-8", "type": "exception"}
 {"at": "2026-12-14T06:41:32+00:00", "item": "S2", "kind": "allow_green", "reason": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it", "target": "AC-9", "type": "exception"}
 {"at": "2026-12-14T06:41:44+00:00", "attempt": 2, "coverage": 1.0, "item": "S2", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-14T06:51:40+00:00", "item": "S2", "kind": "accepted_test_changes", "reason": "Suhas approved on 2026-12-14: the AC-7 test sorted the skills list in place and then compared it with the unsorted one. It now sorts a copy; what it checks is unchanged.", "target": null, "type": "exception"}

@@ -134,5 +134,6 @@
     "tests/s2-questions.test.ts": "291993a9e6451c86",
     "tests/s2-rounds.test.ts": "08c35fb3161e655c"
   },
-  "updated_at": "2026-12-14T06:41:44+00:00"
+  "updated_at": "2026-12-14T06:51:40+00:00",
+  "accepted_test_changes": "Suhas approved on 2026-12-14: the AC-7 test sorted the skills list in place and then compared it with the unsorted one. It now sorts a copy; what it checks is unchanged."
 }

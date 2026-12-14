@@ -31,7 +31,7 @@ test('S2.AC-7 a draft can wait for its description, and a file fills only what i
   const open = await job(w.jordan, draft.id);
   assert.deepEqual([open.status, open.jd_raw_text, open.title], ['open', text, 'Data Engineer']);
   assert.deepEqual([open.location, open.experience_min_yrs, open.experience_max_yrs], ['Pune', 10, null], 'what the recruiter typed stays, and half a range is not filled');
-  assert.deepEqual([open.must_have_skills.sort(), open.nice_to_have_skills, open.work_mode], [['Kafka', 'Python'], ['Docker'], 'remote']);
+  assert.deepEqual([[...open.must_have_skills].sort(), open.nice_to_have_skills, open.work_mode], [['Kafka', 'Python'], ['Docker'], 'remote']);
   assert.deepEqual([open.ctc_min_inr, open.ctc_max_inr], [2_000_000, 3_000_000], 'pay was empty at both ends, so both are filled');
   assert.equal((await events(draft.id, 'job.description_changed')).length, 1);
 

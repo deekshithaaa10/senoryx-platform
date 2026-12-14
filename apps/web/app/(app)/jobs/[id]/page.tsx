@@ -17,8 +17,9 @@ export default function JobPage() {
     <Load from={job} rows={6}>{(j) => (
       <>
         <PageHead back={['/jobs', 'Jobs']} title={j.title} sub={<span className="flex flex-wrap items-center gap-2"><Status v={j.status} />{j.urgency === 'urgent' && <Badge t="bad">Urgent</Badge>}<span>{[j.department, j.location, label(j.work_mode)].filter(Boolean).join(' · ')}</span></span>}>
-          <Button onClick={() => setEdit(true)}><Pencil size={15} />Edit job</Button><Button kind="primary" onClick={() => setAdd(true)}><UserPlus size={16} />Add a candidate</Button>
+          {j.moves.length > 0 && <Button onClick={() => setEdit(true)}><Pencil size={15} />Edit job</Button>}<Button kind="primary" onClick={() => setAdd(true)}><UserPlus size={16} />Add a candidate</Button>
         </PageHead>
+        {!j.moves.length && <p className="mb-4 rounded-lg bg-panel2 px-3 py-2 text-[.88rem] text-muted">This job is {j.status}, so it can no longer be changed.</p>}
         <Tabs value={tab} onChange={setTab} tabs={[['rounds', 'Rounds and questions', j.rounds.length], ['candidates', 'Candidates'], ['ranking', 'Ranking'], ['details', 'Details'], ['activity', 'Activity']]} />
         {tab === 'rounds' && <Rounds job={j} reload={() => job.mutate()} />}
         {tab === 'candidates' && <Candidates id={id} onAdd={() => setAdd(true)} />}
@@ -34,7 +35,7 @@ export default function JobPage() {
 
 function Rounds({ job, reload }: { job: any; reload: () => void }) {
   const [editing, setEditing] = useState<any>(null), [remove, setRemove] = useState<any>(null), [ask, setAsk] = useState<any>(null), [bank, setBank] = useState<any>(null);
-  const { busy, run } = useAction();
+  const { busy, run } = useAction(), open = job.moves.length > 0;
   const act = (fn: () => Promise<any>, done?: any) => run(fn, done).then((r) => { if (r !== undefined) reload(); return r; });
   const move = (i: number, by: number) => { const ids = job.rounds.map((r: any) => r.id); [ids[i], ids[i + by]] = [ids[i + by], ids[i]]; act(() => put(`/jobs/${job.id}/rounds/order`, { ids })); };
   return (
@@ -43,30 +44,30 @@ function Rounds({ job, reload }: { job: any; reload: () => void }) {
         const ai = r.interview_mode !== 'human_video';
         return (
           <Card key={r.id} title={<>{i + 1}. {r.title}</>} sub={<>{label(r.interview_mode)} · {r.duration_minutes} min · Pass at {r.passing_score}{!ai && ` · ${POOLS.find(([k]) => k === r.interviewer_pool)?.[1]}`}</>}
-            action={<><Status v={r.kit_status} />
+            action={<><Status v={r.kit_status} />{open && <>
               <Button kind="ghost" size="icon" aria-label="Move up" disabled={!i || busy} onClick={() => move(i, -1)}><ArrowUp size={16} /></Button><Button kind="ghost" size="icon" aria-label="Move down" disabled={i === job.rounds.length - 1 || busy} onClick={() => move(i, 1)}><ArrowDown size={16} /></Button>
-              <Button kind="ghost" size="icon" aria-label={`Edit ${r.title}`} onClick={() => setEditing(r)}><Pencil size={16} /></Button><Button kind="ghost" size="icon" aria-label={`Remove ${r.title}`} onClick={() => setRemove({ kind: 'round', ...r })}><Trash2 size={16} /></Button></>}>
+              <Button kind="ghost" size="icon" aria-label={`Edit ${r.title}`} onClick={() => setEditing(r)}><Pencil size={16} /></Button>{!r.interviews && <Button kind="ghost" size="icon" aria-label={`Remove ${r.title}`} onClick={() => setRemove({ kind: 'round', ...r })}><Trash2 size={16} /></Button>}</>}</>}>
             {ai && <p className="mb-3 rounded-lg bg-panel2 px-3 py-2 text-[.88rem] text-muted">AI interviews are not switched on yet. You can prepare the questions now, or change this round to a video interview.</p>}
             {r.questions.length ? (
               <ol className="divide-y">{r.questions.map((q: any, n: number) => (
                 <li key={q.id} className="flex gap-3 py-3 first:pt-0"><span className="num w-5 shrink-0 text-dim">{n + 1}</span>
                   <details className="min-w-0 flex-1"><summary className="font-medium marker:text-dim">{q.question_text}</summary><div className="prose-text mt-2 text-[.9rem] text-muted"><b className="text-fg">A good answer:</b> {q.sample_answer || 'Not written yet.'}{q.scoring_rubric && <><br /><b className="text-fg">How to score:</b> {q.scoring_rubric}</>}</div></details>
-                  <span className="hidden sm:block"><Badge>{label(q.question_type)}</Badge></span><span className="flex shrink-0 items-start"><Button kind="ghost" size="icon" className="-mt-1.5" aria-label="Edit question" onClick={() => setAsk({ round: r, question: q })}><Pencil size={15} /></Button><Button kind="ghost" size="icon" className="-mt-1.5" aria-label="Remove question" onClick={() => setRemove({ kind: 'question', ...q })}><Trash2 size={15} /></Button></span></li>
+                  <span className="hidden sm:block"><Badge>{label(q.question_type)}</Badge></span>{open && r.kit_status !== 'approved' && <span className="flex shrink-0 items-start"><Button kind="ghost" size="icon" className="-mt-1.5" aria-label="Edit question" onClick={() => setAsk({ round: r, question: q })}><Pencil size={15} /></Button><Button kind="ghost" size="icon" className="-mt-1.5" aria-label="Remove question" onClick={() => setRemove({ kind: 'question', ...q })}><Trash2 size={15} /></Button></span>}</li>
               ))}</ol>
             ) : <p className="text-muted">No questions yet. Interviewers see these during the call.</p>}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button size="sm" disabled={busy} title="Picks questions from the question bank that fit this job’s skills" onClick={() => act(() => post(`/rounds/${r.id}/suggest`), (x: any) => (x.added ? `Added ${count(x.added, 'question')} from the bank.` : 'No more matching questions in the bank.'))}><Wand2 size={15} />Suggest from the bank</Button>
-              <Button size="sm" onClick={() => setBank(r)}>Choose from the bank</Button><Button size="sm" onClick={() => setAsk({ round: r })}><Plus size={15} />Write a question</Button>
+            {open && <div className="mt-4 flex flex-wrap gap-2">
+              {r.kit_status !== 'approved' && <><Button size="sm" disabled={busy} title="Picks questions from the question bank that fit this job’s skills" onClick={() => act(() => post(`/rounds/${r.id}/suggest`), (x: any) => (x.added ? `Added ${count(x.added, 'question')} from the bank.` : 'No more matching questions in the bank.'))}><Wand2 size={15} />Suggest from the bank</Button>
+              <Button size="sm" onClick={() => setBank(r)}>Choose from the bank</Button><Button size="sm" onClick={() => setAsk({ round: r })}><Plus size={15} />Write a question</Button></>}
               <span className="flex-1" />
               {r.questions.length > 0 && r.kit_status === 'draft' && <Button size="sm" disabled={busy} onClick={() => act(() => patch(`/rounds/${r.id}`, { kit_status: 'in_review' }), 'Sent for approval.')}>Ask for approval</Button>}
               {r.questions.length > 0 && r.kit_status !== 'approved' && <Button size="sm" kind="primary" disabled={busy} onClick={() => act(() => patch(`/rounds/${r.id}`, { kit_status: 'approved' }), 'Questions approved.')}>Approve questions</Button>}
-              {r.kit_status === 'approved' && <Button size="sm" kind="ghost" disabled={busy} onClick={() => act(() => patch(`/rounds/${r.id}`, { kit_status: 'draft' }), 'Back to draft.')}>Back to draft</Button>}
-            </div>
+              {r.kit_status === 'approved' && (r.interviews ? <span className="text-[.88rem] text-muted">Interviews are booked, so only the round’s name can change.</span> : <Button size="sm" kind="ghost" disabled={busy} onClick={() => act(() => patch(`/rounds/${r.id}`, { kit_status: 'draft' }), 'Back to draft.')}>Back to draft</Button>)}
+            </div>}
           </Card>
         );
       })}
       {!job.rounds.length && <div className="card"><Empty title="No rounds yet" text="Add the first interview round to start scheduling." /></div>}
-      <Button onClick={() => setEditing({ title: '', interview_mode: 'human_video', interviewer_pool: 'internal', duration_minutes: 45, passing_score: 70 })}><Plus size={16} />Add a round</Button>
+      {open && <Button onClick={() => setEditing({ title: '', interview_mode: 'human_video', interviewer_pool: 'internal', duration_minutes: 45, passing_score: 70 })}><Plus size={16} />Add a round</Button>}
       {editing && <RoundForm jobId={job.id} round={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
       {ask && <QuestionForm path={ask.question ? `/questions/${ask.question.id}` : `/rounds/${ask.round.id}/questions`} question={ask.question} onClose={() => setAsk(null)} onSaved={() => { setAsk(null); reload(); }} />}
       {bank && <BankPicker round={bank} skills={job.must_have_skills} onClose={() => setBank(null)} onSaved={() => { setBank(null); reload(); }} />}
@@ -78,17 +79,19 @@ function Rounds({ job, reload }: { job: any; reload: () => void }) {
 function RoundForm({ jobId, round, onClose, onSaved }: { jobId: string; round: any; onClose: () => void; onSaved: () => void }) {
   const [r, set] = useState(round), { busy, run } = useAction();
   const save = () => run(async () => {
-    const data = { title: r.title, interview_mode: r.interview_mode, interviewer_pool: r.interviewer_pool ?? 'internal', duration_minutes: Number(r.duration_minutes), passing_score: Number(r.passing_score) };
+    const data = round.interviews ? { title: r.title } : { title: r.title, interview_mode: r.interview_mode, interviewer_pool: r.interviewer_pool ?? 'internal', duration_minutes: Number(r.duration_minutes), passing_score: Number(r.passing_score) };
     await (round.id ? patch(`/rounds/${round.id}`, data) : post(`/jobs/${jobId}/rounds`, data)); onSaved();
   }, 'Round saved.');
   return (
     <Modal title={round.id ? 'Edit round' : 'Add a round'} onClose={onClose} onSubmit={save} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy}>Save round</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Name" className="sm:col-span-2"><input className="input" required minLength={2} value={r.title} onChange={(e) => set({ ...r, title: e.target.value })} /></Field>
-        <Field label="Type"><select className="input" value={r.interview_mode} onChange={(e) => set({ ...r, interview_mode: e.target.value })}><Options of={MODES} /></select></Field>
+        {round.interviews ? <p className="text-muted sm:col-span-2">Interviews are booked for this round, so only its name can change.</p> : <>
+        <Field label="Type"><select className="input" value={r.interview_mode} onChange={(e) => set({ ...r, interview_mode: e.target.value })}><Options of={round.interview_mode === 'human_video' ? MODES : [...MODES, [round.interview_mode, label(round.interview_mode)]]} /></select></Field>
         <Field label="Who interviews"><select className="input" value={r.interviewer_pool ?? 'internal'} onChange={(e) => set({ ...r, interviewer_pool: e.target.value })}><Options of={POOLS} /></select></Field>
         <Field label="Length (minutes)"><input className="input" type="number" required min={10} max={90} value={r.duration_minutes} onChange={(e) => set({ ...r, duration_minutes: e.target.value })} /></Field>
         <Field label="Score to pass (0–100)"><input className="input" type="number" required min={0} max={100} value={r.passing_score} onChange={(e) => set({ ...r, passing_score: e.target.value })} /></Field>
+        </>}
       </div>
     </Modal>
   );
@@ -161,12 +164,12 @@ function Details({ job: j, reload }: { job: any; reload: () => void }) {
   const exp = range(j.experience_min_yrs, j.experience_max_yrs), pay = range(j.ctc_min_inr, j.ctc_max_inr, lakh);
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1fr_380px]">
-      <Card title="Job description"><div className="prose-text">{j.jd_raw_text}</div></Card>
+      <Card title="Job description">{j.jd_raw_text ? <div className="prose-text">{j.jd_raw_text}</div> : <p className="text-muted">No description yet. Add one before opening the job, or attach a file to fill it in.</p>}</Card>
       <div className="space-y-5">
-        <Card title="At a glance"><Facts rows={[['Employment', label(j.employment_type)], ['Experience', exp && `${exp} years`], ['Pay', pay && `₹${pay} lakh a year`], ['Positions', j.positions_target], ['Score to pass', j.benchmark_score], ['Fill by', j.target_fill_date && date(j.target_fill_date)], ['Created', date(j.created_at)]]} /></Card>
+        <Card title="At a glance"><Facts rows={[['Employment', label(j.employment_type)], ['Experience', exp && `${exp} years`], ['Pay', pay && `₹${pay} lakh a year`], ['Positions', j.positions_target], ['Ranking target', j.benchmark_score], ['Fill by', j.target_fill_date && date(j.target_fill_date)], ['Created', date(j.created_at)]]} /></Card>
         <Card title="Must-have skills"><Skills list={j.must_have_skills} />{j.nice_to_have_skills.length > 0 && <><h3 className="mb-2 mt-5">Nice to have</h3><Skills list={j.nice_to_have_skills} /></>}</Card>
-        <Card title="Files" action={<Button size="sm" busy={busy} onClick={() => file.current?.click()}><FileUp size={15} />Add a file</Button>}>
-          {j.documents.length ? <ul className="space-y-2">{j.documents.map((d: any) => <li key={d.id}><a className="break-all text-link" href={`/api/job-documents/${d.id}`}>{d.file_name}</a></li>)}</ul> : <p className="text-muted">No files.</p>}
+        <Card title="Files" action={j.moves.length > 0 && <Button size="sm" busy={busy} onClick={() => file.current?.click()}><FileUp size={15} />Add a file</Button>}>
+          {j.documents.length ? <ul className="space-y-2">{j.documents.map((d: any) => <li key={d.id}><a className="break-all text-link" href={`/api/job-documents/${d.id}`}>{d.file_name}</a>{d.parse_status === 'failed' && <div className="text-[.84rem] text-dim">No text could be read from this file.</div>}</li>)}</ul> : <p className="text-muted">No files.</p>}
           <input ref={file} type="file" hidden accept=".pdf,.docx,.txt" onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x) run(async () => { await sendFile(`/jobs/${j.id}/documents`, x); reload(); }, 'File added.'); }} />
         </Card>
       </div>

@@ -28,10 +28,22 @@ const startsWith = (b: Buffer, ext: string) =>
 
 export interface Upload { name: string; ext: string; mime: string; data: Buffer }
 
+/** Reads an uploaded form. It stops at the size limit even when the sender never says how much is coming. */
+async function formOf(c: Context, code: ErrorCode): Promise<FormData> {
+  const tooBig = () => new AppError(code, 'The file is larger than 10 MB.'), limit = config.maxUploadBytes + 100_000;
+  if (Number(c.req.header('content-length') ?? 0) > limit) throw tooBig();
+  const reader = c.req.raw.body?.getReader(), parts: Uint8Array<ArrayBuffer>[] = [];
+  try {
+    for (let size = 0, r; reader && !(r = await reader.read()).done; parts.push(r.value)) if ((size += r.value.length) > limit) throw tooBig();
+    return await new Response(new Blob(parts), { headers: { 'content-type': c.req.header('content-type') ?? '' } }).formData();
+  } catch (e) {
+    throw e instanceof AppError ? e : new AppError(code, 'The file did not arrive complete. Upload it again.');
+  }
+}
+
 /** Checks size, extension and the first bytes, so a renamed file is refused. */
 export async function upload(c: Context, allowed: string[], code: ErrorCode = 'INC_SYS_001'): Promise<Upload> {
-  if (Number(c.req.header('content-length') ?? 0) > config.maxUploadBytes + 100_000) throw new AppError(code, 'The file is larger than 10 MB.');
-  const file = (await c.req.parseBody()).file;
+  const file = (await formOf(c, code)).get('file');
   if (!(file instanceof File)) throw new AppError(code, 'Choose a file to upload.');
   if (file.size > config.maxUploadBytes) throw new AppError(code, 'The file is larger than 10 MB.');
   const name = file.name.replace(/[^\w.\- ()]/g, '_').slice(-120);

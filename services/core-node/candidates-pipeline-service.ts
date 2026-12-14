@@ -172,10 +172,6 @@ candidates.patch('/applications/:id', hiring, async (c) => {
     if (a.stage === b.stage) return a;
     const out = await tx.one('UPDATE applications SET stage = $2, updated_at = NOW() WHERE id = $1 RETURNING *', [a.id, b.stage]);
     await audit(tx, actor(c), { type: 'candidate', id: a.candidate_id, action: 'stage_changed', summary: `Moved ${a.full_name} from ${a.stage} to ${b.stage} for ${a.title}`, before: { stage: a.stage }, after: b });
-    if (b.stage === 'hired') {
-      const j = await tx.one(`UPDATE jobs SET status = 'filled', updated_at = NOW() WHERE id = $1 AND status = 'open' AND positions_target <= (SELECT COUNT(*) FROM applications WHERE job_id = $1 AND stage = 'hired') RETURNING id, title`, [a.job_id]);
-      if (j) await audit(tx, actor(c), { type: 'job', id: j.id, action: 'updated', summary: 'All positions are filled, so the job was marked filled' });
-    }
     return out;
   }));
 });

@@ -184,6 +184,11 @@
     "retryable": false,
     "message": "No AI model is available in a region your organization allows."
   },
+  "INC_AI_006": {
+    "http": 429,
+    "retryable": true,
+    "message": "You have sent Copilot 120 requests in the last hour. Try again a little later."
+  },
   "INC_COMMS_001": {
     "http": 502,
     "retryable": true,

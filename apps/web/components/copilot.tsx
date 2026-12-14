@@ -23,7 +23,7 @@ export function Copilot({ onClose }: { onClose: () => void }) {
     api('/copilot/history').then((h) => {
       if (gone) return;
       setSession(h.session_id ?? undefined); setExamples(h.examples);
-      setLines(h.actions.flatMap((a: any): Line[] => [{ id: `${a.id}-me`, from: 'me', text: a.message }, { id: a.id, from: 'copilot', text: a.text ?? '', status: a.status, options: a.options }]));
+      setLines(h.actions.flatMap((a: any): Line[] => [{ id: `${a.id}-me`, from: 'me', text: a.message }, { id: a.id, from: 'copilot', text: a.text ?? '', status: a.status, options: a.options, link: a.link }]));
     }, () => {}).finally(() => { if (!gone) { setBusy(false); box.current?.focus(); } });
     return () => { gone = true; };
   }, []);

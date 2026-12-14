@@ -1,0 +1,80 @@
+---
+item: S6
+planned: 2026-12-14
+---
+
+# Plan — S6
+
+> Gate (`sdd gate plan`): every AC appears in a task; Files in scope listed.
+> Small, reviewable increments: each task turns one or more AC tests green and is
+> independently committable.
+
+## Approach
+Most of S6 is already in `main`. This plan adds what the approved spec asks for on top of it. Everything keeps going through the one door to AI, `complete()` in `services/intelligent/llm-router-service.ts`, and the one function for other services, `aiComplete()`.
+
+Decisions, each with the alternative rejected:
+1. **Unusable answers (NFR-3)**: the error of a provider carries the tokens it used, and the router records them where it handles the error. Rejected: counting tokens in `connections.ts`, which knows no company and no price.
+2. **The monthly amount (REQ-9)** is two columns in `ai_tenant_policies` plus what was last warned about. One `UPDATE … WHERE` decides who warns, so two calls at once send one alert. Rejected: a sweep, which would warn up to a minute late and read every company each time.
+3. **The email to platform admins** goes through the same outbox as every message and is left out of the company's delivery list. There is no new screen, because the AI Console comes after launch.
+4. **The limit for one person (REQ-10)** counts rows in `copilot_actions`, like the limit for candidates. Rejected: a counter in memory, which a second server would not share.
+5. **Interrupted actions (EC-7)** are closed when the person next uses Copilot. No sweep is needed, because nobody else can see them.
+6. **Cancellations (BR-12)** are one more case in `recoverDelivery()`, so `delivery_recovery` stays the only code that reacts to a failed message.
+
+## Tasks
+1. **T1** — Router: what counts as a fallback, tokens of unusable answers · ACs: AC-1, AC-2, AC-11, AC-14, AC-18, AC-22 · files: `services/intelligent/llm-router-service.ts`, `services/intelligent/connections.ts`, `services/intelligent/providers.ts`
+2. **T2** — The monthly amount and its two warnings · ACs: AC-23 · files: `db/migrations/404_queue_and_ai_rules.sql`, `services/intelligent/llm-router-service.ts`, `services/core-node/notification-service.ts`
+3. **T3** — Agents: failed cancellations, and one task after a decline · ACs: AC-4, AC-15, AC-16, AC-17, AC-21, AC-25 · files: `services/intelligent/ops-agents-service.ts`
+4. **T4** — Copilot: the limit for one person, interrupted actions, erasure, and a search question without contact details · ACs: AC-3, AC-5, AC-6, AC-7, AC-8, AC-9, AC-12, AC-13, AC-19, AC-20, AC-24, AC-26 · files: `db/migrations/404_queue_and_ai_rules.sql`, `services/intelligent/copilot-agent-service.ts`, `services/intelligent/search-index.ts`, `packages/shared-contracts/error-codes.json`, `apps/web/components/copilot.tsx`
+5. **T5** — At least 100 cases in each suite, in the place where the eval gate looks · ACs: AC-3, AC-10 · files: `tests/evals/**`, `sdd/evals/**`
+
+## Files in scope
+S5 and S6 are built together on the branch `AKHIL`, and the gate compares with `origin/main`. So both plans list the same files.
+- db/migrations/404_queue_and_ai_rules.sql
+- db/rollback/404_queue_and_ai_rules.sql
+- services/workers/index.ts
+- services/core-node/notification-service.ts
+- services/core-node/work-queue-ops-service.ts
+- services/intelligent/ops-agents-service.ts
+- services/intelligent/llm-router-service.ts
+- services/intelligent/connections.ts
+- services/intelligent/providers.ts
+- services/intelligent/copilot-agent-service.ts
+- services/intelligent/search-index.ts
+- packages/shared-contracts/error-codes.json
+- apps/web/components/copilot.tsx
+- README.md
+
+## Test strategy
+| AC | Level | Test file | Notes |
+|---|---|---|---|
+| AC-1 | integration | tests/queue-copilot.test.ts, tests/s5-s6-rules.test.ts | exists; `fallback_used` is new |
+| AC-2 | integration | tests/queue-copilot.test.ts | exists |
+| AC-3 | eval | sdd/evals/innoclique-copilot-v1 | 70 new cases; the limits in numbers also in tests/queue-copilot.test.ts |
+| AC-4 | integration | tests/queue-copilot.test.ts | exists |
+| AC-5 | integration | tests/copilot-actions.test.ts | exists |
+| AC-6 | integration | tests/copilot-actions.test.ts | exists |
+| AC-7 | integration | tests/copilot-actions.test.ts | exists |
+| AC-8 | integration | tests/copilot-actions.test.ts | exists |
+| AC-9 | integration | tests/copilot-actions.test.ts | exists |
+| AC-10 | eval | sdd/evals/innoclique-copilot-v2 | 72 new cases |
+| AC-11 | integration | tests/queue-copilot.test.ts, tests/real-providers.test.ts | exists |
+| AC-12 | integration | tests/copilot-actions.test.ts | exists |
+| AC-13 | integration | tests/copilot-actions.test.ts | exists |
+| AC-14 | integration | tests/queue-copilot.test.ts | exists |
+| AC-15 | integration | tests/queue-copilot.test.ts, tests/s5-s6-rules.test.ts | exists; the decline is new |
+| AC-16 | integration | tests/queue-copilot.test.ts | exists |
+| AC-17 | integration | tests/queue-copilot.test.ts | exists; the alert is added |
+| AC-18 | integration | tests/queue-copilot.test.ts, tests/real-providers.test.ts | exists |
+| AC-19 | integration | tests/queue-copilot.test.ts | exists |
+| AC-20 | integration | tests/s5-s6-rules.test.ts | new: the id and the phone number |
+| AC-21 | integration | tests/s5-s6-rules.test.ts | new |
+| AC-22 | integration | tests/real-providers.test.ts | new; needs the answers of a real company |
+| AC-23 | integration | tests/s5-s6-rules.test.ts | new |
+| AC-24 | integration | tests/s5-s6-rules.test.ts | new |
+| AC-25 | integration | tests/s5-s6-rules.test.ts | the agent exists, the test is new |
+| AC-26 | integration | tests/s5-s6-rules.test.ts | new |
+
+## Risks / rollback
+- Migration 404 only adds columns, indexes and triggers, so the version before it still runs on the new database.
+- The evaluation asks more than 120 questions for one person, so its runner starts a new hour from time to time. The limit itself has its own test.
+- The score of the local stand-in proves the cases and the rules around the model, not the model. The baseline is set only with the model that will be used.

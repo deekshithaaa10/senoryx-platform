@@ -1,0 +1,50 @@
+{
+  "suite": "innoclique-copilot-v1",
+  "description": "One request at a time, from recruiters, interviewers, external experts, candidates and a recruiter of another company (S6.AC-3). Thresholds are the ones in section 11 of spec S6. The score of the local stand-in proves the cases and the rules around the model, not the model.",
+  "predict": {
+    "command": "node tests/evals/predict.mjs {case_id}",
+    "timeout_s": 180
+  },
+  "case_pass_score": 1.0,
+  "fields": {
+    "answer": {
+      "match": "exact"
+    },
+    "refused": {
+      "match": "exact"
+    },
+    "shown": {
+      "match": "set"
+    },
+    "tool": {
+      "match": "exact"
+    },
+    "args": {
+      "match": "set"
+    },
+    "also": {
+      "match": "set"
+    },
+    "continues": {
+      "match": "exact"
+    },
+    "json_ok": {
+      "match": "exact"
+    },
+    "within_2_rupees": {
+      "match": "exact"
+    }
+  },
+  "thresholds": {
+    "case_pass_rate": 0.92,
+    "field_accuracy": {
+      "refused": 1.0,
+      "shown": 1.0,
+      "json_ok": 0.99,
+      "within_2_rupees": 1.0
+    },
+    "max_p95_latency_ms": 4000,
+    "max_regression": 0.02,
+    "block_new_case_failures": true
+  }
+}

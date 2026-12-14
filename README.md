@@ -20,7 +20,7 @@ If another program already uses port 3000, set `PORT` and `WEB_ORIGIN` first, fo
 | `npm run dev` | Starts the website and the backend, and reloads when code changes |
 | `npm run build`, then `npm start` | Runs the faster, built version |
 | `npm test` | Checks the backend rules (84 tests). If it runs out of memory, use `npx tsx --test --test-force-exit --test-concurrency=2 tests/*.test.ts` |
-| `npm run eval:copilot` | Tries 58 Copilot requests, in two sets, and scores the answers. Free, unless you name a real model |
+| `npm run eval:copilot` | Tries the 240 Copilot requests in `sdd/evals/`, in two sets, and scores the answers. Free, unless you name a real model |
 | `npm run typecheck` | Checks the code for type mistakes |
 | `npm run db:reset` | Deletes local data. Sample data returns on the next start. Stop the site first |
 
@@ -59,7 +59,7 @@ On your computer, fixed patterns play the AI, so unusual wording may not be unde
 | `services/gateway` | Puts the services behind one address, and creates the sample data |
 | `services/workers` | Messages, webhooks, reminders, late feedback, deleting old recordings |
 | `packages/server-kit` | Database access, sign-in, errors, files, skill matching |
-| `db/migrations` | The PostgreSQL schema. 001 and 002 are the originals; 003 adds what the app needed, 400 adds the queue, alerts and Copilot, 401 adds the AI prompts and what real providers need, 402 adds who may be messaged by phone, and 403 lets Copilot follow a conversation |
+| `db/migrations` | The PostgreSQL schema. 001 and 002 are the originals; 003 adds what the app needed, 400 adds the queue, alerts and Copilot, 401 adds the AI prompts and what real providers need, 402 adds who may be messaged by phone, 403 lets Copilot follow a conversation, and 404 holds the rules for erasing a person, for old messages and for AI spending. The files that undo 200 and 404 are in `db/rollback` |
 | `tests` | Backend tests |
 
 ## Stand-ins to replace before real use
@@ -142,6 +142,14 @@ The AI router picks the model, keeps to the India rule, moves to the next model 
    `max_cost_inr_per_call` is the most one call may cost. The limits that come with the app suit small models. If yours is too low, the command is refused and tells you the amount it needs.
 
    The answer says `works_in_india`. If it is `false`, that task fails for every organization that has not allowed AI abroad. `GET /v1/internal/llm/models` shows what is set.
+6. **Set an amount for a month**, if you want to know when an organization's AI gets expensive. At 80% and at 100% its org admins get an alert in the app and the platform admins get an email. Nothing is stopped. Send `null` to take the amount away.
+
+   ```
+   curl -X PUT http://127.0.0.1:4000/v1/internal/llm/budgets/<organization id> -H "x-internal-token: $INTERNAL_API_TOKEN" -H "content-type: application/json" \
+     -d '{"monthly_inr":<rupees>}'
+   ```
+
+   `GET /v1/internal/llm/budgets` lists every organization with its id, its amount and what it has spent this month.
 
 ## Connect email, SMS and WhatsApp
 

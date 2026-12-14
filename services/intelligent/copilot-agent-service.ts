@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import { aiComplete } from '../../packages/server-kit/ai.ts';
-import type { Tx } from '../../packages/server-kit/db.ts';
+import { withSystem, type Tx } from '../../packages/server-kit/db.ts';
 import { AppError, notFound, type ErrorCode } from '../../packages/server-kit/errors.ts';
 import { ROLE_LABEL, actor, body, candidate, db, id, service, staff, type Ctx, type Env } from '../../packages/server-kit/http.ts';
 import { log } from '../../packages/server-kit/log.ts';
@@ -75,7 +75,7 @@ function readIntent(text: string): Intent {
 /** What is kept with each message, so that the next one can build on it. */
 interface Context { args: Args; question?: string; need?: string; choices?: Choice[]; shown?: Shown[]; about?: Memory['about'] }
 interface Past { id: string; tool: string | null; status: string; message: string; seconds: number; context: Context | null }
-const CONFIRM_SECONDS = 15 * 60, ANSWER_SECONDS = 60 * 60;
+const CONFIRM_SECONDS = 15 * 60, ANSWER_SECONDS = 60 * 60, LOST_SECONDS = 2 * 60, HOURLY = 120;
 /** The last messages of this chat, newest first. */
 const pastOf = (c: Ctx, session: string) => db(c, (tx) => tx.q<Past>(
   `SELECT id, tool_called AS tool, execution_status AS status, prompt_text AS message, EXTRACT(EPOCH FROM NOW() - created_at)::float AS seconds, context_json AS context
@@ -85,16 +85,34 @@ const YES = /^(?:yes|yep|yeah|sure|ok|okay|confirm|confirmed|do it|go ahead|plea
 const NO = /^(?:no|nope|stop|don'?t|do not|never ?mind|forget it|leave it|no,? (?:thanks|thank you|leave it|don'?t|stop|never ?mind))[.! ]*$/i;
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-async function openSession(tx: Tx, c: Ctx, wanted: string | undefined, channel: Channel): Promise<string> {
+/**
+ * Opens the chat and counts this request. The limit is for a person, so it covers all their chats in every company.
+ * The lock makes requests that arrive together wait for each other, so none of them slips through.
+ */
+const openSession = (c: Ctx, wanted: string | undefined, channel: Channel): Promise<string> => withSystem(async (tx) => {
   const a = actor(c);
-  const mine = wanted ? await tx.one('UPDATE copilot_sessions SET last_active_at = NOW(), input_channel = $3 WHERE id = $1 AND user_id = $2 RETURNING id', [wanted, a.id, channel]) : undefined;
-  return (mine ?? (await tx.one('INSERT INTO copilot_sessions (tenant_id, user_id, input_channel) VALUES ($1,$2,$3) RETURNING id', [a.tenantId, a.id, channel]))!).id;
-}
+  await tx.q('SELECT pg_advisory_xact_lock(hashtext($1))', [`copilot:${a.id}`]);
+  const { n } = (await tx.one(`SELECT COUNT(*)::int AS n FROM copilot_sessions s, unnest(s.asked_at) AS t WHERE s.user_id = $1 AND s.last_active_at > NOW() - INTERVAL '1 hour' AND t > NOW() - INTERVAL '1 hour'`, [a.id]))!;
+  if (n >= HOURLY) {
+    log('warn', 'copilot_limit', { 'innoclique.tenant_id': a.tenantId, 'innoclique.agent_name': 'copilot', user_id: a.id });
+    throw new AppError('INC_AI_006');
+  }
+  const mine = wanted ? await tx.one(
+    `UPDATE copilot_sessions SET last_active_at = NOW(), input_channel = $4, asked_at = ARRAY(SELECT t FROM unnest(asked_at) AS t WHERE t > NOW() - INTERVAL '1 hour') || NOW() WHERE id = $1 AND user_id = $2 AND tenant_id = $3 RETURNING id`, [wanted, a.id, a.tenantId, channel]) : undefined;
+  return (mine ?? (await tx.one('INSERT INTO copilot_sessions (tenant_id, user_id, input_channel, asked_at) VALUES ($1,$2,$3,ARRAY[NOW()]) RETURNING id', [a.tenantId, a.id, channel]))!).id;
+});
+
+/** The server stopped between the yes and the answer. Nobody knows whether it was done, so it is not done again. */
+const closeLost = (tx: Tx, userId: string | null) => tx.q(
+  `UPDATE copilot_actions SET execution_status = 'failed', response_summary = $3, context_json = COALESCE(context_json, '{}') || jsonb_build_object('link', request_json->'link'), request_json = NULL
+    WHERE user_id = $1 AND execution_status = 'running' AND COALESCE(running_since, created_at) < NOW() - $2 * INTERVAL '1 second'`,
+  [userId, LOST_SECONDS, 'I was interrupted while doing this, so I do not know whether it was done. Check it before you ask again.']);
 
 copilot.post('/copilot/execute', copilotUser, async (c) => {
   const b = await body(c, z.object({ message: z.string().trim().min(1, 'Type what you need.').max(4000, 'That is too long. Keep it under 4,000 characters.'), session_id: z.uuid().optional(), channel: z.enum(['chat', 'voice']).default('chat') }));
   const a = actor(c), role = ROLE_LABEL[a.role] ?? a.role, now = new Date(), started = performance.now();
-  const session = await db(c, (tx) => openSession(tx, c, b.session_id, b.channel));
+  const session = await openSession(c, b.session_id, b.channel);
+  await db(c, (tx) => closeLost(tx, a.id));
 
   const past = await pastOf(c, session), last = past[0];
   const waiting = last?.status === 'needs_confirmation', asked = last?.status === 'needs_details' && last.seconds < ANSWER_SECONDS;
@@ -212,11 +230,14 @@ async function invitation(send: Send, interviewId: string) {
 async function settle(c: Ctx, key: string) {
   const a = actor(c);
   const row = await db(c, (tx) => tx.one(
-    `UPDATE copilot_actions SET execution_status = 'running' WHERE id = $1 AND user_id = $2 AND execution_status = 'needs_confirmation' AND created_at > NOW() - $3 * INTERVAL '1 second' RETURNING request_json, resolved_intent`, [key, a.id, CONFIRM_SECONDS]));
+    `UPDATE copilot_actions SET execution_status = 'running', running_since = NOW() WHERE id = $1 AND user_id = $2 AND execution_status = 'needs_confirmation' AND created_at > NOW() - $3 * INTERVAL '1 second' RETURNING request_json, resolved_intent`, [key, a.id, CONFIRM_SECONDS]));
   if (!row) {
-    const old = await db(c, (tx) => tx.one('SELECT execution_status AS status FROM copilot_actions WHERE id = $1 AND user_id = $2', [key, a.id]));
+    const old = await db(c, async (tx) => {
+      await closeLost(tx, a.id);
+      return tx.one(`SELECT execution_status AS status, response_summary AS text, context_json ? 'link' AS lost FROM copilot_actions WHERE id = $1 AND user_id = $2`, [key, a.id]);
+    });
     if (!old) throw notFound('Request');
-    throw new AppError('INC_SYS_001', old.status === 'needs_confirmation' ? 'You asked for this more than 15 minutes ago. Please ask again.' : 'This has already been answered.', undefined, 409);
+    throw new AppError('INC_SYS_001', old.status === 'failed' && old.lost ? old.text : old.status === 'needs_confirmation' ? 'You asked for this more than 15 minutes ago. Please ask again.' : 'This has already been answered.', undefined, 409);
   }
   const p = row.request_json as Pending & { channel: Channel }, send = caller(c, p.channel);
   // The stored details are dropped once used. What happened stays in the activity history.
@@ -254,9 +275,10 @@ copilot.get('/copilot/refusals', staff('org_admin'), async (c) => c.json(await d
 
 /** Your own latest chat, so it is still there after a reload. */
 copilot.get('/copilot/history', copilotUser, async (c) => c.json(await db(c, async (tx) => {
+  await closeLost(tx, actor(c).id);
   const s = await tx.one(`SELECT id FROM copilot_sessions WHERE user_id = $1 AND last_active_at > NOW() - INTERVAL '12 hours' ORDER BY last_active_at DESC LIMIT 1`, [actor(c).id]);
   const actions = s ? await tx.q(
-    `SELECT id, prompt_text AS message, response_summary AS text, context_json->'choices' AS choices, CASE WHEN execution_status = 'needs_confirmation' AND created_at < NOW() - INTERVAL '15 minutes' THEN 'expired' ELSE execution_status END AS status, created_at
+    `SELECT id, prompt_text AS message, response_summary AS text, context_json->'choices' AS choices, context_json->>'link' AS link, CASE WHEN execution_status = 'needs_confirmation' AND created_at < NOW() - INTERVAL '15 minutes' THEN 'expired' ELSE execution_status END AS status, created_at
        FROM copilot_actions WHERE session_id = $1 ORDER BY created_at DESC LIMIT 30`, [s.id]) : [];
-  return { session_id: s?.id ?? null, examples: examples(actor(c).role), actions: actions.reverse().map(({ choices, ...x }) => ({ ...x, options: x.status === 'needs_details' ? (choices ?? []).map((o: Choice) => ({ label: o.label, message: o.label })) : undefined })) };
+  return { session_id: s?.id ?? null, examples: examples(actor(c).role), actions: actions.reverse().map(({ choices, link, ...x }) => ({ ...x, link: link ?? undefined, options: x.status === 'needs_details' ? (choices ?? []).map((o: Choice) => ({ label: o.label, message: o.label })) : undefined })) };
 })));

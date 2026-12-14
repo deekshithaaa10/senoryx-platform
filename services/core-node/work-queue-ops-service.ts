@@ -87,7 +87,8 @@ async function record(tx: Tx, a: Actor, t: any, type: string, summary: string, e
 async function owned(tx: Tx, c: Ctx, version?: number) {
   const t = await tx.one('SELECT * FROM work_queue_tasks WHERE id = $1 FOR UPDATE', [id(c)]);
   if (!t) throw notFound('Task');
-  if (t.status !== 'claimed' || t.claimed_by_user_id !== actor(c).id) throw new AppError('INC_QUEUE_003', t.status === 'completed' ? 'This task is already done.' : undefined, undefined, t.status === 'completed' ? 409 : undefined);
+  if (t.status === 'completed') throw new AppError('INC_QUEUE_001', 'This task is already done.');
+  if (t.status !== 'claimed' || t.claimed_by_user_id !== actor(c).id) throw new AppError('INC_QUEUE_003');
   if (version && version !== t.version) throw new AppError('INC_QUEUE_002', 'This task just changed. Look at it again first.');
   return t;
 }

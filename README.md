@@ -19,7 +19,7 @@ If another program already uses port 3000, set `PORT` and `WEB_ORIGIN` first, fo
 |---|---|
 | `npm run dev` | Starts the website and the backend, and reloads when code changes |
 | `npm run build`, then `npm start` | Runs the faster, built version |
-| `npm test` | Checks the backend rules (59 tests) |
+| `npm test` | Checks the backend rules (69 tests). If it runs out of memory, use `npx tsx --test --test-force-exit --test-concurrency=2 tests/*.test.ts` |
 | `npm run eval:copilot` | Tries 30 Copilot commands and scores the answers. Free, unless you name a real model |
 | `npm run typecheck` | Checks the code for type mistakes |
 | `npm run db:reset` | Deletes local data. Sample data returns on the next start. Stop the site first |
@@ -42,7 +42,7 @@ Sign in as Jordan Lee and press **Copilot** at the top. Some things to type:
 
 Copilot uses your own account for everything, so it can never do more than you can. It asks before it writes to anyone or books anything. Hiring decisions, cancelling and deleting are left to people.
 
-**Work queue > Automatic** shows what Senoryx handled by itself. When an invitation bounces, it tries SMS, then WhatsApp, and only then opens a task.
+**Work queue > Automatic** shows what Senoryx handled by itself. When an invitation bounces, it tries SMS, then WhatsApp if the person agreed to it, and only then opens a task.
 
 ## Where things are
 
@@ -54,7 +54,7 @@ Copilot uses your own account for everything, so it can never do more than you c
 | `services/gateway` | Puts the services behind one address, and creates the sample data |
 | `services/workers` | Messages, webhooks, reminders, late feedback, deleting old recordings |
 | `packages/server-kit` | Database access, sign-in, errors, files, skill matching |
-| `db/migrations` | The PostgreSQL schema. 001 and 002 are the originals; 003 adds what the app needed, 400 adds the queue, alerts and Copilot, and 401 adds the AI prompts and what real providers need |
+| `db/migrations` | The PostgreSQL schema. 001 and 002 are the originals; 003 adds what the app needed, 400 adds the queue, alerts and Copilot, 401 adds the AI prompts and what real providers need, and 402 adds who may be messaged by phone |
 | `tests` | Backend tests |
 
 ## Stand-ins to replace before real use
@@ -92,14 +92,16 @@ const fields = JSON.parse(text); // check it before you use it, like any input
 | `feedback_draft` | `job_title`, `round_title`, `questions`, `transcript`, `bookmarks`, `whiteboard` | scores, strengths, areas to develop, a suggestion |
 
 - Pass every value, as text. An empty one is fine.
-- Ask once. If one model fails, the next one is tried for you. Errors are `INC_AI_001` (nobody answered), `INC_AI_004` (no such prompt) and `INC_AI_005` (no model in an allowed region).
+- Ask once. If one model fails, the next one is tried for you. Three slow models can take a minute, so pass `timeoutMs` with the longest you can wait, for example `timeoutMs: 25_000`.
+- When AI did not work, for any reason, the error code starts with `INC_AI_`: `001` (no usable answer in time), `004` (no such prompt), `005` (no model in an allowed region). Fall back to your own rules, or say that AI is not available.
+- `INC_SYS_001` means the call itself is wrong: a value is missing, or the text is too long for the spending limit.
 - Do not call it inside a database transaction, because an answer can take several seconds.
 - In a test, `connectAi(async () => ({ text: '...' }))` gives your own answers.
-- The exact shapes are in `db/migrations/401_prompts_and_providers.sql`. To change a prompt, publish a new version with `POST /v1/internal/prompts/<name>`. Never edit the migration.
+- The exact shapes are in `db/migrations/401_prompts_and_providers.sql`. To change a prompt, publish a new version with `POST /v1/internal/prompts/<name>`, with a `tenant_id` if only one organization should get it. Never edit the migration.
 
 ## Connect real AI
 
-The AI router picks the model, keeps to the India rule, moves to the next model when one fails, and records the cost in rupees. Data stays in India unless an organization's own admin allows otherwise under **Settings**.
+The AI router picks the model, keeps to the India rule, moves to the next model when one fails, and records the cost in rupees. Data stays in India unless an organization's own admin allows otherwise under **Settings > Privacy**. That switch covers every AI task, not only Copilot.
 
 1. **Give the server access.** For Amazon Bedrock, give the server an AWS role that may call Bedrock, and keep `AWS_REGION=ap-south-1`. For the others, set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`.
 2. **Pick models.** These run only in Mumbai and Hyderabad, so every organization can use them:
@@ -123,12 +125,16 @@ The AI router picks the model, keeps to the India rule, moves to the next model 
    ```
    npm run eval:copilot -- --provider bedrock --model <model name> --region in --input <price> --output <price>
    ```
+
+   Add `--save` to keep the score. Later runs of the same model fail if they are more than 2 points worse.
 5. **Choose the models for each task**, best first. The tasks are `copilot`, `embedding` (search, one model only) and the six prompts above.
 
    ```
    curl -X PUT http://127.0.0.1:4000/v1/internal/llm/routes/copilot -H "x-internal-token: $INTERNAL_API_TOKEN" -H "content-type: application/json" \
-     -d '{"models":[{"provider":"bedrock","model":"<first>"},{"provider":"bedrock","model":"<second>"}]}'
+     -d '{"models":[{"provider":"bedrock","model":"<first>"},{"provider":"bedrock","model":"<second>"}],"max_cost_inr_per_call":<rupees>}'
    ```
+
+   `max_cost_inr_per_call` is the most one call may cost. The limits that come with the app suit small models. If yours is too low, the command is refused and tells you the amount it needs.
 
    The answer says `works_in_india`. If it is `false`, that task fails for every organization that has not allowed AI abroad. `GET /v1/internal/llm/models` shows what is set.
 
@@ -142,16 +148,20 @@ Only a real server (`APP_ENV` is not `local`) sends messages. On your own comput
 3. Subscribe `https://<your site>/api/webhooks/ses-sns` to that topic. The server confirms it by itself. Leave "raw message delivery" off, because the signature is in the part it removes.
 
 **SMS and WhatsApp (Twilio).**
-1. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_SMS_FROM` (a number, or a messaging service starting with `MG`) and `TWILIO_WHATSAPP_FROM`. Delivery reports need no setup.
-2. SMS to Indian numbers needs your sender and message text registered first. Twilio's India page explains how.
-3. WhatsApp delivers a first message only if it uses an approved template. After approval, link it. `variables` says what goes in `{{1}}`, `{{2}}` and so on: `name`, `intro`, `job`, `organization`, `time` or `link`.
+1. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_SMS_FROM` (your registered sender name, or a messaging service starting with `MG`) and `TWILIO_WHATSAPP_FROM`. Delivery reports need no setup.
+2. SMS to Indian numbers needs your company, sender name and message text registered first. It can take weeks. Twilio's India page explains how.
+3. WhatsApp only goes to people who said yes to it. A recruiter asks, then records it on the candidate's page under **Privacy**.
+4. In Twilio, set the address for incoming messages to `https://<your site>/api/webhooks/twilio`, for your WhatsApp sender and any number people can reply to. When someone writes STOP, SMS and WhatsApp to them both end, until they write START. Nobody can reply to a sender name, so tell people another way to opt out.
+5. WhatsApp delivers our messages only in wording it has approved. So your own words go by email or SMS, and WhatsApp is left out until a template is linked. After approval, link it. `variables` says what goes in `{{1}}`, `{{2}}` and so on: `name`, `intro`, `job`, `organization`, `time` or `link`.
 
    ```
    curl -X PUT http://127.0.0.1:4000/v1/internal/whatsapp-templates/candidate_invite -H "x-internal-token: $INTERNAL_API_TOKEN" -H "content-type: application/json" \
      -d '{"content_sid":"HX...","variables":["name","job","organization","time","link"]}'
    ```
 
-Every report is checked for the company's own signature, and anything else is refused. If a company does not answer, the message may already be on its way, so it is never sent twice: invitations go to the automatic recovery instead.
+   `GET /v1/internal/whatsapp-templates` shows what is linked.
+
+Every report is checked for the company's own signature, and anything else is refused. If a company does not answer, the message may already be on its way, so it is never sent twice: invitations go to the automatic recovery instead. An out-of-office reply is not a failure, so the invitation link keeps working.
 
 ## Uses rules, not AI
 

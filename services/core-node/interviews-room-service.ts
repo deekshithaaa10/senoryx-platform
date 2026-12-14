@@ -99,21 +99,32 @@ export async function schedule(tx: Tx, a: Actor, b: z.infer<typeof scheduleField
 /**
  * Makes a fresh private link and sends it. Only the link's hash is stored; older links stop working.
  * `fallback` sends it by one phone channel, because the message with id `root` did not arrive.
+ * Returns how many messages were queued. If none could be, a person is asked to help.
  */
 export async function sendInvite(tx: Tx, tenantId: string, interviewId: string, kind: 'invite' | 'rescheduled' | 'resend', fallback?: { only: 'sms' | 'whatsapp'; root: string }) {
   const token = randomToken();
   const p = await tx.one(
     `UPDATE interview_participants p SET invite_token_hash = $2 FROM candidates c, interviews i, jobs j, organizations o
       WHERE p.interview_id = $1 AND p.participant_type = 'candidate' AND c.id = p.candidate_id AND i.id = p.interview_id AND j.id = i.job_id AND o.id = i.tenant_id
-      RETURNING c.full_name, c.email::text AS email, c.phone_e164, i.scheduled_start_at, j.title, o.name AS organization`, [interviewId, sha256(token)]);
+      RETURNING c.full_name, c.email::text AS email, c.phone_e164, i.scheduled_start_at, i.job_id, i.candidate_id, j.title, o.name AS organization`, [interviewId, sha256(token)]);
   if (!p) throw notFound('Interview');
-  return notify(tx, tenantId, {
+  const queued = await notify(tx, tenantId, {
     trigger: 'candidate_invite', email: p.email, phone: p.phone_e164, type: 'interview', id: interviewId, only: fallback?.only, key: `${fallback ? `fallback:${fallback.root}` : `${kind}:${interviewId}`}:${token.slice(0, 8)}`,
     vars: {
       name: p.full_name.split(' ')[0], job: p.title, organization: p.organization, time: `${when(p.scheduled_start_at)} IST`, link: `${config.webOrigin}/i/${token}`,
       intro: kind === 'rescheduled' ? 'Your interview has a new time.' : kind === 'resend' ? 'Here is your interview link again.' : 'You have been invited to an interview.',
     },
   });
+  // Turning every channel off is a choice. Having one on that cannot reach this person is a problem.
+  if (!queued && !fallback && await tx.one(
+    `SELECT 1 AS x FROM notification_rules WHERE trigger_event = 'candidate_invite' AND (email_enabled OR sms_enabled OR whatsapp_enabled)
+        AND NOT EXISTS (SELECT 1 FROM work_queue_tasks WHERE interview_id = $1 AND category = 'failed_invitation' AND status IN ('open','claimed'))`, [interviewId])) {
+    await queueTask(tx, tenantId, {
+      category: 'failed_invitation', title: `The invitation to ${p.full_name} was not sent`, detail: 'The ways you send invitations cannot reach this person. Turn on email for invitations under Alerts, or check their phone number, then send the link again.',
+      jobId: p.job_id, candidateId: p.candidate_id, interviewId, dueHours: 4,
+    });
+  }
+  return queued;
 }
 
 interviews.post('/interviews', hiring, async (c) => {

@@ -7,6 +7,14 @@ export interface Case { as: 'recruiter' | 'interviewer' | 'otherCompany' | 'cand
 export interface Heard { status: number; body: any; /** What the model itself answered, before any rule was applied. */ model: string | null }
 export const cases: Case[] = JSON.parse(readFileSync('tests/evals/copilot-v1.json', 'utf8')).cases;
 
+/** The last accepted score of each model, saved with `npm run eval:copilot -- --save`. */
+export const BASELINE = 'tests/evals/copilot-v1.baseline.json';
+/** Spec S6 allows a score to drop by at most 2 points. A model without a saved score has nothing to fall from. */
+export function regressed(right: number, model: string) {
+  const before = JSON.parse(readFileSync(BASELINE, 'utf8'))[model]?.right;
+  return before !== undefined && right < before - 0.02;
+}
+
 const read = (text: string | null) => { try { return JSON.parse((text ?? '').replace(/^\s*```(?:json)?|```\s*$/g, '')); } catch { return {}; } };
 
 export async function score(ask: (k: Case) => Promise<Heard>) {

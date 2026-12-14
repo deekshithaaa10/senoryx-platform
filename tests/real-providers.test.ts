@@ -49,7 +49,6 @@ const { aiComplete } = await import('../packages/server-kit/ai.ts');
 const { config } = await import('../packages/server-kit/config.ts');
 const { seed } = await import('../services/gateway/seed.ts');
 const { relayOutbox, runJobs } = await import('../services/workers/index.ts');
-const { sendInvite } = await import('../services/core-node/interviews-room-service.ts');
 const { embed } = await import('../services/intelligent/llm-router-service.ts');
 
 interface Res { status: number; body: any }
@@ -179,25 +178,156 @@ test('S5 a message that may have gone out is never sent again, and one that did 
   sesFails = null;
 });
 
-test('S5 WhatsApp uses the approved template, and the private link is not kept anywhere', async () => {
+// ---- Invitations that go wrong ------------------------------------------------------------------------------
+let people = 0;
+/** A person with an interview booked and the invitation sent. Email only, unless `rules` says otherwise. */
+async function book(o: { rules?: Record<string, boolean>; phone?: string | null; agreed?: boolean } = {}) {
+  const n = ++people, phone = o.phone === undefined ? `+9198222${10000 + n}` : o.phone, [rule] = await inNorth(`SELECT id FROM notification_rules WHERE trigger_event = 'candidate_invite'`);
+  is(await admin.call('PUT', `/notification-rules/${rule.id}`, { email_enabled: true, sms_enabled: false, whatsapp_enabled: false, in_app_enabled: true, fallback_enabled: true, ...o.rules }), 200);
+  const avery = is(await admin.call('GET', '/team'), 200).find((t: any) => t.full_name.startsWith('Avery')).id;
+  const job = is(await recruiter.post('/jobs', { title: `Role ${n}`, jd_raw_text: 'Build services with Node.js and PostgreSQL on AWS.', must_have_skills: ['Node.js'], status: 'open', rounds: [{ title: 'Technical interview', interview_mode: 'human_video', duration_minutes: 60 }] }), 201);
+  const round = is(await recruiter.call('GET', `/jobs/${job.id}`), 200).rounds[0];
+  is(await recruiter.post(`/rounds/${round.id}/questions`, { question_text: 'How does an index work?', sample_answer: 'Explains lookups.' }), 201);
+  is(await recruiter.call('PATCH', `/rounds/${round.id}`, { kit_status: 'approved' }), 200);
+  const cand = is(await recruiter.post('/candidates', { full_name: `Invited Person${n}`, email: `invited${n}@mail.example`, phone_e164: phone, job_id: job.id, resume_summary: '5 years with Node.js' }), 201);
+  if (o.agreed) is(await recruiter.call('PUT', `/candidates/${cand.id}/whatsapp`, { agreed: true }), 200);
+  const application = is(await recruiter.call('GET', `/candidates/${cand.id}`), 200).applications[0], starts = new Date(Date.now() + (90 + n) * 86_400_000);
+  starts.setUTCHours(10, 0, 0, 0);
+  emails.length = texts.length = 0;
+  const iv = is(await recruiter.post('/interviews', { application_id: application.id, round_id: round.id, interviewer_user_id: avery, starts_at: starts.toISOString() }), 201);
+  await drain();
+  return { cand, iv, sent: () => inNorth(`SELECT * FROM notification_deliveries WHERE entity_id = $1 AND trigger_event = 'candidate_invite' ORDER BY created_at, channel`, [iv.id]), tasks: () => inNorth(`SELECT * FROM work_queue_tasks WHERE interview_id = $1 AND category = 'failed_invitation'`, [iv.id]) };
+}
+const ways = (rows: any[]) => rows.map((d) => [d.channel, d.status]);
+const linkIn = (text: string) => text.match(/\/i\/([\w-]+)/)![1];
+const opens = async (link: string) => (await nobody.call('GET', `/candidate-auth/${link}`)).status;
+const bounce = async (d: any, o: Record<string, unknown> = {}) => { is(await fromAmazon({ eventType: 'Bounce', mail: { tags: { delivery_id: [d.id] } }, bounce: { bounceType: 'Permanent', bounceSubType: 'General', bouncedRecipients: [{ action: 'failed', status: '5.1.1', diagnosticCode: 'smtp; 550 no such user' }], ...o } }), 200); await drain(); };
+const tryAgain = async () => { await everywhere(`UPDATE background_jobs SET run_after = NOW() WHERE status = 'retrying'`); await drain(); };
+/** The same events and jobs come round again, as they can after a crash. */
+const replay = async (interview: string) => {
+  await everywhere('UPDATE outbox_events SET published_at = NULL WHERE aggregate_id = $1', [interview]);
+  await everywhere(`UPDATE background_jobs SET status = 'queued', run_after = NOW() WHERE job_type = 'send_notification' AND payload_json->>'entity_id' = $1`, [interview]);
+  await drain();
+};
+const refuse = (code: number, status = 400) => () => Response.json({ code, message: 'no' }, { status });
+
+test('S5.AC-2 a booked interview sends one email and one SMS, even when its events and jobs are handled twice', async () => {
+  const x = await book({ rules: { sms_enabled: true } });
+  await replay(x.iv.id);
+  assert.deepEqual([emails.length, texts.length], [1, 1]);
+  assert.equal(linkIn(emails[0].body), linkIn(texts[0].Body), 'both carry the same link');
+});
+
+test('S5 an out-of-office reply is not a failed email: the link keeps working and nobody is disturbed', async () => {
+  for (const phone of [undefined, null]) {
+    const x = await book({ phone }), link = linkIn(emails[0].body), [email] = await x.sent();
+    is(await fromAmazon({ eventType: 'Delivery', mail: { tags: { delivery_id: [email.id] } } }), 200);
+    await bounce(email, { bounceType: 'Transient', bouncedRecipients: [{ emailAddress: x.cand.email }] });
+    assert.equal(await opens(link), 200);
+    assert.deepEqual([ways(await x.sent()), texts.length, (await x.tasks()).length], [[['email', 'delivered']], 0, 0]);
+    assert.match((await x.sent())[0].error_detail, /automatic reply/);
+  }
+  // The same kind of report with proof that the email failed, or with a full mailbox, is a real failure.
+  for (const o of [{ bounceType: 'Transient' }, { bounceType: 'Transient', bounceSubType: 'MailboxFull', bouncedRecipients: [{}] }]) {
+    const x = await book();
+    await bounce((await x.sent())[0], o);
+    assert.deepEqual(ways(await x.sent()), [['email', 'bounced'], ['sms', 'sent']]);
+    assert.equal(await opens(linkIn(texts[0].Body)), 200);
+  }
+});
+
+test('S5 when SMS is not set up, or Twilio refuses our sign-in, a person is told at once', async () => {
+  const twilioSettings = { twilioAccount: config.twilioAccount, twilioToken: config.twilioToken };
+  let x = await book(), link = linkIn(emails[0].body);
+  const [email] = await x.sent();
+  Object.assign(config, { twilioAccount: undefined, twilioToken: undefined });
+  await bounce(email);
+  Object.assign(config, twilioSettings);
+  assert.deepEqual(ways(await x.sent()), [['email', 'bounced']]);
+  assert.equal(await opens(link), 200, 'the link is only replaced when a new one goes out');
+  const [task, ...more] = await x.tasks();
+  assert.equal(more.length, 0); assert.match(task.detail, /SMS is not connected yet/);
+
+  x = await book();
+  twilio = refuse(20003, 401);
+  await bounce((await x.sent())[0]);
+  twilio = null;
+  assert.deepEqual([texts.length, (await x.tasks()).length], [1, 1]);
+  // An outage is different. It is tried again, but for minutes, not hours.
+  x = await book();
+  twilio = refuse(20503, 503);
+  await bounce((await x.sent())[0]); await tryAgain(); await tryAgain();
+  twilio = null;
+  assert.deepEqual([texts.length, (await x.tasks()).length], [3, 1]);
+});
+
+test('S5 email that fails five times goes out by SMS, with no task', async () => {
+  sesFails = Object.assign(new Error('Slow down'), { name: 'TooManyRequestsException', $metadata: { httpStatusCode: 429 } });
+  const x = await book();
+  for (let i = 0; i < 5; i++) await tryAgain();
+  sesFails = null;
+  const [email, sms] = await x.sent();
+  assert.deepEqual([email.status, email.attempt_count, sms.channel, sms.status], ['failed', 5, 'sms', 'sent']);
+  assert.equal((await x.tasks()).length, 0);
+});
+
+test('S5 STOP is respected on every phone channel until the person writes START', async () => {
+  const x = await book({ agreed: true }), phone = x.cand.phone_e164, write = (channel: string) => recruiter.post('/notifications/send', { candidate_id: x.cand.id, channels: [channel], message: 'Hello again' });
+  twilio = refuse(21610);
+  await bounce((await x.sent())[0]);
+  twilio = null;
+  assert.deepEqual(ways(await x.sent()), [['email', 'bounced'], ['sms', 'bounced']], 'WhatsApp is not tried');
+  const [task] = await x.tasks();
+  assert.match(task.detail, /asked us to stop/);
+  texts.length = 0;
+  assert.match(is(await write('sms'), 400).error.message, /asked us to stop/);
+  assert.match(is(await recruiter.call('PUT', `/candidates/${x.cand.id}/whatsapp`, { agreed: true }), 409).error.message, /START/);
+
+  // What the person writes to us. Twilio signs this too.
+  const says = async (Body: string, from = phone, secret?: string) => twilioReport(app, null, { MessageSid: 'SM-in', From: from, To: '+14155550100', Body }, secret);
+  is(await says('START', `whatsapp:${phone}`, 'wrong'), 401);
+  is(await write('sms'), 400);
+  assert.equal(is(await says('start', `whatsapp:${phone}`), 200), '<Response/>', 'Twilio would treat anything else as a mistake');
+  is(await write('sms'), 202); await drain();
+  assert.equal(texts.length, 1);
+  is(await says('Please stop calling it an index'), 200);
+  is(await write('sms'), 202);
+  is(await says(' Stop. '), 200);
+  await drain();
+  assert.equal(texts.length, 1, 'a message that was already waiting is held back too');
+  // It does not outlive the person.
+  is(await admin.post(`/candidates/${x.cand.id}/erase`), 200);
+  assert.equal((await everywhere('SELECT 1 FROM phone_permissions WHERE phone_e164 = $1', [phone])).length, 0);
+});
+
+test('S5 WhatsApp goes only to people who agreed, with the approved template, once, and the private link is not kept anywhere', async () => {
   const sid = `HX${'a1'.repeat(16)}`, path = '/internal/whatsapp-templates/candidate_invite';
   is(await admin.call('PUT', path, { content_sid: sid, variables: ['name', 'link'] }), 403);
   is(await nobody.call('PUT', path, { content_sid: 'nope' }, token), 400);
+  // Until the wording is approved, WhatsApp is left out: it would be refused.
+  let x = await book({ agreed: true, rules: { whatsapp_enabled: true } });
+  assert.deepEqual(ways(await x.sent()), [['email', 'sent']]);
   is(await nobody.call('PUT', path, { content_sid: sid, variables: ['name', 'link'] }, token), 200);
-  const [iv] = await inNorth(`SELECT id FROM interviews WHERE status IN ('invited','scheduled') LIMIT 1`);
-  await inNorth(`UPDATE candidates SET phone_e164 = COALESCE(phone_e164, '+919811100002') WHERE id = (SELECT candidate_id FROM interviews WHERE id = $1)`, [iv.id]);
-  texts.length = 0;
-  await withTenant(north, (tx) => sendInvite(tx, north, iv.id, 'resend', { only: 'whatsapp', root: iv.id }));
-  await drain();
+  const linked = is(await nobody.call('GET', '/internal/whatsapp-templates', undefined, token), 200).find((t: any) => t.trigger_event === 'candidate_invite');
+  assert.deepEqual([linked.content_sid, linked.variables], [sid, ['name', 'link']]);
+
+  x = await book({ rules: { whatsapp_enabled: true } });
+  assert.deepEqual(ways(await x.sent()), [['email', 'sent']], 'no yes from the person, no WhatsApp');
+  x = await book({ agreed: true, rules: { whatsapp_enabled: true } });
+  await replay(x.iv.id);
+  assert.equal(texts.length, 1);
   const [m] = texts, values = JSON.parse(m.ContentVariables);
-  assert.deepEqual([m.From, m.ContentSid, m.Body, Object.keys(values)], ['whatsapp:+14155550100', sid, undefined, ['1', '2']]);
-  assert.match(m.To, /^whatsapp:\+91/); assert.match(values[2], /^https:\/\/hire\.example\/i\//);
-  const link = values[2].split('/i/')[1];
+  assert.deepEqual([m.From, m.To, m.ContentSid, m.Body, Object.keys(values)], ['whatsapp:+14155550100', `whatsapp:${x.cand.phone_e164}`, sid, undefined, ['1', '2']]);
+  const link = linkIn(values[2]);
   for (const t of ['outbox_events', 'background_jobs', 'job_dead_letters', 'notification_deliveries', 'local_messages']) assert.equal((await everywhere(`SELECT 1 FROM ${t} x WHERE strpos(x::text, $1) > 0`, [link])).length, 0, t);
-  // Free text outside WhatsApp's 24 hours fails later, with a reason a recruiter understands.
-  const d = await write(['whatsapp'], 'Free text');
-  is(await fromTwilio(d.id, { MessageSid: d.provider_message_id, MessageStatus: 'undelivered', ErrorCode: '63016' }), 200);
-  assert.match((await last()).error_detail, /approved template/);
+  // Free text would be refused, so the recruiter is told before anything is sent.
+  const free = { candidate_id: x.cand.id, message: 'Free text' };
+  assert.match(is(await recruiter.post('/notifications/send', { ...free, channels: ['whatsapp'] }), 400).error.message, /email or SMS/);
+  assert.match(is(await recruiter.post('/notifications/send', { ...free, channels: ['sms'], message: 'x'.repeat(1601) }), 400).error.message, /1,600/);
+  // The recruiter can also take the yes back.
+  is(await recruiter.call('PUT', `/candidates/${x.cand.id}/whatsapp`, { agreed: false }), 200);
+  const now = is(await recruiter.call('GET', `/candidates/${x.cand.id}/whatsapp`), 200);
+  assert.deepEqual([now.agreed_at, now.stopped_at], [null, null]);
 });
 
 // ---- AI -------------------------------------------------------------------------------------------------
@@ -245,15 +375,30 @@ test('S6.AC-1 Bedrock in India gets the prompt, the answer shape and the limit, 
 });
 
 test('S6 a cut-off or declined answer is an error for that request only, not an outage for everyone', async () => {
-  const state = async () => (await everywhere(`SELECT circuit_state AS s FROM llm_routing_policies WHERE task_type = 'jd_parse'`))[0].s;
+  const resting = async () => (await everywhere(`SELECT model FROM ai_circuits WHERE task_type = 'jd_parse' ORDER BY model`)).map((r) => r.model);
   bedrock = () => reply('{"title": "Da', 'max_tokens');
-  await assert.rejects(aiComplete(jd), { code: 'INC_SYS_001' });
+  await assert.rejects(aiComplete(jd), { code: 'INC_AI_001' });
   bedrock = () => reply('', 'content_filtered');
   await assert.rejects(aiComplete(jd), { code: 'INC_AI_001' });
-  assert.equal(await state(), 'closed');
+  assert.deepEqual(await resting(), []);
   bedrock = () => { throw Object.assign(new Error('down'), { $metadata: { httpStatusCode: 500 } }); };
   await assert.rejects(aiComplete(jd), { code: 'INC_AI_001' });
-  assert.equal(await state(), 'open');
+  assert.deepEqual(await resting(), [CLAUDE, INDIA]);
+  await everywhere('DELETE FROM ai_circuits');
+});
+
+test('S6 a model that costs more than the limit allows is refused when it is chosen, not when a recruiter needs it', async () => {
+  await add('bedrock', 'in.anthropic.claude-opus-5', 'in', { output_inr_per_mtok: 2200, effort: 'medium' });
+  const models = [{ provider: 'bedrock', model: 'in.anthropic.claude-opus-5' }], no = is(await put('routes/question_gen', { models }), 400);
+  assert.match(no.error.message, /at least ₹19\.8\b/);
+  is(await put('routes/question_gen', { models, max_cost_inr_per_call: 20 }), 200);
+  // A price can rise later. Then it is our setting that is wrong, and nobody is told to write less.
+  await add('bedrock', 'in.anthropic.claude-opus-5', 'in', { output_inr_per_mtok: 9000, effort: 'medium' });
+  const ask = (jd_text: string) => aiComplete({ tenantId: north, prompt: 'question_gen', variables: { job_title: 'A', jd_text, skills: '', round_title: '', round_format: '', round_minutes: '' } });
+  await assert.rejects(ask('B'), { code: 'INC_AI_001', message: /spending limit/ });
+  // Text that really is too long still says so.
+  await add('bedrock', 'in.anthropic.claude-opus-5', 'in', { output_inr_per_mtok: 2200, effort: 'medium' });
+  await assert.rejects(ask('x'.repeat(40_000)), { code: 'INC_SYS_001', message: /too long/ });
 });
 
 test('S6 India rule: a model counts as Indian only if this server really reaches it in India', async () => {

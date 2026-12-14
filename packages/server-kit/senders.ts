@@ -6,9 +6,21 @@ import { safeEqual } from './crypto.ts';
 // Neither company recognizes a repeated request, so a message that may already have gone out is never sent again here.
 
 export interface Sent { status: 'sent' | 'delivered' | 'bounced'; providerId: string | null; error?: string }
-/** `unclear` means no answer came back, so the message may be on its way. Anything else was certainly not sent. */
+/**
+ * `unclear` means no answer came back, so the message may be on its way. Anything else was certainly not sent.
+ * `setup` means our own settings are wrong, so trying again would only waste time.
+ */
 export class SendError extends Error {
-  constructor(message: string, readonly unclear = false) { super(message); }
+  readonly unclear: boolean;
+  readonly setup: boolean;
+  constructor(message: string, why?: 'unclear' | 'setup') { super(message); this.unclear = why === 'unclear'; this.setup = why === 'setup'; }
+}
+const NAME = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' };
+export type Channel = keyof typeof NAME;
+/** What is missing before this server can send by a channel, or null when it is ready. */
+export function notConnected(channel: Channel) {
+  const ready = channel === 'email' ? config.emailFrom : config.twilioAccount && config.twilioToken && (channel === 'sms' ? config.smsFrom : config.whatsappFrom);
+  return ready ? null : `${NAME[channel]} is not connected yet.`;
 }
 const refused = (error: string): Sent => ({ status: 'bounced', providerId: null, error });
 const WAIT_MS = 10_000;
@@ -17,7 +29,7 @@ const WAIT_MS = 10_000;
 function noAnswer(who: string, err: any) {
   const signs = [err?.name, err?.code, err?.cause?.name, err?.cause?.code, err?.message].join(' ');
   const unclear = /timeout|timed out|abort|reset|epipe|socket|hang up|terminated/i.test(signs) && !/CONNECT_TIMEOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED/.test(signs);
-  return new SendError(unclear ? `${who} did not answer in time, so this message may or may not have been sent` : `Could not reach ${who}`, unclear);
+  return new SendError(unclear ? `${who} did not answer in time, so this message may or may not have been sent` : `Could not reach ${who}`, unclear ? 'unclear' : undefined);
 }
 
 // ---- Email ---------------------------------------------------------------------------------------
@@ -26,7 +38,8 @@ const amazon = () => (ses ??= import('@aws-sdk/client-sesv2').then((sdk) => ({ c
 
 /** `deliveryId` comes back in Amazon's reports, so a report that arrives early still finds its message. */
 export async function sendEmail(m: { to: string; subject: string; body: string; deliveryId?: string }): Promise<Sent> {
-  if (!config.emailFrom) throw new SendError('Email is not connected yet. Set EMAIL_FROM.');
+  const missing = notConnected('email');
+  if (missing) throw new SendError(missing, 'setup');
   const { client, Send } = await amazon();
   try {
     const r = await client.send(new Send({
@@ -45,22 +58,26 @@ export async function sendEmail(m: { to: string; subject: string; body: string; 
 // ---- SMS and WhatsApp ------------------------------------------------------------------------------
 /** The address Twilio reports to. Its signature covers this exact text, so it is built in one place. */
 const reportAddress = (query: string) => `${config.webOrigin}/api/webhooks/twilio${query}`;
+export const REPLIED_STOP = 'This person replied STOP to our messages';
 const WHY: Record<string, string> = {
-  21211: 'This is not a valid phone number', 21408: 'Sending to this country is not switched on in Twilio', 21610: 'This person replied STOP to our messages', 21614: 'This number cannot receive messages',
+  21211: 'This is not a valid phone number', 21408: 'Sending to this country is not switched on in Twilio', 21610: REPLIED_STOP, 21614: 'This number cannot receive messages',
   30003: 'The phone is switched off or out of reach', 30004: 'The phone or its network blocked the message', 30005: 'This number does not exist', 30006: 'This number cannot receive text messages',
   30007: 'The phone network filtered the message as spam', 63016: 'WhatsApp only accepts an approved template when the person has not written to us in the last 24 hours',
 };
 export const twilioReason = (code?: string | number | null, detail?: string | null) => (code && WHY[code]) || detail || (code ? `Twilio error ${code}` : 'The phone network could not deliver it');
 
+/** The longest text Twilio takes. */
+export const LONGEST_TEXT = 1600;
+
 export async function sendPhone(m: { channel: 'sms' | 'whatsapp'; to: string; body: string; deliveryId: string; template?: { id: string; values: string[] } | null }): Promise<Sent> {
-  const wa = m.channel === 'whatsapp', from = wa ? config.whatsappFrom : config.smsFrom;
-  if (!config.twilioAccount || !config.twilioToken || !from) throw new SendError(`${wa ? 'WhatsApp' : 'SMS'} is not connected yet. Set the TWILIO_ values.`);
+  const wa = m.channel === 'whatsapp', from = wa ? config.whatsappFrom : config.smsFrom, missing = notConnected(m.channel);
+  if (missing || !from) throw new SendError(missing ?? '', 'setup');
   const form = new URLSearchParams({ To: wa ? `whatsapp:${m.to}` : m.to, StatusCallback: reportAddress(`?delivery=${m.deliveryId}`) });
   if (from.startsWith('MG')) form.set('MessagingServiceSid', from); else form.set('From', wa ? `whatsapp:${from.replace(/^whatsapp:/, '')}` : from);
   if (wa && m.template) {
     form.set('ContentSid', m.template.id);
     form.set('ContentVariables', JSON.stringify(Object.fromEntries(m.template.values.map((v, i) => [i + 1, v]))));
-  } else form.set('Body', m.body.slice(0, 1600));
+  } else form.set('Body', m.body.length > LONGEST_TEXT ? `${m.body.slice(0, LONGEST_TEXT - 1)}…` : m.body);
 
   let res: Response, out: any;
   try {
@@ -71,11 +88,12 @@ export async function sendPhone(m: { channel: 'sms' | 'whatsapp'; to: string; bo
   } catch (err) { throw noAnswer('Twilio', err); }
   if (res.ok) {
     if (out?.sid) return { status: 'sent', providerId: out.sid };
-    throw new SendError('Twilio took the message but its answer could not be read', true);
+    throw new SendError('Twilio took the message but its answer could not be read', 'unclear');
   }
   if (res.status === 400 || res.status === 403) return refused(twilioReason(out?.code, out?.message));
-  // 401, 429 and 503 mean it was not accepted. Other server errors leave it open.
-  throw new SendError(`Twilio answered ${res.status}`, res.status >= 500 && res.status !== 503);
+  if (res.status === 401) throw new SendError('Twilio did not accept our sign-in. Check the TWILIO_ values.', 'setup');
+  // 429 and 503 mean it was not accepted. Other server errors leave it open.
+  throw new SendError(`Twilio answered ${res.status}`, res.status >= 500 && res.status !== 503 ? 'unclear' : undefined);
 }
 
 // ---- Is this report genuine? -------------------------------------------------------------------------

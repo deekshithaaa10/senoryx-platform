@@ -88,7 +88,7 @@ async function taskAbout(c: Call, heard: string | undefined, view: 'open' | 'min
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sentence = (s: string) => s[0].toUpperCase() + s.slice(1);
 const longDay = (date: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
-const CHANNEL: Record<string, string> = { email: 'email', sms: 'SMS', whatsapp: 'WhatsApp' };
+const CHANNEL = { email: 'email', sms: 'SMS' };
 const OVER = ['rejected', 'withdrawn', 'hired'];
 const taskItem = (t: any): Item => ({
   title: t.title, link: '/queue',
@@ -267,7 +267,11 @@ export const TOOLS: Tool[] = [
       const p = await candidate(c, a.candidate, 'Who should I write to? Try "Message Maya: your interview is confirmed".');
       const target = { type: 'candidate' as const, id: p.id as string }, link = `/candidates/${p.id}`;
       if (!a.message) ask(`What should it say? Try "Message ${p.full_name.split(' ')[0]}: your interview is confirmed".`, { target });
-      const channel = a.channel === 'sms' || a.channel === 'whatsapp' ? a.channel : 'email';
+      if (a.channel === 'whatsapp') {
+        const by = (label: string, verb: string) => ({ label, message: `${verb} ${p.full_name}: ${a.message}` });
+        ask('WhatsApp only delivers wording it has approved, so I cannot send your own words there.', { options: [...(p.phone_e164 ? [by('Send it by SMS', 'Text')] : []), by('Send it by email', 'Email')], target, link });
+      }
+      const channel = a.channel === 'sms' ? 'sms' : 'email';
       if (channel !== 'email' && !p.phone_e164) ask(`${p.full_name} has no phone number, so ${CHANNEL[channel]} is not possible. You can send an email instead.`, { target, link });
       const from = (await c.api('GET', '/me')).organization, message = sentence(a.message!);
       return {

@@ -75,7 +75,7 @@ copilot.post('/copilot/execute', copilotUser, async (c) => {
 
   const variables = { command: b.message, role, now: new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(now), tools: toolList };
   const prompt = await resolvePrompt(a.tenantId, 'copilot_intent', variables);
-  const ai = await complete({ tenantId: a.tenantId, taskType: 'copilot', system: prompt.system, user: prompt.user, variables, maxOutputTokens: 1500 });
+  const ai = await complete({ tenantId: a.tenantId, taskType: 'copilot', system: prompt.system, user: prompt.user, variables });
   const want = readIntent(ai.text), tool = TOOLS.find((t) => t.name === want.tool), intent = tool?.name ?? 'none';
 
   /** Saves what was asked and what came of it, and builds the answer. */
@@ -146,6 +146,10 @@ copilot.post('/copilot/actions/:id/cancel', copilotUser, async (c) => {
   if (!row) throw new AppError('INC_SYS_001', 'This has already been answered.', undefined, 409);
   return c.json({ action_id: row.id, status: 'cancelled', text });
 });
+
+/** What candidates asked Copilot and were refused, newest first. They are cleared with the organization's retention period. */
+copilot.get('/copilot/refusals', staff('org_admin'), async (c) => c.json(await db(c, (tx) => tx.q(
+  `SELECT a.id, a.candidate_id, p.full_name AS candidate, a.prompt_text AS asked, a.created_at FROM copilot_actions a JOIN candidates p ON p.id = a.candidate_id ORDER BY a.created_at DESC LIMIT 100`))));
 
 /** Your own latest chat, so it is still there after a reload. */
 copilot.get('/copilot/history', copilotUser, async (c) => c.json(await db(c, async (tx) => {

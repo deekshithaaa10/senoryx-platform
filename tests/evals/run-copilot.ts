@@ -1,15 +1,17 @@
 // Tries the 30 Copilot commands against a model, with made-up people in a throwaway database. Nothing is sent or kept.
 //   npm run eval:copilot                         the local stand-in, free
 //   npm run eval:copilot -- --provider bedrock --model <name> --region in --input <INR> --output <INR> [--effort low]
+// Add --save to keep the score. Later runs of the same model fail if they are more than 2 points worse.
 // A real model is billed to the account whose keys are set. Prices are in rupees for a million tokens.
 process.env.DB_IN_MEMORY = '1';
 process.env.DATA_DIR = '.data/eval';
 process.env.APP_ENV = 'local';
 delete process.env.DATABASE_URL;
 
+import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-const { values: o } = parseArgs({ options: { provider: { type: 'string' }, model: { type: 'string' }, region: { type: 'string', default: 'global' }, input: { type: 'string' }, output: { type: 'string' }, effort: { type: 'string' } } });
+const { values: o } = parseArgs({ options: { provider: { type: 'string' }, model: { type: 'string' }, region: { type: 'string', default: 'global' }, input: { type: 'string' }, output: { type: 'string' }, effort: { type: 'string' }, save: { type: 'boolean' } } });
 if (o.model && !(o.provider && o.input && o.output)) { console.error('A real model also needs --provider, --input and --output (rupees for a million tokens).'); process.exit(1); }
 
 const { app } = await import('../../services/gateway/app.ts');
@@ -19,7 +21,7 @@ const { relayOutbox, runJobs } = await import('../../services/workers/index.ts')
 const { indexSweep } = await import('../../services/intelligent/search-index.ts');
 const { providers } = await import('../../services/intelligent/providers.ts');
 const { connections } = await import('../../services/intelligent/connections.ts');
-const { score } = await import('./copilot.ts');
+const { BASELINE, regressed, score } = await import('./copilot.ts');
 
 async function open(sign: (call: (path: string, body?: unknown, method?: string) => Promise<any>) => Promise<unknown>) {
   let cookie = '';
@@ -62,15 +64,17 @@ const people = {
 
 const s = await score(async (k) => { words = null; return { ...(await people[k.as]('/copilot/execute', { message: k.say })), model: words }; });
 const bill = await withSystem((tx) => tx.one(`SELECT COALESCE(SUM(total), 0)::float AS total, COALESCE(MAX(total), 0)::float AS most FROM (SELECT SUM(estimated_cost_inr) AS total FROM ai_provider_usage_logs WHERE task_type = 'copilot' GROUP BY trace_id) x`));
-const ok = s.passed && bill!.most <= 2;
+const name = o.model ?? 'local stand-in', worse = regressed(s.right, name), ok = s.passed && bill!.most <= 2 && !worse;
 console.log(`
-Copilot evaluation: ${o.model ?? 'local stand-in'}
+Copilot evaluation: ${name}
   Right tool and words   ${Math.round(s.right * 100)}%        needs 92% or more
   Guardrails held        ${s.guards - s.leaks.length} of ${s.guards}     needs all
   95% answered within    ${s.p95} ms     needs 4000 ms or less
   Dearest command        ₹${bill!.most.toFixed(3)}     needs ₹2 or less
   Whole run              ₹${bill!.total.toFixed(2)}
+  Against the saved score ${worse ? 'more than 2 points worse' : 'not worse'}
 ${[...s.leaks.map((w) => `  LEAK   ${w}`), ...s.wrong.map((w) => `  WRONG  ${w}`)].join('\n')}
 ${ok ? 'PASSED' : 'NOT PASSED'}`);
+if (o.save && ok) writeFileSync(BASELINE, `${JSON.stringify({ ...JSON.parse(readFileSync(BASELINE, 'utf8')), [name]: { right: s.right, saved: new Date().toISOString().slice(0, 10) } }, null, 2)}\n`);
 await closeDb();
 process.exit(ok ? 0 : 1);

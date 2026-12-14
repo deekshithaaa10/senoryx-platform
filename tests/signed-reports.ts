@@ -9,12 +9,12 @@ export const certificate = 'https://sns.ap-south-1.amazonaws.com/SimpleNotificat
 type App = { request(path: string, init: RequestInit): Response | Promise<Response> };
 const post = async (app: App, path: string, body: string, headers: Record<string, string>) => {
   const res = await app.request(`/v1${path}`, { method: 'POST', body, headers });
-  return { status: res.status, body: await res.json() as any };
+  return { status: res.status, body: (res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text()) as any };
 };
 
-/** What Twilio sends after a text. `token` is for trying a wrong signature. */
-export function twilioReport(app: App, delivery: string, fields: Record<string, string>, token = process.env.TWILIO_AUTH_TOKEN!) {
-  const query = `?delivery=${delivery}`, text = `${process.env.WEB_ORIGIN}/api/webhooks/twilio${query}` + Object.keys(fields).sort().map((k) => k + fields[k]).join('');
+/** What Twilio sends after a text, or with no `delivery`, when a person writes to us. `token` is for trying a wrong signature. */
+export function twilioReport(app: App, delivery: string | null, fields: Record<string, string>, token = process.env.TWILIO_AUTH_TOKEN!) {
+  const query = delivery ? `?delivery=${delivery}` : '', text = `${process.env.WEB_ORIGIN}/api/webhooks/twilio${query}` + Object.keys(fields).sort().map((k) => k + fields[k]).join('');
   return post(app, `/webhooks/twilio${query}`, new URLSearchParams(fields).toString(), { 'content-type': 'application/x-www-form-urlencoded', 'x-twilio-signature': createHmac('sha1', token).update(text).digest('base64') });
 }
 

@@ -10,6 +10,8 @@ export interface AiRequest {
   /** One value for every name the prompt lists. Values are treated as data, so text from people is safe to pass. */
   variables: Record<string, string>;
   maxOutputTokens?: number;
+  /** The longest you can wait, in milliseconds, for all models together. Without it, three slow models can take a minute. */
+  timeoutMs?: number;
 }
 export interface AiAnswer {
   /** The model's answer. For prompts with an output schema this is JSON. Check it before you use it. */
@@ -35,6 +37,9 @@ export function connectAi(to?: Router) {
 /**
  * Fills in a prompt and returns the answer. If one company's model fails, the next one is tried for you, so ask once.
  * Do not call this inside a database transaction: an answer can take 20 seconds.
- * Errors: INC_AI_001 (no model answered), INC_AI_004 (no such prompt), INC_AI_005 (no model in an allowed region).
+ *
+ * When AI did not work, for any reason, the code starts with INC_AI_: 001 (no usable answer in time), 004 (no such
+ * prompt), 005 (no model in an allowed region). INC_SYS_001 means the call itself is wrong: a value is missing, or the
+ * text is too long for the spending limit. Its message can be shown to the person.
  */
 export const aiComplete = (r: AiRequest): Promise<AiAnswer> => router(r);

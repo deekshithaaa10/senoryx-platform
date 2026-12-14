@@ -36,9 +36,12 @@ export async function resolvePrompt(tenantId: string, key: string, values: Recor
 
 const keyOf = (c: any) => z.string().regex(/^[a-z][a-z0-9_]{1,59}$/, 'Use small letters, numbers and _.').parse(c.req.param('key'));
 
+/** These addresses change the shared prompts, or with `tenant_id`, the ones that only one organization uses. */
+const ofTenant = z.uuid().nullable().default(null);
+
 promptRegistry.get('/internal/prompts/:key', internal, async (c) => {
-  const key = keyOf(c);
-  const rows = await withSystem((tx) => tx.q('SELECT id, version, system_prompt, user_prompt_tpl, variables_json, output_schema_json, model_tier, temperature, rollout_percent, is_active, created_at FROM prompt_templates WHERE template_key = $1 AND tenant_id IS NULL ORDER BY version DESC', [key]));
+  const key = keyOf(c), tenant = ofTenant.parse(c.req.query('tenant_id') ?? null);
+  const rows = await withSystem((tx) => tx.q('SELECT id, version, system_prompt, user_prompt_tpl, variables_json, output_schema_json, model_tier, temperature, rollout_percent, is_active, created_at FROM prompt_templates WHERE template_key = $1 AND tenant_id IS NOT DISTINCT FROM $2::uuid ORDER BY version DESC', [key, tenant]));
   if (!rows.length) throw new AppError('INC_AI_004', `There is no prompt called "${key}".`);
   return c.json({ key, active: rows.filter((r) => r.is_active).map((r) => r.version), versions: rows });
 });
@@ -49,32 +52,33 @@ promptRegistry.post('/internal/prompts/:key', internal, async (c) => {
   const b = await body(c, z.object({
     system_prompt: z.string().trim().min(1).max(20_000), user_prompt_tpl: z.string().trim().min(1).max(20_000), variables: z.array(z.string().regex(/^\w+$/)).max(40).default([]),
     output_schema: z.record(z.string(), z.unknown()).nullable().default(null), model_tier: z.enum(['fast_low_cost', 'standard', 'frontier']).default('standard'),
-    temperature: z.number().min(0).max(2).default(0.2), rollout_percent: z.number().int().min(1).max(100).default(100),
+    temperature: z.number().min(0).max(2).default(0.2), rollout_percent: z.number().int().min(1).max(100).default(100), tenant_id: ofTenant,
   }));
   const used = [...(b.system_prompt + b.user_prompt_tpl).matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]);
   const unknown = used.filter((v) => !b.variables.includes(v));
   if (unknown.length) throw new AppError('INC_SYS_001', `List ${[...new Set(unknown)].join(', ')} under variables.`);
   const row = await withSystem(async (tx) => {
     await tx.q('SELECT pg_advisory_xact_lock(hashtext($1))', [`prompt:${key}`]); // two people publishing at once get two versions
-    if (b.rollout_percent === 100) await tx.q('UPDATE prompt_templates SET is_active = FALSE WHERE template_key = $1 AND tenant_id IS NULL', [key]);
+    if (b.rollout_percent === 100) await tx.q('UPDATE prompt_templates SET is_active = FALSE WHERE template_key = $1 AND tenant_id IS NOT DISTINCT FROM $2::uuid', [key, b.tenant_id]);
     return (await tx.one(
-      `INSERT INTO prompt_templates (template_key, version, system_prompt, user_prompt_tpl, variables_json, output_schema_json, model_tier, temperature, rollout_percent)
-       SELECT $1::citext, COALESCE(MAX(version), 0) + 1, $2, $3, $4, $5, $6, $7, $8 FROM prompt_templates WHERE template_key = $1::citext AND tenant_id IS NULL RETURNING version, is_active, rollout_percent`,
-      [key, b.system_prompt, b.user_prompt_tpl, JSON.stringify(b.variables), b.output_schema ? JSON.stringify(b.output_schema) : null, b.model_tier, b.temperature, b.rollout_percent]))!;
+      `INSERT INTO prompt_templates (template_key, version, system_prompt, user_prompt_tpl, variables_json, output_schema_json, model_tier, temperature, rollout_percent, tenant_id)
+       SELECT $1::citext, COALESCE(MAX(version), 0) + 1, $2, $3, $4, $5, $6, $7, $8, $9::uuid FROM prompt_templates WHERE template_key = $1::citext AND tenant_id IS NOT DISTINCT FROM $9::uuid RETURNING version, is_active, rollout_percent`,
+      [key, b.system_prompt, b.user_prompt_tpl, JSON.stringify(b.variables), b.output_schema ? JSON.stringify(b.output_schema) : null, b.model_tier, b.temperature, b.rollout_percent, b.tenant_id]))!;
   });
-  log('info', 'prompt_published', { key, version: row.version, rollout_percent: row.rollout_percent });
+  log('info', 'prompt_published', { key, tenant_id: b.tenant_id, version: row.version, rollout_percent: row.rollout_percent });
   return c.json({ key, ...row }, 201);
 });
 
-/** Goes back (or forward) to one version, for everyone. */
+/** Goes back (or forward) to one version. For one organization, no version means it uses the shared prompt again. */
 promptRegistry.post('/internal/prompts/:key/activate', internal, async (c) => {
-  const key = keyOf(c), { version } = await body(c, z.object({ version: z.number().int().positive() }));
+  const key = keyOf(c), { version, tenant_id } = await body(c, z.object({ version: z.number().int().positive().nullable(), tenant_id: ofTenant }));
+  if (version === null && !tenant_id) throw new AppError('INC_SYS_001', 'The shared prompt always needs an active version.');
   await withSystem(async (tx) => {
-    const t = await tx.one('SELECT id FROM prompt_templates WHERE template_key = $1 AND tenant_id IS NULL AND version = $2', [key, version]);
-    if (!t) throw new AppError('INC_AI_004');
-    await tx.q('UPDATE prompt_templates SET is_active = (id = $2), rollout_percent = CASE WHEN id = $2 THEN 100 ELSE rollout_percent END WHERE template_key = $1 AND tenant_id IS NULL', [key, t.id]);
+    const t = version === null ? null : await tx.one('SELECT id FROM prompt_templates WHERE template_key = $1 AND tenant_id IS NOT DISTINCT FROM $3::uuid AND version = $2', [key, version, tenant_id]);
+    if (t === undefined) throw new AppError('INC_AI_004');
+    await tx.q('UPDATE prompt_templates SET is_active = (id IS NOT DISTINCT FROM $2::uuid), rollout_percent = CASE WHEN id = $2::uuid THEN 100 ELSE rollout_percent END WHERE template_key = $1 AND tenant_id IS NOT DISTINCT FROM $3::uuid', [key, t?.id ?? null, tenant_id]);
   });
-  log('info', 'prompt_activated', { key, version });
+  log('info', 'prompt_activated', { key, tenant_id, version });
   return c.json({ key, version });
 });
 

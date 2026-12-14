@@ -12,10 +12,13 @@ import { ProviderError, isStandIn, providerFor, staysInIndia, type Effort, type 
 
 export const llmRouter = service();
 
-/** After every provider fails, calls are refused at once for this long, then one call is let through to test. */
+/** How long a model rests after a call where nothing worked. */
 const COOL_DOWN_SECONDS = 30;
 /** Models that think first need room for it on top of the answer. They are billed for what they use, not for the room. */
 const THINKING_ROOM = { low: 1000, medium: 4000, high: 8000 };
+/** Room for the longest sensible answer to each task. It also caps what one call can cost. */
+const LONGEST: Record<string, number> = { copilot: 1500, jd_parse: 1500, jd_enhance: 8000, question_gen: 5000, resume_parse: 3000, match_score: 500, feedback_draft: 3000 };
+const room = (m: Pick<Model, 'effort'>, answer: number) => answer + (m.effort ? THINKING_ROOM[m.effort] : 0);
 const tokensIn = (text: string) => Math.ceil(text.length / 4); // a rough count, used only to refuse calls that would cost too much
 
 interface Model { provider: ProviderName; model: string; region: 'in' | 'global'; input_inr_per_mtok: number; output_inr_per_mtok: number; effort: Effort | null }
@@ -40,43 +43,60 @@ async function route(tenantId: string, taskType: string) {
   return { policy, allowed, primary: chain[0] };
 }
 
-/** Lets a call through unless the circuit is open. After the cool-down, exactly one caller gets to test it. */
-async function enter(policy: any) {
-  if (policy.circuit_state === 'closed') return;
-  const probe = await withSystem((tx) => tx.one(
-    `UPDATE llm_routing_policies SET circuit_state = 'half_open', circuit_opened_at = NOW() WHERE id = $1 AND circuit_opened_at < NOW() - $2 * INTERVAL '1 second' RETURNING id`, [policy.id, COOL_DOWN_SECONDS]));
-  if (!probe) throw new AppError('INC_AI_001', 'AI is not answering right now. Try again in a minute.');
-}
-const setCircuit = (policy: any, state: 'open' | 'closed') => withSystem((tx) => tx.q(
-  `UPDATE llm_routing_policies SET circuit_state = $2, circuit_opened_at = CASE WHEN $2 = 'open' THEN NOW() END, updated_at = NOW() WHERE id = $1`, [policy.id, state]));
+/**
+ * The circuit breaker. After a call where nothing worked, every model that failed rests, for that task only. When its
+ * rest is over, exactly one caller gets to test it. Each model rests by itself, so an organization that may use more
+ * models is not held up by one that may use fewer.
+ */
+const circuits = {
+  resting: (task: string) => withSystem((tx) => tx.q('SELECT provider, model FROM ai_circuits WHERE task_type = $1', [task])),
+  mayTest: (task: string, m: Model) => withSystem((tx) => tx.one(
+    `UPDATE ai_circuits SET opened_at = NOW() WHERE task_type = $1 AND provider = $2 AND model = $3 AND opened_at < NOW() - $4 * INTERVAL '1 second' RETURNING 1 AS x`, [task, m.provider, m.model, COOL_DOWN_SECONDS])),
+  close: (task: string, m: Model) => withSystem((tx) => tx.q('DELETE FROM ai_circuits WHERE task_type = $1 AND provider = $2 AND model = $3', [task, m.provider, m.model])),
+  open: (task: string, m: Model) => withSystem((tx) => tx.q(
+    'INSERT INTO ai_circuits (task_type, provider, model) VALUES ($1,$2,$3) ON CONFLICT (task_type, provider, model) DO UPDATE SET opened_at = NOW()', [task, m.provider, m.model])),
+};
 
-/** Tries each allowed model until one answers. Anything but a 400 moves on to the next one. */
-async function firstAnswer<T>(tenantId: string, taskType: string, estimate: (m: Model) => number, ask: (m: Model, signal: AbortSignal) => Promise<T>) {
-  const { policy, allowed, primary } = await route(tenantId, taskType);
-  const affordable = allowed.filter((m) => estimate(m) <= policy.max_cost_inr_per_call);
-  if (!affordable.length) throw new AppError('INC_SYS_001', 'This request is too long for the AI spending limit. Make it shorter.');
-  await enter(policy);
-  let broken = false;
+/**
+ * Tries each allowed model until one answers. Anything but a 400 moves on to the next one.
+ * `cost` gives the most a call can cost: for this request, and for the shortest request there could be.
+ */
+async function firstAnswer<T>(tenantId: string, taskType: string, cost: (m: Model) => { most: number; least: number }, ask: (m: Model, signal: AbortSignal) => Promise<T>, timeoutMs = Infinity) {
+  const deadline = performance.now() + timeoutMs;
+  const { policy, allowed, primary } = await route(tenantId, taskType), limit = policy.max_cost_inr_per_call;
+  const affordable = allowed.filter((m) => cost(m).most <= limit);
+  if (!affordable.length) {
+    if (allowed.some((m) => cost(m).least <= limit)) throw new AppError('INC_SYS_001', 'This request is too long for the AI spending limit. Make it shorter.');
+    // Even one word would be refused, so this is our setting and not the request.
+    log('error', 'ai_limit_too_low', { task_type: taskType, limit_inr: limit, needed_inr: Math.min(...allowed.map((m) => cost(m).least)) });
+    throw new AppError('INC_AI_001', 'The AI spending limit for this is set too low. Please tell whoever looks after your Senoryx server.');
+  }
+  const resting = await circuits.resting(taskType), rests = (m: Model) => resting.some((r) => r.provider === m.provider && r.model === m.model);
+  const failed: Model[] = [];
+  let asked = false, outOfTime = false;
   for (const m of affordable) {
-    const signal = AbortSignal.timeout(policy.max_latency_ms), started = performance.now();
+    if (rests(m) && !(await circuits.mayTest(taskType, m))) continue;
+    const left = deadline - performance.now();
+    if ((outOfTime = left <= 0)) break;
+    asked = true;
+    const signal = AbortSignal.timeout(Math.ceil(Math.min(policy.max_latency_ms, left))), started = performance.now();
     try {
       const late = new Promise<never>((_, no) => signal.addEventListener('abort', () => no(new ProviderError('Timed out', 504)), { once: true }));
       const answer = await Promise.race([ask(m, signal), late]);
-      if (policy.circuit_state !== 'closed') await setCircuit(policy, 'closed');
+      if (rests(m)) await circuits.close(taskType, m);
       return { answer, model: m, fallbackUsed: m !== primary, ms: Math.round(performance.now() - started) };
     } catch (err: any) {
       const status = err instanceof ProviderError ? err.status : 502;
       log('warn', 'ai_provider_failed', { 'gen_ai.system': m.provider, 'gen_ai.request.model': m.model, task_type: taskType, status, message: err.message });
-      if (status === 400) {
-        if (policy.circuit_state !== 'closed') await setCircuit(policy, 'closed'); // it answered, so it is up
-        throw new AppError('INC_SYS_001', 'The AI model did not accept this request.');
-      }
-      broken ||= status !== 422; // declining one request is not an outage, so it must not stop everyone else's
+      // The caller's time ran out before the model's own limit, so this says nothing about the model.
+      if ((outOfTime = signal.aborted && left < policy.max_latency_ms)) break;
+      // It answered, even if only to say no. So it is up, and others can go on using it.
+      if (status === 400 || status === 422) { if (rests(m)) await circuits.close(taskType, m); } else failed.push(m);
+      if (status === 400) throw new AppError('INC_AI_001', 'The AI model could not handle this request.');
     }
   }
-  if (broken) await setCircuit(policy, 'open');
-  else if (policy.circuit_state !== 'closed') await setCircuit(policy, 'closed');
-  throw new AppError('INC_AI_001', broken ? undefined : 'No AI model could answer this request.');
+  for (const m of failed) await circuits.open(taskType, m);
+  throw new AppError('INC_AI_001', outOfTime ? 'AI took too long to answer.' : !asked ? 'AI is not answering right now. Try again in a minute.' : failed.length ? undefined : 'No AI model could answer this request.');
 }
 
 async function meter(tenantId: string, taskType: string, r: { model: Model; fallbackUsed: boolean; ms: number }, input: number, output: number) {
@@ -95,11 +115,11 @@ async function meter(tenantId: string, taskType: string, r: { model: Model; fall
 }
 
 /** The one door to every AI model. Nothing else in the product calls a provider. */
-export async function complete(c: { tenantId: string; taskType: string; system: string; user: string; schema?: Record<string, unknown> | null; variables?: Record<string, string>; maxOutputTokens?: number }): Promise<Completion> {
-  const answer = c.maxOutputTokens ?? 1000, prompt = tokensIn(c.system + c.user);
-  const most = (m: Model) => answer + (m.effort ? THINKING_ROOM[m.effort] : 0);
-  const r = await firstAnswer(c.tenantId, c.taskType, (m) => costOf(m, prompt, most(m)), (m, signal) =>
-    providerFor(m).complete({ model: m.model, taskType: c.taskType, system: c.system, user: c.user, schema: c.schema, effort: m.effort, variables: c.variables ?? {}, maxOutputTokens: most(m), signal }));
+export async function complete(c: { tenantId: string; taskType: string; system: string; user: string; schema?: Record<string, unknown> | null; variables?: Record<string, string>; maxOutputTokens?: number; timeoutMs?: number }): Promise<Completion> {
+  const answer = c.maxOutputTokens ?? LONGEST[c.taskType] ?? 1000, prompt = tokensIn(c.system + c.user);
+  const most = (m: Model) => room(m, answer);
+  const r = await firstAnswer(c.tenantId, c.taskType, (m) => ({ most: costOf(m, prompt, most(m)), least: costOf(m, 0, most(m)) }), (m, signal) =>
+    providerFor(m).complete({ model: m.model, taskType: c.taskType, system: c.system, user: c.user, schema: c.schema, effort: m.effort, variables: c.variables ?? {}, maxOutputTokens: most(m), signal }), c.timeoutMs);
   const { text, inputTokens, outputTokens } = r.answer;
   await meter(c.tenantId, c.taskType, r, inputTokens, outputTokens);
   return {
@@ -112,7 +132,7 @@ export async function complete(c: { tenantId: string; taskType: string; system: 
 /** Turns text into vectors for search. The model's name is returned because only vectors from the same model can be compared. */
 export async function embed(tenantId: string, texts: string[]) {
   try {
-    const r = await firstAnswer(tenantId, 'embedding', (m) => costOf(m, tokensIn(texts.join('')), 0), (m, signal) => providerFor(m).embed({ model: m.model, texts, signal }));
+    const r = await firstAnswer(tenantId, 'embedding', (m) => ({ most: costOf(m, tokensIn(texts.join('')), 0), least: 0 }), (m, signal) => providerFor(m).embed({ model: m.model, texts, signal }));
     await meter(tenantId, 'embedding', r, r.answer.inputTokens, 0);
     return { vectors: r.answer.vectors, model: r.model.model };
   } catch (err) {
@@ -122,13 +142,10 @@ export async function embed(tenantId: string, texts: string[]) {
 }
 
 // ---- Addresses for other services ---------------------------------------------------------
-/** Room for the longest sensible answer to each prompt. It also caps what one call can cost. */
-const LONGEST: Record<string, number> = { jd_parse: 1500, jd_enhance: 8000, question_gen: 5000, resume_parse: 3000, match_score: 500, feedback_draft: 3000 };
-
 /** What `aiComplete()` in server-kit calls: a prompt by name, answered and priced as the task of the same name. */
 async function answerPrompt(r: AiRequest): Promise<AiAnswer> {
   const p = await resolvePrompt(r.tenantId, r.prompt, r.variables);
-  const done = await complete({ tenantId: r.tenantId, taskType: r.prompt, system: p.system, user: p.user, schema: p.schema, variables: r.variables, maxOutputTokens: r.maxOutputTokens ?? LONGEST[r.prompt] });
+  const done = await complete({ tenantId: r.tenantId, taskType: r.prompt, system: p.system, user: p.user, schema: p.schema, variables: r.variables, maxOutputTokens: r.maxOutputTokens, timeoutMs: r.timeoutMs });
   return { ...done, prompt_version: p.version };
 }
 connectAi(answerPrompt);
@@ -136,10 +153,10 @@ connectAi(answerPrompt);
 llmRouter.post('/internal/llm/complete', internal, async (c) => {
   const b = await body(c, z.object({
     tenant_id: z.uuid(), task_type: z.string().min(1).max(60), prompt_key: z.string().min(1).max(60).optional(), variables: z.record(z.string(), z.string()).default({}),
-    system: z.string().max(20_000).default(''), user: z.string().max(100_000).default(''), max_output_tokens: z.number().int().min(1).max(16_000).optional(),
+    system: z.string().max(20_000).default(''), user: z.string().max(100_000).default(''), max_output_tokens: z.number().int().min(1).max(16_000).optional(), timeout_ms: z.number().int().min(100).max(300_000).optional(),
   }));
   const p = b.prompt_key ? await resolvePrompt(b.tenant_id, b.prompt_key, b.variables) : { ...b, schema: null };
-  return c.json(await complete({ tenantId: b.tenant_id, taskType: b.task_type, system: p.system, user: p.user, schema: p.schema, variables: b.variables, maxOutputTokens: b.max_output_tokens }));
+  return c.json(await complete({ tenantId: b.tenant_id, taskType: b.task_type, system: p.system, user: p.user, schema: p.schema, variables: b.variables, maxOutputTokens: b.max_output_tokens, timeoutMs: b.timeout_ms }));
 });
 
 // ---- Choosing models --------------------------------------------------------------------------
@@ -149,7 +166,8 @@ const rupees = z.number().min(0).max(1_000_000);
 
 llmRouter.get('/internal/llm/models', internal, async (c) => c.json(await withSystem(async (tx) => ({
   models: (await tx.q<Model>('SELECT * FROM ai_models ORDER BY provider, model')).map((m) => ({ ...m, runs_in_india: m.region === 'in' && staysInIndia(m) })),
-  routes: await tx.q('SELECT task_type, primary_provider, primary_model, fallback_chain_json AS fallbacks, max_latency_ms, max_cost_inr_per_call, circuit_state FROM llm_routing_policies ORDER BY task_type'),
+  routes: await tx.q('SELECT task_type, primary_provider, primary_model, fallback_chain_json AS fallbacks, max_latency_ms, max_cost_inr_per_call FROM llm_routing_policies ORDER BY task_type'),
+  resting: await tx.q('SELECT task_type, provider, model, opened_at AS since FROM ai_circuits ORDER BY task_type'),
 }))));
 
 /** Adds a model or changes its price. The price is in rupees for a million tokens. */
@@ -177,11 +195,17 @@ llmRouter.put('/internal/llm/routes/:task', internal, async (c) => {
       if (isStandIn(m.model) && !isLocal) throw new AppError('INC_SYS_001', 'The sample models only work on your own computer.');
       return m;
     });
+    const now = await tx.one('SELECT max_cost_inr_per_call AS inr FROM llm_routing_policies WHERE task_type = $1', [task]), limit = b.max_cost_inr_per_call ?? now?.inr;
+    for (const m of found) {
+      const least = costOf(m, 0, task === 'embedding' ? 0 : room(m, LONGEST[task] ?? 1000));
+      if (now && least > limit) throw new AppError('INC_SYS_001', `₹${limit} is too little for ${m.model}, so it would never be used. Its longest answer here costs ₹${+least.toFixed(2)}. Set max_cost_inr_per_call to at least ₹${+least.toFixed(2)} plus the cost of the text you send, or choose a cheaper model.`);
+    }
     const [first, ...rest] = b.models;
     const saved = await tx.one(
       `UPDATE llm_routing_policies SET primary_provider = $2, primary_model = $3, fallback_chain_json = $4, max_latency_ms = COALESCE($5, max_latency_ms), max_cost_inr_per_call = COALESCE($6, max_cost_inr_per_call),
-              circuit_state = 'closed', circuit_opened_at = NULL, updated_at = NOW() WHERE task_type = $1 RETURNING id`, [task, first.provider, first.model, JSON.stringify(rest), b.max_latency_ms ?? null, b.max_cost_inr_per_call ?? null]);
+              updated_at = NOW() WHERE task_type = $1 RETURNING id`, [task, first.provider, first.model, JSON.stringify(rest), b.max_latency_ms ?? null, b.max_cost_inr_per_call ?? null]);
     if (!saved) throw new AppError('INC_AI_004', `There is no AI task called "${task}".`);
+    await tx.q('DELETE FROM ai_circuits WHERE task_type = $1', [task]);
     return found;
   });
   const works_in_india = chain.some((m) => m.region === 'in' && staysInIndia(m));

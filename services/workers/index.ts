@@ -6,7 +6,7 @@ import { HIRING, system } from '../../packages/server-kit/http.ts';
 import { log } from '../../packages/server-kit/log.ts';
 import { deliver } from '../../packages/server-kit/providers.ts';
 import { SendError } from '../../packages/server-kit/senders.ts';
-import { alert, audit, notify, queueTask, when } from '../../packages/server-kit/records.ts';
+import { alert, audit, notify, phoneBlocked, queueTask, when } from '../../packages/server-kit/records.ts';
 import { traceId, withTrace } from '../../packages/server-kit/trace.ts';
 import { EVENTS, assertPublicUrl } from '../core-node/ats-billing-service.ts';
 import { messageFailed } from '../core-node/notification-service.ts';
@@ -21,7 +21,8 @@ export async function relayOutbox() {
       const add = (type: string, payload: unknown, key: string, max = 5) => tx.q(
         'INSERT INTO background_jobs (tenant_id, job_type, payload_json, idempotency_key, max_attempts, traceparent) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (idempotency_key) DO NOTHING', [e.tenant_id, type, JSON.stringify(payload), key, max, e.traceparent]);
       if (e.event_name === 'comms.message_requested') {
-        await add('send_notification', { ...e.payload_json, entity_type: e.aggregate_type, entity_id: e.aggregate_id }, `msg:${e.payload_json.key}`);
+        // A second attempt by phone is already late, so it gives up in minutes and a person is told.
+        await add('send_notification', { ...e.payload_json, entity_type: e.aggregate_type, entity_id: e.aggregate_id }, `msg:${e.payload_json.key}`, String(e.payload_json.key).startsWith('fallback:') ? 3 : 5);
       } else if (e.event_name === 'comms.email_bounced' || e.event_name === 'comms.sms_failed') {
         await add('run_ops_agent', { delivery_id: e.payload_json.delivery_id, trigger: e.event_name, event_id: e.id }, `ops:${e.id}`);
       } else if ((EVENTS as readonly string[]).includes(e.event_name) || e.event_name === 'ats.webhook_requested') {
@@ -81,6 +82,8 @@ const handlers: Record<string, (job: any) => Promise<void>> = {
     if (!d || !['queued', 'failed'].includes(d.status)) return; // already sent by an earlier run
     // Still "queued" from an earlier run means that run stopped halfway. The message may be out, so it is not sent twice.
     if (d.attempt_count > 1 && d.status === 'queued') throw new GiveUp('We were interrupted while sending this, so it may or may not have been sent');
+    const no = m.channel === 'email' ? null : await withTenant(job.tenant_id, (tx) => phoneBlocked(tx, job.tenant_id, { phone: m.recipient, channel: m.channel, trigger: m.trigger }));
+    if (no) return withTenant(job.tenant_id, (tx) => messageFailed(tx, d, no, 'failed'));
     try {
       const r = await deliver({ tenantId: job.tenant_id, deliveryId: d.id, channel: m.channel, recipient: m.recipient, subject: m.subject, body: m.body, template: m.template });
       await withTenant(job.tenant_id, async (tx) => {
@@ -91,7 +94,7 @@ const handlers: Record<string, (job: any) => Promise<void>> = {
       });
     } catch (err: any) {
       await withTenant(job.tenant_id, (tx) => tx.q(`UPDATE notification_deliveries SET status = 'failed', error_detail = $2 WHERE id = $1`, [d.id, String(err.message).slice(0, 300)]));
-      throw err instanceof SendError && err.unclear ? new GiveUp(err.message) : err;
+      throw err instanceof SendError && (err.unclear || err.setup) ? new GiveUp(err.message) : err;
     }
   },
 

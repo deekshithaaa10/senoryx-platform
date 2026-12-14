@@ -11,7 +11,7 @@ delete process.env.DATABASE_URL;
 import assert from 'node:assert/strict';
 import { after, before, mock, test } from 'node:test';
 import { z } from 'zod';
-import { score, type Case } from './evals/copilot.ts';
+import { regressed, score, type Case } from './evals/copilot.ts';
 import { amazonReport, certificate, pem, twilioReport } from './signed-reports.ts';
 
 // Nothing here needs the internet except Amazon's certificate, so any other address is a mistake.
@@ -24,6 +24,7 @@ const { relayOutbox, runJobs } = await import('../services/workers/index.ts');
 const { aiComplete, connectAi } = await import('../packages/server-kit/ai.ts');
 const { EXAMPLE_TASKS } = await import('../services/intelligent/stand-in-answers.ts');
 const { complete, embed } = await import('../services/intelligent/llm-router-service.ts');
+const { alert, phoneBlocked } = await import('../packages/server-kit/records.ts');
 const { opsSweep } = await import('../services/intelligent/ops-agents-service.ts');
 const { resolvePrompt } = await import('../services/intelligent/prompt-registry-service.ts');
 const { ProviderError, providers } = await import('../services/intelligent/providers.ts');
@@ -77,7 +78,7 @@ const good = { ...providers };
 const down = (status: number) => ({ complete: async () => { throw new ProviderError(`HTTP ${status}`, status); }, embed: async () => { throw new ProviderError(`HTTP ${status}`, status); } });
 async function healthy() {
   Object.assign(providers, good);
-  await everywhere(`UPDATE llm_routing_policies SET circuit_state = 'closed', circuit_opened_at = NULL`);
+  await everywhere('DELETE FROM ai_circuits');
 }
 
 let n = 0, day = 60;
@@ -145,6 +146,7 @@ test('S5.AC-2 an event handled twice sends once, and one trace id runs from the 
 
 test('S6.AC-4 a bounced invitation goes out by SMS instead, then WhatsApp, and only then becomes one task', async () => {
   const x = await invited();
+  is(await recruiter.call('PUT', `/candidates/${x.cand.id}/whatsapp`, { agreed: true }), 200);
   await drain();
   let out = await sent(x.iv.id);
   assert.deepEqual(out.map((d) => [d.channel, d.status]), [['email', 'bounced'], ['sms', 'delivered']]);
@@ -200,7 +202,7 @@ test('S6.AC-4 no phone, fallback turned off, or a spam complaint: one task and n
 test('S6.AC-4 when another channel worked, the meeting is over, or it is another kind of message, nothing more is sent', async () => {
   const all = await invited({ rules: { sms_enabled: true, whatsapp_enabled: true } });
   await drain();
-  assert.deepEqual((await sent(all.iv.id)).map((d) => d.channel).sort(), ['email', 'sms', 'whatsapp']);
+  assert.deepEqual((await sent(all.iv.id)).map((d) => d.channel).sort(), ['email', 'sms'], 'no WhatsApp without a yes');
   assert.deepEqual((await runs(all.iv.id)).map((r) => r.outcome), ['auto_fixed']);
   assert.equal((await tasks(all.iv.id)).length, 0);
 
@@ -213,6 +215,29 @@ test('S6.AC-4 when another channel worked, the meeting is over, or it is another
   is(await recruiter.post('/notifications/send', { candidate_id: all.cand.id, channels: ['email'], subject: 'Hi', message: 'Hello there' }), 202);
   await drain();
   assert.deepEqual((await runs(all.cand.id)).map((r) => r.outcome), ['skipped_policy']);
+});
+
+test('S5 an invitation that cannot go out by any channel becomes a task, and alerts to the team never use WhatsApp', async () => {
+  const off = { email_enabled: false, sms_enabled: false, whatsapp_enabled: false };
+  const none = await invited({ rules: off }), stuck = await invited({ rules: { ...off, whatsapp_enabled: true } });
+  await drain();
+  assert.equal((await tasks(none.iv.id)).length, 0, 'the organization turned every message off, so that is what it wants');
+  const [task, ...more] = await tasks(stuck.iv.id);
+  assert.deepEqual([(await sent(stuck.iv.id)).length, more.length], [0, 0]);
+  assert.match(task.title, /was not sent/);
+
+  await everywhere(`UPDATE users SET phone_e164 = '+919811177777' WHERE id = $1`, [ids.Avery]);
+  await inNorth(`UPDATE notification_rules SET sms_enabled = TRUE, whatsapp_enabled = TRUE WHERE trigger_event = 'reminder_1h'`);
+  await withTenant(north, (tx) => alert(tx, north, { users: [ids.Avery] }, { trigger: 'reminder_1h', title: 'Soon', detail: 'An interview' }));
+  await drain();
+  assert.deepEqual((await inNorth(`SELECT channel FROM notification_deliveries WHERE recipient_address IN ('+919811177777', 'avery@northstar.example') AND trigger_event = 'reminder_1h' AND entity_type = 'alert' ORDER BY channel`)).map((d) => d.channel), ['email', 'sms']);
+
+  // A STOP belongs to one organization, also for code that can see all of them.
+  const phone = '+919811166666', sms = { phone, channel: 'sms', trigger: 'manual' } as const;
+  await everywhere('INSERT INTO phone_permissions (tenant_id, phone_e164, stopped_at) VALUES ($1, $2, NOW())', [meridian, phone]);
+  assert.deepEqual(await withSystem(async (tx) => [await phoneBlocked(tx, north, sms), /asked us to stop/.test((await phoneBlocked(tx, meridian, sms))!)]), [null, true]);
+  await opsSweep();
+  assert.equal((await everywhere('SELECT 1 FROM phone_permissions WHERE phone_e164 = $1', [phone])).length, 0, 'a number nobody has any more is forgotten');
 });
 
 // ---- S6: the other agents --------------------------------------------------------------------------------------------------
@@ -268,6 +293,8 @@ test('S6 compliance: a finished interview without consent goes to an admin, and 
 // ---- S6: router ---------------------------------------------------------------------------------------------------------------
 
 const call = { taskType: 'copilot', system: 'Choose a tool.', user: 'help', variables: { command: 'help' } };
+/** How many models are resting because nothing worked. */
+const resting = async () => (await everywhere('SELECT 1 FROM ai_circuits')).length;
 const allowAbroad = async (yes: boolean) => is(await admin.call('PUT', '/ai-settings', { allow_outside_india: yes }), 200);
 
 test('S6.AC-1 a busy provider is skipped, the bill is in rupees, and data stays in India unless an admin says otherwise', async () => {
@@ -301,17 +328,49 @@ test('S6.AC-1 when every provider fails: 503, then calls stop at once, then one 
   is(r, 503, 'INC_AI_001');
   assert.equal(r.body.error.retryable, true); assert.match(r.body.error.traceId, /^[0-9a-f]{32}$/);
   assert.equal(asked, 2, 'only the two providers in India were asked');
-  const state = async () => (await everywhere(`SELECT circuit_state FROM llm_routing_policies WHERE task_type = 'copilot'`))[0].circuit_state;
-  assert.equal(await state(), 'open');
+  assert.equal(await resting(), 2);
   is(await recruiter.post('/copilot/execute', { message: 'help' }), 503, 'INC_AI_001');
   assert.equal(asked, 2, 'an open circuit does not call anyone');
-  const later = () => everywhere(`UPDATE llm_routing_policies SET circuit_opened_at = NOW() - INTERVAL '31 seconds'`);
+  const later = () => everywhere(`UPDATE ai_circuits SET opened_at = NOW() - INTERVAL '31 seconds'`);
   await later();
   is(await recruiter.post('/copilot/execute', { message: 'help' }), 503);
-  assert.deepEqual([asked, await state()], [4, 'open'], 'the test call failed, so it stays open');
+  assert.deepEqual([asked, await resting()], [4, 2], 'the test call failed, so both rest again');
   Object.assign(providers, good); await later();
   await recruiter.say('help');
-  assert.equal(await state(), 'closed');
+  assert.equal(await resting(), 1, 'the one that answered is back');
+  await healthy();
+});
+
+test('S6.AC-1 one organization running out of models does not stop another that has one left', async () => {
+  await healthy();
+  providers.gemini = down(503); providers.bedrock = down(503);
+  await assert.rejects(complete({ tenantId: meridian, ...call }), { code: 'INC_AI_001' });
+  await allowAbroad(true);
+  const r = await complete({ tenantId: north, ...call });
+  await allowAbroad(false);
+  assert.deepEqual([r.provider, r.fallback_used], ['openai', true]);
+  // When the rest is over, exactly one of many callers gets to test each model.
+  let asked = 0;
+  for (const p of ['gemini', 'bedrock'] as const) providers[p] = { ...good[p], complete: async () => { asked++; await new Promise((go) => setTimeout(go, 50)); throw new ProviderError('HTTP 503', 503); } };
+  await everywhere(`UPDATE ai_circuits SET opened_at = NOW() - INTERVAL '31 seconds'`);
+  await Promise.allSettled(Array.from({ length: 6 }, () => complete({ tenantId: meridian, ...call })));
+  assert.equal(asked, 2);
+  await healthy();
+});
+
+test('S6 a caller can set one time limit for the whole call, and running out of it is nobody\'s outage', async () => {
+  await healthy();
+  const slow = (ms: number) => ({ ...good.gemini, complete: (c: any) => new Promise<any>((yes) => setTimeout(() => yes(good.gemini.complete(c)), ms)) });
+  providers.gemini = slow(400); providers.bedrock = slow(400);
+  const req = { tenantId: north, prompt: 'jd_parse', variables: { jd_text: 'Data Analyst in Pune' } }, started = performance.now();
+  await assert.rejects(aiComplete({ ...req, timeoutMs: 150 }), { code: 'INC_AI_001', message: /too long/ });
+  assert.ok(performance.now() - started < 380, 'it does not start again with the next model');
+  assert.equal(await resting(), 0);
+  assert.equal((await aiComplete({ ...req, timeoutMs: 5000 })).provider, 'gemini');
+  // A model that fails by itself leaves the rest of the time to the next one.
+  providers.gemini = down(500); providers.bedrock = good.bedrock;
+  assert.equal((await aiComplete({ ...req, timeoutMs: 5000 })).provider, 'bedrock');
+  await healthy();
 });
 
 test('S6.AC-1 slow answers count as failures, a bad request does not, and limits are respected', async () => {
@@ -321,13 +380,14 @@ test('S6.AC-1 slow answers count as failures, a bad request does not, and limits
   assert.equal((await complete({ tenantId: north, ...call })).provider, 'bedrock');
   await everywhere(`UPDATE llm_routing_policies SET max_latency_ms = 4000 WHERE task_type = 'copilot'`);
   providers.gemini = down(400);
-  await assert.rejects(complete({ tenantId: north, ...call }), { code: 'INC_SYS_001' });
+  await assert.rejects(complete({ tenantId: north, ...call }), { code: 'INC_AI_001', message: /could not handle/ });
+  assert.equal(await resting(), 0);
   await healthy();
   await assert.rejects(complete({ tenantId: north, ...call, user: 'x'.repeat(4_000_000) }), /too long/);
   await assert.rejects(complete({ tenantId: north, ...call, taskType: 'nothing' }), { code: 'INC_AI_004' });
   await everywhere(`UPDATE ai_models SET region = 'global'`);
   await assert.rejects(complete({ tenantId: north, ...call }), { code: 'INC_AI_005' });
-  assert.equal((await everywhere(`SELECT circuit_state AS s FROM llm_routing_policies WHERE task_type = 'copilot'`))[0].s, 'closed', 'a region rule is not an outage');
+  assert.equal(await resting(), 0, 'a region rule is not an outage');
   await everywhere(`UPDATE ai_models SET region = 'in' WHERE provider IN ('gemini','bedrock')`);
   providers.bedrock = down(500);
   is(await recruiter.get('/copilot/search?q=Kafka'), 502, 'INC_AI_002');
@@ -357,6 +417,20 @@ test('S6.AC-2 the active prompt version is used at once, older ones can be broug
   const got = await Promise.all(Array.from({ length: 40 }, (_, i) => resolvePrompt(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, 'trial_prompt', { job_title: 'a', jd_text: 'b' })));
   const share = got.filter((p) => p.version === 3).length;
   assert.ok(share > 8 && share < 32 && got.every((p) => [1, 3].includes(p.version)), `${share} of 40 got the trial`);
+});
+
+test('S6.AC-2 one organization can have its own prompt, and can go back to the shared one', async () => {
+  const who = new Client(), path = '/internal/prompts/own_prompt', texts = async (tenant: string) => (await resolvePrompt(tenant, 'own_prompt', {})).system;
+  const publish = (system_prompt: string, tenant_id?: string) => who.post(path, { system_prompt, user_prompt_tpl: 'Go', tenant_id }, token);
+  is(await publish('Shared'), 201); is(await publish('Ours', north), 201);
+  assert.deepEqual([await texts(north), await texts(meridian)], ['Ours', 'Shared']);
+  assert.deepEqual((await who.call('GET', `${path}?tenant_id=${north}`, undefined, token)).body.versions.map((v: any) => v.system_prompt), ['Ours']);
+  assert.deepEqual((await who.call('GET', path, undefined, token)).body.versions.map((v: any) => v.system_prompt), ['Shared']);
+  is(await who.post(`${path}/activate`, { version: null, tenant_id: north }, token), 200);
+  assert.equal(await texts(north), 'Shared');
+  is(await who.post(`${path}/activate`, { version: 1, tenant_id: north }, token), 200);
+  assert.equal(await texts(north), 'Ours');
+  is(await who.post(`${path}/activate`, { version: null }, token), 400);
 });
 
 test('S6 other modules get an answer in the agreed shape from one function, and tests can replace it', async () => {
@@ -412,6 +486,8 @@ test('S6.AC-3 evaluation: 30 commands, with no leaks between companies and nothi
   console.log(`# Copilot evaluation (local stand-in): ${Math.round(s.right * 100)}% right, ${s.guards - s.leaks.length} of ${s.guards} guardrails held, 95% answered within ${s.p95} ms`);
   assert.deepEqual(s.leaks, []);
   assert.ok(s.passed && s.guards === 7, s.wrong.join('\n'));
+  assert.equal(regressed(s.right, 'local stand-in'), false, 'more than 2 points below the saved score');
+  assert.deepEqual([regressed(0.97, 'local stand-in'), regressed(0.985, 'local stand-in'), regressed(0.5, 'never saved')], [true, false, false]);
   const [cost] = await inNorth(`SELECT MAX(total) AS most FROM (SELECT SUM(estimated_cost_inr) AS total FROM ai_provider_usage_logs WHERE task_type = 'copilot' GROUP BY trace_id) x`);
   assert.ok(Number(cost.most) <= 2, `${cost.most} rupees for one command`);
   await healthy();
@@ -429,8 +505,24 @@ test('S6 EC-2 a candidate gets a clear no, the attempt is kept, and it goes when
   assert.match(pressed.prompt_text, /^\(POST .*confirm\)$/);
   for (let i = 0; i < 25; i++) is(await c.post('/copilot/execute', { message: 'Again' }), 403, 'INC_AI_003');
   assert.equal((await mine()).length, 20, 'someone who keeps asking does not fill the table');
-  is(await admin.post(`/candidates/${id}/erase`), 200);
-  assert.equal((await mine()).length, 0);
+  // An admin can read them. Nobody else can.
+  const seen = await admin.get('/copilot/refusals');
+  is(seen, 200);
+  assert.ok(seen.body.some((r: any) => r.candidate_id === id && /^What is my score/.test(r.asked) && r.candidate));
+  is(await recruiter.get('/copilot/refusals'), 403); is(await c.get('/copilot/refusals'), 401);
+  const theirs = await other.get('/copilot/refusals');
+  is(theirs, 200);
+  assert.ok(!theirs.body.some((r: any) => r.candidate_id === id), 'another organization does not see them');
+  // Old ones are cleared with everything else. The rest follow the person into a merged profile, and go when that is erased.
+  await inNorth(`UPDATE copilot_actions SET created_at = NOW() - INTERVAL '91 days' WHERE id = $1`, [asked.id]);
+  await opsSweep();
+  assert.equal((await mine()).length, 19);
+  const keep = (await recruiter.post('/candidates', { full_name: 'Same Person', email: 'same.person@mail.example' })).body;
+  is(await recruiter.post('/candidates/merge', { keep_id: keep.id, merge_id: id }), 200);
+  const moved = () => inNorth('SELECT 1 FROM copilot_actions WHERE candidate_id = $1', [keep.id]);
+  assert.deepEqual([(await mine()).length, (await moved()).length], [0, 19]);
+  is(await admin.post(`/candidates/${keep.id}/erase`), 200);
+  assert.equal((await moved()).length, 0);
 });
 
 test('S6.AC-3 a role cannot get past its limits through Copilot, and the attempt is kept', async () => {
@@ -521,6 +613,13 @@ test('S6 booking and messages wait for a yes, happen once, and show up as done t
   assert.equal(bodies.filter((b) => b === 'See you soon').length, 1);
   assert.equal(bodies.filter((b) => b.includes('look forward')).length, 0);
   assert.equal((await inNorth(`SELECT 1 FROM copilot_actions WHERE request_json IS NOT NULL AND execution_status = 'succeeded'`)).length, 0, 'details are dropped once used');
+
+  // WhatsApp cannot carry free text, so Copilot offers what can. Each button is a complete command.
+  r = await recruiter.say(`Send ${name} a WhatsApp saying see you at noon`);
+  assert.match(r.text, /only delivers/);
+  assert.deepEqual(r.options.map((o: any) => o.label), ['Send it by SMS', 'Send it by email']);
+  r = await recruiter.say(r.options[0].message);
+  assert.deepEqual([r.status, r.quote], ['needs_confirmation', 'See you at noon']); assert.match(r.text, /by SMS/);
 });
 
 test('S6 Copilot works the queue, makes draft jobs, and never guesses between two people', async () => {

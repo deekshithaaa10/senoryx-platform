@@ -19,7 +19,8 @@ If another program already uses port 3000, set `PORT` and `WEB_ORIGIN` first, fo
 |---|---|
 | `npm run dev` | Starts the website and the backend, and reloads when code changes |
 | `npm run build`, then `npm start` | Runs the faster, built version |
-| `npm test` | Checks the backend rules (46 tests) |
+| `npm test` | Checks the backend rules (59 tests) |
+| `npm run eval:copilot` | Tries 30 Copilot commands and scores the answers. Free, unless you name a real model |
 | `npm run typecheck` | Checks the code for type mistakes |
 | `npm run db:reset` | Deletes local data. Sample data returns on the next start. Stop the site first |
 
@@ -53,15 +54,15 @@ Copilot uses your own account for everything, so it can never do more than you c
 | `services/gateway` | Puts the services behind one address, and creates the sample data |
 | `services/workers` | Messages, webhooks, reminders, late feedback, deleting old recordings |
 | `packages/server-kit` | Database access, sign-in, errors, files, skill matching |
-| `db/migrations` | The PostgreSQL schema. 001 and 002 are the originals; 003 adds what the app needed, and 400 adds the queue, alerts and Copilot |
+| `db/migrations` | The PostgreSQL schema. 001 and 002 are the originals; 003 adds what the app needed, 400 adds the queue, alerts and Copilot, and 401 adds the AI prompts and what real providers need |
 | `tests` | Backend tests |
 
 ## Stand-ins to replace before real use
 
 | Real service in the design | What runs now |
 |---|---|
-| SES, Twilio, WhatsApp | Messages go to the Test inbox. Nothing leaves your computer. On a real server nobody can sign in until email is connected in `packages/server-kit/providers.ts` |
-| Gemini, OpenAI, Bedrock | Fixed rules in `services/intelligent/stand-in.ts` that understand common sentences. Connect real models in `services/intelligent/providers.ts`, then run the 30 commands in `tests/evals` against them |
+| SES, Twilio, WhatsApp | On your computer, messages go to the Test inbox and nothing leaves. A real server sends them once it is set up, see [Connect email, SMS and WhatsApp](#connect-email-sms-and-whatsapp). Until email is set up, nobody can sign in there |
+| Bedrock, Claude, OpenAI, Gemini | On your computer, fixed rules and example answers. Real models are ready to switch on, see [Connect real AI](#connect-real-ai) |
 | Cognito | Our own 6-digit email codes |
 | VideoSDK | Video goes straight between the two browsers. No recording or transcript, and strict office networks may block it |
 | S3, KMS | Files in `.data/files`, and a key in `.data/local-secret` |
@@ -70,9 +71,91 @@ Copilot uses your own account for everything, so it can never do more than you c
 
 Settings for a real server are listed in `.env.example`.
 
+## Ask AI from your own module
+
+One function does it. It works today on your own computer, with example answers in the same shape a real model uses.
+
+```ts
+import { aiComplete } from '../../packages/server-kit/ai.ts';
+
+const { text } = await aiComplete({ tenantId, prompt: 'jd_parse', variables: { jd_text } });
+const fields = JSON.parse(text); // check it before you use it, like any input
+```
+
+| Prompt | Values to pass | Answer (JSON) |
+|---|---|---|
+| `jd_parse` | `jd_text` | title, skills, experience, place, work mode, pay |
+| `jd_enhance` | `job_title`, `jd_text`, `skills` | `description` |
+| `question_gen` | `job_title`, `jd_text`, `skills`, `round_title`, `round_format`, `round_minutes` | `questions`, and a suggested passing score with a reason |
+| `resume_parse` | `resume_text` | summary, skills, experience, work history. No name or contact details |
+| `match_score` | `job_title`, `jd_text`, `must_have_skills`, `nice_to_have_skills`, `profile` | `score`, `reason` |
+| `feedback_draft` | `job_title`, `round_title`, `questions`, `transcript`, `bookmarks`, `whiteboard` | scores, strengths, areas to develop, a suggestion |
+
+- Pass every value, as text. An empty one is fine.
+- Ask once. If one model fails, the next one is tried for you. Errors are `INC_AI_001` (nobody answered), `INC_AI_004` (no such prompt) and `INC_AI_005` (no model in an allowed region).
+- Do not call it inside a database transaction, because an answer can take several seconds.
+- In a test, `connectAi(async () => ({ text: '...' }))` gives your own answers.
+- The exact shapes are in `db/migrations/401_prompts_and_providers.sql`. To change a prompt, publish a new version with `POST /v1/internal/prompts/<name>`. Never edit the migration.
+
+## Connect real AI
+
+The AI router picks the model, keeps to the India rule, moves to the next model when one fails, and records the cost in rupees. Data stays in India unless an organization's own admin allows otherwise under **Settings**.
+
+1. **Give the server access.** For Amazon Bedrock, give the server an AWS role that may call Bedrock, and keep `AWS_REGION=ap-south-1`. For the others, set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`.
+2. **Pick models.** These run only in Mumbai and Hyderabad, so every organization can use them:
+
+   | Use | Bedrock model names |
+   |---|---|
+   | Answers | `in.anthropic.claude-opus-5`, `in.anthropic.claude-sonnet-5`, `in.anthropic.claude-haiku-4-5-20251001-v1:0`, `in.openai.gpt-5.6-terra`, `in.openai.gpt-5.6-luna` |
+   | Search | `amazon.titan-embed-text-v2:0` |
+
+   Claude, OpenAI and Gemini called directly count as outside India. Google does promise it for a few Gemini models in Mumbai, but only with reserved capacity that has to be bought, and the server cannot check that.
+3. **Add each model with its price**, in rupees for a million tokens. Take the price from your provider's price page: it decides what is billed and when a call is too expensive.
+
+   ```
+   curl -X PUT http://127.0.0.1:4000/v1/internal/llm/models -H "x-internal-token: $INTERNAL_API_TOKEN" -H "content-type: application/json" \
+     -d '{"provider":"bedrock","model":"<model name>","region":"in","input_inr_per_mtok":<price>,"output_inr_per_mtok":<price>}'
+   ```
+
+   Add `"effort":"low"` (or `medium`, `high`) for a model that can be told how hard to think. Leave it out for Claude Haiku 4.5.
+4. **Test Copilot first**, on your own computer, with made-up people. The calls are billed to your account:
+
+   ```
+   npm run eval:copilot -- --provider bedrock --model <model name> --region in --input <price> --output <price>
+   ```
+5. **Choose the models for each task**, best first. The tasks are `copilot`, `embedding` (search, one model only) and the six prompts above.
+
+   ```
+   curl -X PUT http://127.0.0.1:4000/v1/internal/llm/routes/copilot -H "x-internal-token: $INTERNAL_API_TOKEN" -H "content-type: application/json" \
+     -d '{"models":[{"provider":"bedrock","model":"<first>"},{"provider":"bedrock","model":"<second>"}]}'
+   ```
+
+   The answer says `works_in_india`. If it is `false`, that task fails for every organization that has not allowed AI abroad. `GET /v1/internal/llm/models` shows what is set.
+
+## Connect email, SMS and WhatsApp
+
+Only a real server (`APP_ENV` is not `local`) sends messages. On your own computer they always go to the Test inbox, whatever is set.
+
+**Email (Amazon SES).**
+1. Verify your domain in SES, ask AWS to lift the sandbox limits, and set `EMAIL_FROM`. The server's AWS role needs permission to send.
+2. For delivery reports, create an SES configuration set that publishes to a standard SNS topic. Set `SES_CONFIGURATION_SET` and `SES_EVENTS_TOPIC_ARN`.
+3. Subscribe `https://<your site>/api/webhooks/ses-sns` to that topic. The server confirms it by itself. Leave "raw message delivery" off, because the signature is in the part it removes.
+
+**SMS and WhatsApp (Twilio).**
+1. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_SMS_FROM` (a number, or a messaging service starting with `MG`) and `TWILIO_WHATSAPP_FROM`. Delivery reports need no setup.
+2. SMS to Indian numbers needs your sender and message text registered first. Twilio's India page explains how.
+3. WhatsApp delivers a first message only if it uses an approved template. After approval, link it. `variables` says what goes in `{{1}}`, `{{2}}` and so on: `name`, `intro`, `job`, `organization`, `time` or `link`.
+
+   ```
+   curl -X PUT http://127.0.0.1:4000/v1/internal/whatsapp-templates/candidate_invite -H "x-internal-token: $INTERNAL_API_TOKEN" -H "content-type: application/json" \
+     -d '{"content_sid":"HX...","variables":["name","job","organization","time","link"]}'
+   ```
+
+Every report is checked for the company's own signature, and anything else is refused. If a company does not answer, the message may already be on its way, so it is never sent twice: invitations go to the automatic recovery instead.
+
 ## Uses rules, not AI
 
-Reading a job description, the skill match score, "Suggest from the bank" and the Ctrl+K search all use plain rules. Copilot does too until a real AI model is connected.
+Reading a job description, the skill match score, "Suggest from the bank" and the Ctrl+K search all use plain rules. Copilot does too until a real AI model is connected. The prompts for the AI versions of these are ready, see [Ask AI from your own module](#ask-ai-from-your-own-module).
 
 ## Left for the end, as planned
 

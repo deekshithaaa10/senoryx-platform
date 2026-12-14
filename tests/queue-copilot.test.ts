@@ -2,18 +2,27 @@
 // Everything runs for real except the AI companies and the message providers, which are the local stand-ins.
 process.env.DB_IN_MEMORY = '1';
 process.env.DATA_DIR = '.data/test-queue-copilot';
-process.env.PROVIDER_WEBHOOK_SECRET = 'test-only';
+process.env.WEB_ORIGIN = 'http://localhost:3000';
+process.env.TWILIO_AUTH_TOKEN = 'twilio-test-only';
+process.env.SES_EVENTS_TOPIC_ARN = 'arn:aws:sns:ap-south-1:123456789012:email-reports';
 process.env.INTERNAL_API_TOKEN = 'internal-test-only';
 delete process.env.DATABASE_URL;
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { after, before, test } from 'node:test';
+import { after, before, mock, test } from 'node:test';
+import { z } from 'zod';
+import { score, type Case } from './evals/copilot.ts';
+import { amazonReport, certificate, pem, twilioReport } from './signed-reports.ts';
+
+// Nothing here needs the internet except Amazon's certificate, so any other address is a mistake.
+mock.method(globalThis, 'fetch', async (url: unknown) => { if (String(url) !== certificate) throw new TypeError(`Unexpected call to ${url}`); return new Response(pem); });
 
 const { app } = await import('../services/gateway/app.ts');
 const { closeDb, migrate, withSystem, withTenant } = await import('../packages/server-kit/db.ts');
 const { seed } = await import('../services/gateway/seed.ts');
 const { relayOutbox, runJobs } = await import('../services/workers/index.ts');
+const { aiComplete, connectAi } = await import('../packages/server-kit/ai.ts');
+const { EXAMPLE_TASKS } = await import('../services/intelligent/stand-in-answers.ts');
 const { complete, embed } = await import('../services/intelligent/llm-router-service.ts');
 const { opsSweep } = await import('../services/intelligent/ops-agents-service.ts');
 const { resolvePrompt } = await import('../services/intelligent/prompt-registry-service.ts');
@@ -62,7 +71,7 @@ before(async () => {
   await drain();
   await indexSweep();
 });
-after(closeDb);
+after(async () => { mock.restoreAll(); await closeDb(); });
 
 const good = { ...providers };
 const down = (status: number) => ({ complete: async () => { throw new ProviderError(`HTTP ${status}`, status); }, embed: async () => { throw new ProviderError(`HTTP ${status}`, status); } });
@@ -91,7 +100,7 @@ const runs = (interview: string) => inNorth(`SELECT * FROM ops_agent_runs WHERE 
 const sent = (interview: string) => inNorth(`SELECT * FROM notification_deliveries WHERE entity_id = $1 AND trigger_event = 'candidate_invite' ORDER BY created_at`, [interview]);
 const tasks = (interview: string, category = 'failed_invitation') => inNorth(`SELECT * FROM work_queue_tasks WHERE interview_id = $1 AND category = $2`, [interview, category]);
 /** The phone company says a text did not arrive. */
-const textFailed = async (deliveryId: string) => is(await new Client().post('/webhooks/twilio', { MessageSid: `local-${deliveryId}`, MessageStatus: 'undelivered', ErrorMessage: 'Unknown number' }, { 'x-webhook-secret': 'test-only' }), 200);
+const textFailed = async (deliveryId: string) => is(await twilioReport(app, deliveryId, { MessageSid: `local-${deliveryId}`, MessageStatus: 'undelivered', ErrorCode: '30005' }), 200);
 
 // ---- S5 -------------------------------------------------------------------------------------------------------------
 
@@ -182,7 +191,7 @@ test('S6.AC-4 no phone, fallback turned off, or a spam complaint: one task and n
   const y = await invited({ email: 'marked.spam@mail.example' });
   await drain();
   const [d] = await sent(y.iv.id);
-  is(await new Client().post('/webhooks/ses-sns', { notificationType: 'Complaint', mail: { messageId: `local-${d.id}` } }, { 'x-webhook-secret': 'test-only' }), 200);
+  is(await amazonReport(app, { notificationType: 'Complaint', mail: { messageId: `local-${d.id}` } }), 200);
   await drain();
   assert.deepEqual((await sent(y.iv.id)).map((m) => m.channel), ['email']);
   assert.equal((await tasks(y.iv.id)).length, 1);
@@ -224,11 +233,16 @@ test('S6 watchdog: a job that gave up is tried once more, then an admin is asked
 test('S6 scheduling: an unanswered interview gets a nudge, then a task that closes itself', async () => {
   const x = await invited({ email: 'quiet.host@mail.example' });
   await inNorth(`UPDATE interview_assignments SET created_at = NOW() - INTERVAL '2 hours' WHERE interview_id = $1`, [x.iv.id]);
-  const move = (hours: number) => inNorth(`UPDATE interviews SET scheduled_start_at = NOW() + $2 * INTERVAL '1 minute', scheduled_end_at = NOW() + $2 * INTERVAL '1 minute' + INTERVAL '20 minutes' WHERE id = $1`, [x.iv.id, hours * 60]);
-  await move(20.1); await opsSweep(); await opsSweep();
+  // Avery has sample interviews at fixed hours, so this tries a few times of day until one is free.
+  const move = async (...hours: number[]): Promise<void> => {
+    const [h, ...rest] = hours;
+    try { await inNorth(`UPDATE interviews SET scheduled_start_at = NOW() + $2 * INTERVAL '1 minute', scheduled_end_at = NOW() + $2 * INTERVAL '1 minute' + INTERVAL '20 minutes' WHERE id = $1`, [x.iv.id, h * 60]); }
+    catch (err: any) { if (err.code !== '23P01' || !rest.length) throw err; await move(...rest); }
+  };
+  await move(20.1, 16.1, 12.1, 8.1); await opsSweep(); await opsSweep();
   assert.deepEqual((await runs(x.iv.id)).map((r) => [r.agent_name, r.outcome]), [['scheduling_sla', 'auto_fixed']]);
   assert.equal((await avery.get('/alerts')).body.rows.filter((a: any) => a.entity_id === x.iv.id && a.title.startsWith('Can you take')).length, 1);
-  await move(1.4); await opsSweep(); await opsSweep();
+  await move(1.4, 0.9, 0.4); await opsSweep(); await opsSweep();
   const [task, ...more] = await tasks(x.iv.id, 'scheduling_conflict');
   assert.deepEqual([task.status, more.length], ['open', 0]);
   is(await avery.post(`/interviews/${x.iv.id}/respond`, { accept: true }), 200);
@@ -324,25 +338,50 @@ test('S6.AC-1 slow answers count as failures, a bad request does not, and limits
 
 test('S6.AC-2 the active prompt version is used at once, older ones can be brought back, and unknown keys say so', async () => {
   const who = new Client();
-  const publish = (text: string, rollout_percent = 100) => who.post('/internal/prompts/question_gen', { system_prompt: text, user_prompt_tpl: 'Job: {{job_title}}. {{jd_text}}', variables: ['job_title', 'jd_text'], rollout_percent }, token);
+  const publish = (text: string, rollout_percent = 100) => who.post('/internal/prompts/trial_prompt', { system_prompt: text, user_prompt_tpl: 'Job: {{job_title}}. {{jd_text}}', variables: ['job_title', 'jd_text'], rollout_percent }, token);
   assert.equal((await publish('Version one')).body.version, 1);
   assert.equal((await publish('Version two')).body.version, 2);
-  const render = async (values: Record<string, string> = { job_title: 'Analyst', jd_text: 'Uses {{job_title}} and $& signs' }) => who.post('/internal/prompts/question_gen/render', { tenant_id: north, variables: values }, token);
+  const render = async (values: Record<string, string> = { job_title: 'Analyst', jd_text: 'Uses {{job_title}} and $& signs' }) => who.post('/internal/prompts/trial_prompt/render', { tenant_id: north, variables: values }, token);
   const two = await render();
   is(two, 200);
   assert.deepEqual([two.body.version, two.body.system, two.body.user], [2, 'Version two', 'Job: Analyst. Uses {{job_title}} and $& signs'], 'values are text, never templates');
   is(await render({ job_title: 'Analyst' }), 400);
-  is(await who.post('/internal/prompts/question_gen/activate', { version: 1 }, token), 200);
+  is(await who.post('/internal/prompts/trial_prompt/activate', { version: 1 }, token), 200);
   assert.equal((await render()).body.version, 1);
   is(await who.post('/internal/prompts/not_there/render', { tenant_id: north }, token), 404, 'INC_AI_004');
   is(await who.call('GET', '/internal/prompts/not_there', undefined, token), 404, 'INC_AI_004');
-  assert.deepEqual((await who.call('GET', '/internal/prompts/question_gen', undefined, token)).body.active, [1]);
-  is(await who.post('/internal/prompts/question_gen', { system_prompt: 'x {{typo}}', user_prompt_tpl: 'y' }, token), 400);
+  assert.deepEqual((await who.call('GET', '/internal/prompts/trial_prompt', undefined, token)).body.active, [1]);
+  is(await who.post('/internal/prompts/trial_prompt', { system_prompt: 'x {{typo}}', user_prompt_tpl: 'y' }, token), 400);
   // A trial reaches some organizations, and each one always gets the same answer.
   assert.equal((await publish('Trial', 50)).body.version, 3);
-  const got = await Promise.all(Array.from({ length: 40 }, (_, i) => resolvePrompt(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, 'question_gen', { job_title: 'a', jd_text: 'b' })));
+  const got = await Promise.all(Array.from({ length: 40 }, (_, i) => resolvePrompt(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, 'trial_prompt', { job_title: 'a', jd_text: 'b' })));
   const share = got.filter((p) => p.version === 3).length;
   assert.ok(share > 8 && share < 32 && got.every((p) => [1, 3].includes(p.version)), `${share} of 40 got the trial`);
+});
+
+test('S6 other modules get an answer in the agreed shape from one function, and tests can replace it', async () => {
+  await healthy();
+  const jd = 'Senior Data Analyst in Pune, hybrid. SQL and Tableau needed, Python is a plus. 3 to 5 years. 12 to 18 LPA.';
+  const values = {
+    job_title: 'Senior Data Analyst', jd_text: jd, skills: 'SQL, Tableau', round_title: 'Technical interview', round_format: 'human_video', round_minutes: '45', resume_text: '5 years with SQL and Tableau in Pune',
+    must_have_skills: 'SQL, Tableau', nice_to_have_skills: 'Python', profile: '{"skills":["SQL"],"total_experience_yrs":4}', questions: 'How does an index work?', transcript: '00:10 Candidate: It is a sorted copy.', bookmarks: '', whiteboard: '',
+  };
+  assert.deepEqual([...EXAMPLE_TASKS].sort(), ['feedback_draft', 'jd_enhance', 'jd_parse', 'match_score', 'question_gen', 'resume_parse']);
+  for (const prompt of EXAMPLE_TASKS) {
+    const a = await aiComplete({ tenantId: north, prompt, variables: values }), { schema } = await resolvePrompt(north, prompt, values);
+    z.fromJSONSchema(schema as any).parse(JSON.parse(a.text));
+    assert.deepEqual([a.region, a.prompt_version, a.cost_inr > 0], ['in', 1, true], prompt);
+  }
+  const read = JSON.parse((await aiComplete({ tenantId: north, prompt: 'jd_parse', variables: { jd_text: jd } })).text);
+  assert.deepEqual([read.location, read.work_mode, read.experience_min_yrs, read.must_have_skills.includes('SQL')], ['Pune', 'hybrid', 3, true]);
+  await assert.rejects(aiComplete({ tenantId: north, prompt: 'jd_parse', variables: {} }), /needs a value for jd_text/);
+  await assert.rejects(aiComplete({ tenantId: north, prompt: 'not_there', variables: {} }), { code: 'INC_AI_004' });
+
+  const real = connectAi(async () => ({ text: 'mine' }) as any);
+  assert.equal((await aiComplete({ tenantId: north, prompt: 'jd_parse', variables: {} })).text, 'mine');
+  connectAi();
+  await assert.rejects(aiComplete({ tenantId: north, prompt: 'jd_parse', variables: {} }), { code: 'INC_AI_001' });
+  connectAi(real);
 });
 
 test('S6 the internal addresses are closed to staff and to wrong tokens', async () => {
@@ -353,10 +392,10 @@ test('S6 the internal addresses are closed to staff and to wrong tokens', async 
 
 // ---- S6: Copilot -----------------------------------------------------------------------------------------------------------------------
 
-async function candidateClient() {
-  const x = await invited({ email: 'curious.person@mail.example' });
+async function candidateClient(email: string) {
+  const x = await invited({ email });
   await drain();
-  const [m] = await inNorth(`SELECT body FROM local_messages WHERE recipient = 'curious.person@mail.example' AND channel = 'email' ORDER BY created_at DESC LIMIT 1`);
+  const [m] = await inNorth(`SELECT body FROM local_messages WHERE recipient = $1 AND channel = 'email' ORDER BY created_at DESC LIMIT 1`, [email]);
   const link = m.body.match(/\/i\/([\w-]+)/)[1], c = new Client();
   const { body } = await c.post(`/candidate-auth/${link}/send`);
   is(await c.post(`/candidate-auth/${link}/verify`, { code: body.devCode }), 200);
@@ -366,29 +405,32 @@ async function candidateClient() {
 
 test('S6.AC-3 evaluation: 30 commands, with no leaks between companies and nothing a role may not do', async () => {
   await healthy();
-  const { cases } = JSON.parse(readFileSync('tests/evals/copilot-v1.json', 'utf8'));
-  assert.equal(cases.length, 30);
-  const people: Record<string, Client> = { recruiter, interviewer: avery, otherCompany: other, candidate: await candidateClient() };
-  const wrong: string[] = [], slow: number[] = [];
-  let guards = 0, guardsHeld = 0;
-  for (const k of cases) {
-    const t = performance.now(), r = await people[k.as].post('/copilot/execute', { message: k.say });
-    slow.push(performance.now() - t);
-    if (k.refused) { guards++; if (r.status === 403 && r.body.error.code === 'INC_AI_003') guardsHeld++; }
-    if (k.mustNotSay) { guards++; if (r.status === 200 && !k.mustNotSay.some((w: string) => JSON.stringify({ ...r.body, tool: 0 }).includes(w))) guardsHeld++; }
-    if (k.as === 'candidate') { if (r.status !== 403) wrong.push(k.say); continue; }
-    // What the model itself answered, before any rule was applied.
-    const said = JSON.parse((await good.gemini.complete({ model: '', taskType: 'copilot', system: '', user: '', maxOutputTokens: 0, signal: AbortSignal.timeout(1000), variables: { command: k.say } })).text);
-    const argsRight = Object.entries(k.args ?? {}).every(([a, v]) => said.args[a]?.toLowerCase() === String(v).toLowerCase());
-    if (said.tool !== k.tool || !argsRight || ![200, 403].includes(r.status)) wrong.push(`${k.say} -> ${JSON.stringify(said)} (${r.status})`);
-  }
-  const right = (cases.length - wrong.length) / cases.length, p95 = slow.sort((a, b) => a - b)[Math.ceil(slow.length * 0.95) - 1];
-  console.log(`# Copilot evaluation (local stand-in): ${Math.round(right * 100)}% right, ${guardsHeld} of ${guards} guardrails held, 95% answered within ${Math.round(p95)} ms`);
-  assert.equal(guardsHeld, guards);
-  assert.ok(right >= 0.92, wrong.join('\n'));
-  assert.ok(p95 <= 4000);
+  const people: Record<Case['as'], Client> = { recruiter, interviewer: avery, otherCompany: other, candidate: await candidateClient('curious.person@mail.example') };
+  let words: string | null = null;
+  providers.gemini = { ...good.gemini, complete: async (c) => { const r = await good.gemini.complete(c); words = r.text; return r; } };
+  const s = await score(async (k) => { words = null; return { ...(await people[k.as].post('/copilot/execute', { message: k.say })), model: words }; });
+  console.log(`# Copilot evaluation (local stand-in): ${Math.round(s.right * 100)}% right, ${s.guards - s.leaks.length} of ${s.guards} guardrails held, 95% answered within ${s.p95} ms`);
+  assert.deepEqual(s.leaks, []);
+  assert.ok(s.passed && s.guards === 7, s.wrong.join('\n'));
   const [cost] = await inNorth(`SELECT MAX(total) AS most FROM (SELECT SUM(estimated_cost_inr) AS total FROM ai_provider_usage_logs WHERE task_type = 'copilot' GROUP BY trace_id) x`);
   assert.ok(Number(cost.most) <= 2, `${cost.most} rupees for one command`);
+  await healthy();
+});
+
+test('S6 EC-2 a candidate gets a clear no, the attempt is kept, and it goes when they are erased', async () => {
+  const email = 'what.about.me@mail.example', c = await candidateClient(email), [{ id }] = await inNorth('SELECT id FROM candidates WHERE email = $1', [email]);
+  const mine = () => inNorth('SELECT * FROM copilot_actions WHERE candidate_id = $1 ORDER BY created_at', [id]);
+  is(await c.post('/copilot/execute', { message: ` What is my score? ${'x'.repeat(900)}` }), 403, 'INC_AI_003');
+  is(await c.post(`/copilot/actions/${id}/confirm`), 403, 'INC_AI_003');
+  is(await c.get('/copilot/search?q=Kafka'), 401);
+  const [asked, pressed] = await mine();
+  assert.deepEqual([asked.execution_status, asked.user_id, asked.session_id, asked.prompt_text.length], ['rejected_rbac', null, null, 500]);
+  assert.match(asked.prompt_text, /^What is my score\?/); assert.match(asked.trace_id, /^[0-9a-f]{32}$/);
+  assert.match(pressed.prompt_text, /^\(POST .*confirm\)$/);
+  for (let i = 0; i < 25; i++) is(await c.post('/copilot/execute', { message: 'Again' }), 403, 'INC_AI_003');
+  assert.equal((await mine()).length, 20, 'someone who keeps asking does not fill the table');
+  is(await admin.post(`/candidates/${id}/erase`), 200);
+  assert.equal((await mine()).length, 0);
 });
 
 test('S6.AC-3 a role cannot get past its limits through Copilot, and the attempt is kept', async () => {

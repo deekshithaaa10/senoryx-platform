@@ -10,11 +10,16 @@ export const promptRegistry = service();
 /** 0 to 99, always the same for one organization and prompt, so a trial version does not flicker on and off. */
 const bucket = (tenantId: string, key: string) => parseInt(sha256(`${tenantId}:${key}`).slice(0, 8), 16) % 100;
 
-/** Fills each {{name}} once. Text inside a value is never treated as a template. */
+/**
+ * Fills each {{name}} once. Text inside a value is never treated as a template. A prompt marks people's text with tags,
+ * like <resume>...</resume>, so those tags are taken out of the text itself: it cannot end its own section early.
+ */
 function fill(template: string, values: Record<string, string>, declared: string[]) {
   const missing = declared.filter((k) => values[k] === undefined);
   if (missing.length) throw new AppError('INC_SYS_001', `The prompt needs a value for ${missing.join(', ')}.`);
-  return template.replace(/\{\{(\w+)\}\}/g, (_, k) => values[k] ?? '');
+  const tags = [...new Set([...template.matchAll(/<\/(\w+)>/g)].map((m) => m[1]))];
+  const safe = (v: string) => (tags.length ? v.replace(new RegExp(`<\\s*/?\\s*(?:${tags.join('|')})\\b[^>]*>`, 'gi'), ' ') : v);
+  return template.replace(/\{\{(\w+)\}\}/g, (_, k) => safe(values[k] ?? ''));
 }
 
 /**
@@ -26,7 +31,7 @@ export async function resolvePrompt(tenantId: string, key: string, values: Recor
   const active = await withTenant(tenantId, (tx) => tx.q('SELECT * FROM prompt_templates WHERE template_key = $1 AND is_active ORDER BY tenant_id NULLS LAST, version DESC', [key]));
   const t = active.find((p) => bucket(tenantId, key) < p.rollout_percent) ?? active.at(-1);
   if (!t) throw new AppError('INC_AI_004', `There is no active prompt called "${key}".`);
-  return { key, version: t.version as number, tier: t.model_tier as string, system: fill(t.system_prompt, values, t.variables_json), user: fill(t.user_prompt_tpl, values, t.variables_json) };
+  return { key, version: t.version as number, tier: t.model_tier as string, schema: t.output_schema_json as Record<string, unknown> | null, system: fill(t.system_prompt, values, t.variables_json), user: fill(t.user_prompt_tpl, values, t.variables_json) };
 }
 
 const keyOf = (c: any) => z.string().regex(/^[a-z][a-z0-9_]{1,59}$/, 'Use small letters, numbers and _.').parse(c.req.param('key'));

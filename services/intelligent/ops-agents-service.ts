@@ -4,6 +4,7 @@ import { log } from '../../packages/server-kit/log.ts';
 import { alert, audit, queueTask, when } from '../../packages/server-kit/records.ts';
 import { traceId, withTrace } from '../../packages/server-kit/trace.ts';
 import { sendInvite } from '../core-node/interviews-room-service.ts';
+import { MARKED_AS_SPAM } from '../core-node/notification-service.ts';
 
 // Four small agents that watch for things going wrong. Each may only make a safe, repeatable fix. Anything that
 // needs judgement becomes one Work Queue task for a person. Every run leaves a row in `ops_agent_runs`, which
@@ -79,7 +80,7 @@ export async function recoverDelivery(tenantId: string, e: { delivery_id: string
 
     const rule = await tx.one(`SELECT fallback_enabled FROM notification_rules WHERE trigger_event = 'candidate_invite'`);
     // Someone who marked us as spam should not get the same message on their phone.
-    const allowed = iv.phone_e164 && (rule?.fallback_enabled ?? true) && !/complaint/i.test(d.error_detail ?? '');
+    const allowed = iv.phone_e164 && (rule?.fallback_enabled ?? true) && d.error_detail !== MARKED_AS_SPAM;
     for (const only of allowed ? (['sms', 'whatsapp'] as const) : []) {
       if (tried.some((t) => t.channel === only) || !(await sendInvite(tx, tenantId, iv.id, 'resend', { only, root }))) continue;
       return record(tx, tenantId, { ...run, action: `Sent a new link by ${CHANNEL[only]} instead`, outcome: 'auto_fixed', history: `Sent ${iv.full_name}'s interview link by ${CHANNEL[only]}, because the ${channel} did not arrive` });
@@ -178,6 +179,7 @@ async function watchCompliance() {
 
   // Copilot chats follow the same retention period as everything else.
   await withSystem((tx) => tx.q(`DELETE FROM copilot_sessions c USING tenant_settings s WHERE s.tenant_id = c.tenant_id AND c.last_active_at < NOW() - s.retention_days * INTERVAL '1 day'`));
+  await withSystem((tx) => tx.q(`DELETE FROM copilot_actions a USING tenant_settings s WHERE s.tenant_id = a.tenant_id AND a.candidate_id IS NOT NULL AND a.created_at < NOW() - s.retention_days * INTERVAL '1 day'`));
 }
 
 /** One agent failing does not stop the others. */

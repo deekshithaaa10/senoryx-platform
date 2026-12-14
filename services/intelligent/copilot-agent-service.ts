@@ -19,13 +19,19 @@ let api: (req: Request) => Response | Promise<Response> = () => { throw new Erro
 export const connectApi = (fetch: typeof api) => { api = fetch; };
 
 const member = staff('org_admin', 'recruiter', 'internal_interviewer', 'external_expert', 'ai_operator');
-/** Candidates have their own kind of session. They get a clear no, and the attempt is logged. */
+/** Candidates have their own kind of session. They get a clear no, and what they asked is kept (at most 20 an hour). */
 const copilotUser: MiddlewareHandler<Env> = async (c, next) => {
   try { await member(c, async () => {}); } catch (err) {
     if (!(err instanceof AppError) || err.code !== 'INC_AUTH_001') throw err;
     if (!(await candidate(c, async () => {}).then(() => true, () => false))) throw err;
-    log('warn', 'copilot_refused', { 'innoclique.tenant_id': actor(c).tenantId, candidate_id: actor(c).id, reason: 'candidate' });
-    throw new AppError('INC_AI_003', 'Copilot is only for the hiring team.');
+    const a = actor(c), no = 'Copilot is only for the hiring team.';
+    const asked = c.req.method === 'POST' ? await c.req.json().then((b) => String(b?.message ?? '').trim().slice(0, 500), () => '') : '';
+    await db(c, (tx) => tx.q(
+      `INSERT INTO copilot_actions (tenant_id, candidate_id, prompt_text, resolved_intent, execution_status, response_summary, trace_id)
+       SELECT $1, $2, $3, 'none', 'rejected_rbac', $4, $5 WHERE (SELECT COUNT(*) FROM copilot_actions WHERE candidate_id = $2 AND created_at > NOW() - INTERVAL '1 hour') < 20`,
+      [a.tenantId, a.id, asked || `(${c.req.method} ${c.req.path})`, no, traceId()]));
+    log('warn', 'copilot_refused', { 'innoclique.tenant_id': a.tenantId, 'innoclique.agent_name': 'copilot', candidate_id: a.id, reason: 'candidate' });
+    throw new AppError('INC_AI_003', no);
   }
   await next();
 };

@@ -25,6 +25,9 @@ export const config = {
   secret: loadSecret(),
   providerWebhookSecret: env.PROVIDER_WEBHOOK_SECRET,
   internalToken: env.INTERNAL_API_TOKEN,
+  /** Where the AI router answers. Without one, your own computer uses saved answers and a server has no AI. */
+  aiRouterUrl: env.AI_ROUTER_URL ?? (isLocal ? 'stand-in' : undefined) as string | undefined,
+  aiDeadlineMs: 25_000,
   bucket: env.S3_BUCKET ?? 'local-files',
   maxUploadBytes: 10 * 1024 * 1024,
   consentPolicyVersion: '2026-12',

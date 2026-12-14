@@ -22,7 +22,7 @@ export function JobForm({ job, onClose, onSaved }: { job?: any; onClose: () => v
     positions: str(job?.positions_target ?? 1), benchmark: str(job?.benchmark_score ?? 75), jd: str(job?.jd_raw_text), must: (job?.must_have_skills ?? []) as string[], nice: (job?.nice_to_have_skills ?? []) as string[],
     urgency: job?.urgency ?? 'standard', target: str(job?.target_fill_date), status: job?.status ?? 'open',
   });
-  const [rounds, setRounds] = useState<any[]>(START_ROUNDS);
+  const [rounds, setRounds] = useState<any[]>(START_ROUNDS), [readBy, setReadBy] = useState('');
   const { busy, run } = useAction(), file = useRef<HTMLInputElement>(null);
   const set = (k: keyof typeof f) => (e: any) => setF({ ...f, [k]: e?.target ? e.target.value : e });
 
@@ -31,6 +31,7 @@ export function JobForm({ job, onClose, onSaved }: { job?: any; onClose: () => v
       ...x, jd: r.text, title: r.title ?? x.title, location: r.location ?? x.location, work_mode: r.work_mode ?? x.work_mode, must: r.must_have_skills, nice: r.nice_to_have_skills,
       min: str(r.experience_min_yrs), max: str(r.experience_max_yrs), ctcMin: r.ctc_min_inr ? lakh(r.ctc_min_inr) : '', ctcMax: r.ctc_max_inr ? lakh(r.ctc_max_inr) : '',
     }));
+    setReadBy(r.read_by);
     setStep(1);
   };
   const read = (from?: File) => run(async () => fill(from ? await sendFile('/jobs/parse-jd', from) : await post('/jobs/parse-jd', { text: f.jd })));
@@ -55,6 +56,7 @@ export function JobForm({ job, onClose, onSaved }: { job?: any; onClose: () => v
   );
   return (
     <Modal wide title={job ? 'Edit job' : 'Check the details'} onClose={onClose} onSubmit={save} footer={<>{!job && <Button onClick={() => setStep(0)}>Back</Button>}<Button kind="primary" type="submit" busy={busy}>{job ? 'Save changes' : 'Create job'}</Button></>}>
+      {readBy && <p className="mb-4 rounded-lg bg-panel2 px-3 py-2 text-[.88rem] text-muted">{readBy === 'ai' ? 'AI read the description and filled in these details.' : 'AI is not available, so these details were picked out by simple rules.'} Check them before you save.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Job title" className="sm:col-span-2"><input className="input" required minLength={2} value={f.title} onChange={set('title')} /></Field>
         <Field label="Department"><input className="input" value={f.department} onChange={set('department')} /></Field>

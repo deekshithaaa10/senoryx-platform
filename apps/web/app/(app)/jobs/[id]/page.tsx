@@ -1,5 +1,5 @@
 'use client';
-import { ArrowDown, ArrowUp, FileUp, Pencil, Plus, Trash2, UserPlus, Wand2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check as Tick, FileUp, Pencil, Plus, Sparkles, Trash2, UserPlus, Wand2 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -41,26 +41,31 @@ function Rounds({ job, reload }: { job: any; reload: () => void }) {
   return (
     <div className="space-y-5">
       {job.rounds.map((r: any, i: number) => {
-        const ai = r.interview_mode !== 'human_video';
+        const ai = r.interview_mode !== 'human_video', waiting = r.questions.filter((q: any) => q.review_status === 'suggested').length, editable = open && r.kit_status !== 'approved';
         return (
           <Card key={r.id} title={<>{i + 1}. {r.title}</>} sub={<>{label(r.interview_mode)} · {r.duration_minutes} min · Pass at {r.passing_score}{!ai && ` · ${POOLS.find(([k]) => k === r.interviewer_pool)?.[1]}`}</>}
             action={<><Status v={r.kit_status} />{open && <>
               <Button kind="ghost" size="icon" aria-label="Move up" disabled={!i || busy} onClick={() => move(i, -1)}><ArrowUp size={16} /></Button><Button kind="ghost" size="icon" aria-label="Move down" disabled={i === job.rounds.length - 1 || busy} onClick={() => move(i, 1)}><ArrowDown size={16} /></Button>
               <Button kind="ghost" size="icon" aria-label={`Edit ${r.title}`} onClick={() => setEditing(r)}><Pencil size={16} /></Button>{!r.interviews && <Button kind="ghost" size="icon" aria-label={`Remove ${r.title}`} onClick={() => setRemove({ kind: 'round', ...r })}><Trash2 size={16} /></Button>}</>}</>}>
             {ai && <p className="mb-3 rounded-lg bg-panel2 px-3 py-2 text-[.88rem] text-muted">AI interviews are not switched on yet. You can prepare the questions now, or change this round to a video interview.</p>}
+            {open && !r.interviews && r.suggested_passing_score != null && (
+              <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-panel2 px-3 py-2 text-[.88rem]"><span className="min-w-0 flex-1"><b>AI suggests passing at {r.suggested_passing_score}.</b> {r.suggested_passing_reason}</span>
+                {r.suggested_passing_score === r.passing_score ? <span className="text-muted">Same as now</span> : <Button size="sm" disabled={busy} onClick={() => act(() => patch(`/rounds/${r.id}`, { passing_score: r.suggested_passing_score }), 'Pass mark changed.')}>Use {r.suggested_passing_score}</Button>}</div>
+            )}
             {r.questions.length ? (
               <ol className="divide-y">{r.questions.map((q: any, n: number) => (
                 <li key={q.id} className="flex gap-3 py-3 first:pt-0"><span className="num w-5 shrink-0 text-dim">{n + 1}</span>
                   <details className="min-w-0 flex-1"><summary className="font-medium marker:text-dim">{q.question_text}</summary><div className="prose-text mt-2 text-[.9rem] text-muted"><b className="text-fg">A good answer:</b> {q.sample_answer || 'Not written yet.'}{q.scoring_rubric && <><br /><b className="text-fg">How to score:</b> {q.scoring_rubric}</>}</div></details>
-                  <span className="hidden sm:block"><Badge>{label(q.question_type)}</Badge></span>{open && r.kit_status !== 'approved' && <span className="flex shrink-0 items-start"><Button kind="ghost" size="icon" className="-mt-1.5" aria-label="Edit question" onClick={() => setAsk({ round: r, question: q })}><Pencil size={15} /></Button><Button kind="ghost" size="icon" className="-mt-1.5" aria-label="Remove question" onClick={() => setRemove({ kind: 'question', ...q })}><Trash2 size={15} /></Button></span>}</li>
+                  {q.review_status === 'suggested' && <span><Badge t="warn">AI suggestion</Badge></span>}<span className="hidden sm:block"><Badge>{label(q.question_type)}</Badge></span>{editable && <span className="flex shrink-0 items-start">{q.review_status === 'suggested' && <Button kind="ghost" size="icon" className="-mt-1.5" disabled={busy} aria-label="Accept question" title="Accept" onClick={() => act(() => patch(`/questions/${q.id}`, { review_status: 'accepted' }), 'Question accepted.')}><Tick size={16} /></Button>}<Button kind="ghost" size="icon" className="-mt-1.5" aria-label="Edit question" onClick={() => setAsk({ round: r, question: q })}><Pencil size={15} /></Button><Button kind="ghost" size="icon" className="-mt-1.5" aria-label="Remove question" onClick={() => setRemove({ kind: 'question', ...q })}><Trash2 size={15} /></Button></span>}</li>
               ))}</ol>
             ) : <p className="text-muted">No questions yet. Interviewers see these during the call.</p>}
             {open && <div className="mt-4 flex flex-wrap gap-2">
-              {r.kit_status !== 'approved' && <><Button size="sm" disabled={busy} title="Picks questions from the question bank that fit this job’s skills" onClick={() => act(() => post(`/rounds/${r.id}/suggest`), (x: any) => (x.added ? `Added ${count(x.added, 'question')} from the bank.` : 'No more matching questions in the bank.'))}><Wand2 size={15} />Suggest from the bank</Button>
+              {editable && <><Button size="sm" disabled={busy} title="Writes questions for this round from the job description. You choose which to keep." onClick={() => act(() => post(`/rounds/${r.id}/generate-questions`), (x: any) => `AI suggested ${count(x.questions.length, 'question')}. Accept the ones you want.`)}><Sparkles size={15} />Generate with AI</Button><Button size="sm" disabled={busy} title="Picks questions from the question bank that fit this job’s skills" onClick={() => act(() => post(`/rounds/${r.id}/suggest`), (x: any) => (x.added ? `Added ${count(x.added, 'question')} from the bank.` : 'No more matching questions in the bank.'))}><Wand2 size={15} />Suggest from the bank</Button>
               <Button size="sm" onClick={() => setBank(r)}>Choose from the bank</Button><Button size="sm" onClick={() => setAsk({ round: r })}><Plus size={15} />Write a question</Button></>}
               <span className="flex-1" />
               {r.questions.length > 0 && r.kit_status === 'draft' && <Button size="sm" disabled={busy} onClick={() => act(() => patch(`/rounds/${r.id}`, { kit_status: 'in_review' }), 'Sent for approval.')}>Ask for approval</Button>}
-              {r.questions.length > 0 && r.kit_status !== 'approved' && <Button size="sm" kind="primary" disabled={busy} onClick={() => act(() => patch(`/rounds/${r.id}`, { kit_status: 'approved' }), 'Questions approved.')}>Approve questions</Button>}
+              {waiting > 0 && editable && <span className="self-center text-[.84rem] text-muted">Accept or remove {count(waiting, 'AI suggestion')} first</span>}
+              {r.questions.length > 0 && r.kit_status !== 'approved' && <Button size="sm" kind="primary" disabled={busy || waiting > 0} onClick={() => act(() => patch(`/rounds/${r.id}`, { kit_status: 'approved' }), 'Questions approved.')}>Approve questions</Button>}
               {r.kit_status === 'approved' && (r.interviews ? <span className="text-[.88rem] text-muted">Interviews are booked, so only the round’s name can change.</span> : <Button size="sm" kind="ghost" disabled={busy} onClick={() => act(() => patch(`/rounds/${r.id}`, { kit_status: 'draft' }), 'Back to draft.')}>Back to draft</Button>)}
             </div>}
           </Card>
@@ -159,16 +164,24 @@ function Ranking({ id }: { id: string }) {
 }
 
 function Details({ job: j, reload }: { job: any; reload: () => void }) {
-  const file = useRef<HTMLInputElement>(null), { busy, run } = useAction();
+  const file = useRef<HTMLInputElement>(null), { busy, run } = useAction(), [better, setBetter] = useState<string | null>(null), editable = j.moves.length > 0;
+  const improve = () => run(async () => setBetter((await post(`/jobs/${j.id}/enhance-description`)).description));
+  const keep = () => run(async () => { await patch(`/jobs/${j.id}`, { jd_raw_text: better, version: j.version }); setBetter(null); reload(); }, 'Description saved.');
   const range = (a: any, b: any, f: (n: any) => any = (n) => n) => (a == null && b == null ? null : a == null ? `Up to ${f(b)}` : b == null ? `From ${f(a)}` : `${f(a)} to ${f(b)}`);
   const exp = range(j.experience_min_yrs, j.experience_max_yrs), pay = range(j.ctc_min_inr, j.ctc_max_inr, lakh);
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1fr_380px]">
-      <Card title="Job description">{j.jd_raw_text ? <div className="prose-text">{j.jd_raw_text}</div> : <p className="text-muted">No description yet. Add one before opening the job, or attach a file to fill it in.</p>}</Card>
+      {better != null && (
+        <Modal wide title="Improved description" onClose={() => setBetter(null)} onSubmit={keep} footer={<><Button onClick={() => setBetter(null)}>Discard</Button><Button kind="primary" type="submit" busy={busy}>Use this description</Button></>}>
+          <Field label="AI’s version" hint="Check that no requirement was added or lost. You can edit it before you use it."><textarea className="input" required minLength={20} rows={12} value={better} onChange={(e) => setBetter(e.target.value)} /></Field>
+          <h3 className="mb-2 mt-5">What you have now</h3><div className="prose-text text-muted">{j.jd_raw_text}</div>
+        </Modal>
+      )}
+      <Card title="Job description" action={editable && j.jd_raw_text && <Button size="sm" busy={busy} onClick={improve}><Sparkles size={15} />Improve with AI</Button>}>{j.jd_raw_text ? <div className="prose-text">{j.jd_raw_text}</div> : <p className="text-muted">No description yet. Add one before opening the job, or attach a file to fill it in.</p>}</Card>
       <div className="space-y-5">
         <Card title="At a glance"><Facts rows={[['Employment', label(j.employment_type)], ['Experience', exp && `${exp} years`], ['Pay', pay && `₹${pay} lakh a year`], ['Positions', j.positions_target], ['Ranking target', j.benchmark_score], ['Fill by', j.target_fill_date && date(j.target_fill_date)], ['Created', date(j.created_at)]]} /></Card>
         <Card title="Must-have skills"><Skills list={j.must_have_skills} />{j.nice_to_have_skills.length > 0 && <><h3 className="mb-2 mt-5">Nice to have</h3><Skills list={j.nice_to_have_skills} /></>}</Card>
-        <Card title="Files" action={j.moves.length > 0 && <Button size="sm" busy={busy} onClick={() => file.current?.click()}><FileUp size={15} />Add a file</Button>}>
+        <Card title="Files" action={editable && <Button size="sm" busy={busy} onClick={() => file.current?.click()}><FileUp size={15} />Add a file</Button>}>
           {j.documents.length ? <ul className="space-y-2">{j.documents.map((d: any) => <li key={d.id}><a className="break-all text-link" href={`/api/job-documents/${d.id}`}>{d.file_name}</a>{d.parse_status === 'failed' && <div className="text-[.84rem] text-dim">No text could be read from this file.</div>}</li>)}</ul> : <p className="text-muted">No files.</p>}
           <input ref={file} type="file" hidden accept=".pdf,.docx,.txt" onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x) run(async () => { await sendFile(`/jobs/${j.id}/documents`, x); reload(); }, 'File added.'); }} />
         </Card>

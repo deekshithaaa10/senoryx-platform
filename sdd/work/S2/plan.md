@@ -41,6 +41,11 @@ Stack skills that apply: `node-backend`, `react-typescript`, `data-migrations`, 
 C2 no longer blocks S2. The app already has `npm install`, `npm test`, `npm run db:reset`, a local
 database, sample data and sample sign-in. Only the AI stand-in was missing, and T6 adds it.
 
+**Since 2026-12-14:** Akhil's router exists on the branch `AKHIL`. T6 to T8 are on `suhas/s2-ai`, which holds
+`suhas/s2-jobs` and that branch, and reach `main` after both. The router wants the company, the task and plain
+text values, and puts the answer in `text`; the AI tests and their pretend router were changed to match.
+`tests/s2-ai-router.test.ts` goes through the real router.
+
 ## Approach
 S2 extends `services/core-node/jobs-questions-service.ts` and follows its patterns:
 - a route checks the role with `staff(...HIRING)`, then the body with Zod;
@@ -80,7 +85,7 @@ Each is small and needs its owner's yes in the pull request.
 | `package.json`, `.gitignore`, `reports/.gitkeep` | Deekshitha | `npm test` also writes `reports/junit.xml`, which the gates read |
 | `tests/platform.test.ts` | Deekshitha | Set-up switches `ai_interviews` on for the sample company. Without that, BR-4 fails 14 of her 25 tests, because they create an AI round. Three expected codes change: reorder after booking `INC_JOB_004`, deleting a booked round `INC_JOB_006`, stale save `INC_JOB_008` |
 | `packages/server-kit/files.ts` | Deekshitha | An upload is refused once more than 10 MB has arrived, and a cut-off upload returns 400 instead of 500. This also protects resume uploads |
-| `packages/server-kit/ai.ts`, `.env.example` | Akhil | New: `aiComplete()`, its stand-in and the router's address |
+| `packages/server-kit/ai.ts`, `.env.example`, `packages/server-kit/config.ts` | Akhil | New: `aiComplete()`, its stand-in, the router's address and the AI deadline |
 | `packages/shared-contracts/events.json` | Akhil | Two new job events |
 | `services/core-node/interviews-room-service.ts` | Praneeth | The interview page lists only accepted questions, and booking on a `filled` or `closed` job no longer says "Reopen it" |
 
@@ -145,7 +150,9 @@ second. T9 waits for the real router.
 - `services/core-node/jobs-ai.ts`
 - `services/core-node/candidates-pipeline-service.ts` — only to stop marking a job `filled` automatically
 - `services/core-node/interviews-room-service.ts` — only the question list and the "Reopen it" message
+- `services/core-node/publish-prompts.ts` — puts S2's three prompts in Akhil's prompt registry
 - `packages/server-kit/ai.ts`
+- `packages/server-kit/config.ts` — only the AI router's address and the AI deadline
 - `packages/server-kit/files.ts` — only the upload limit and cut-off uploads
 - `packages/shared-contracts/error-codes.json` — only the `INC_JOB_*` entries
 - `packages/shared-contracts/events.json` — only the two new job events

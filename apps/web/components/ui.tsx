@@ -94,7 +94,7 @@ export function Check({ checked, onChange, children, disabled }: { checked: bool
 export function Switch({ on, onChange, label: text, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={text} disabled={disabled} onClick={() => onChange(!on)}
-      className={`relative h-6 w-11 rounded-full border transition-colors disabled:opacity-60 ${on ? 'border-transparent bg-green' : 'border-line2 bg-panel2'}`}>
+      className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-60 ${on ? 'border-transparent bg-green' : 'border-line2 bg-panel2'}`}>
       <span className={`absolute top-[3px] size-4 rounded-full transition-all ${on ? 'left-[23px] bg-[#07140a]' : 'left-[3px] bg-[var(--dim)]'}`} />
     </button>
   );

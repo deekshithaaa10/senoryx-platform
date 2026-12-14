@@ -40,11 +40,12 @@ const WAYS = [['email_enabled', 'Email'], ['sms_enabled', 'SMS'], ['whatsapp_ena
 const STAFF = ['invite_bounced', 'scheduling_conflict', 'overdue_feedback', 'scorecard_ready'];
 function Rules({ canEdit }: { canEdit: boolean }) {
   const list = useApi<any[]>('/notification-rules'), { busy, run } = useAction();
-  const on = (r: any, k: string, v: boolean) => run(async () => { await put(`/notification-rules/${r.id}`, { ...Object.fromEntries(WAYS.map(([w]) => [w, r[w]])), [k]: v }); await list.mutate(); });
-  return <Load from={list}>{(rows) => <Card flush title="What gets sent" sub={canEdit ? 'Turn each kind of message on or off.' : 'Only an organization admin can change these.'}><table className="table"><thead><tr><th>When</th>{WAYS.map(([, t]) => <th key={t}>{t}</th>)}</tr></thead><tbody>{rows.map((r) => {
+  const on = (r: any, k: string, v: boolean) => run(async () => { await put(`/notification-rules/${r.id}`, { ...Object.fromEntries(WAYS.map(([w]) => [w, r[w]])), fallback_enabled: r.fallback_enabled, [k]: v }); await list.mutate(); });
+  return <Load from={list}>{(rows) => { const invite = rows.find((r) => r.trigger_event === 'candidate_invite'); return <div className="space-y-5"><Card flush title="What gets sent" sub={canEdit ? 'Turn each kind of message on or off.' : 'Only an organization admin can change these.'}><table className="table"><thead><tr><th>When</th>{WAYS.map(([, t]) => <th key={t}>{t}</th>)}</tr></thead><tbody>{rows.map((r) => {
     const staff = STAFF.includes(r.trigger_event);
     return <tr key={r.id}><td><b className="font-semibold">{label(r.trigger_event)}</b><div className="text-[.84rem] text-dim">{staff ? 'To your team' : 'To the candidate'}</div></td>{WAYS.map(([k, t]) => <td key={k}>{(staff ? ['email_enabled', 'in_app_enabled'] : ['email_enabled', 'sms_enabled', 'whatsapp_enabled']).includes(k) ? <Switch on={r[k]} disabled={!canEdit || busy} label={`${label(r.trigger_event)} by ${t}`} onChange={(v) => on(r, k, v)} /> : null}</td>)}</tr>;
-  })}</tbody></table></Card>}</Load>;
+  })}</tbody></table></Card>
+    {invite && <Card><div className="flex items-center justify-between gap-6"><div><h3>If an invitation does not arrive, try another way</h3><p className="text-muted">Senoryx sends a new link by SMS, then WhatsApp, even if those are off above. If nothing gets through, it becomes a task in the work queue.</p></div><Switch on={invite.fallback_enabled} disabled={!canEdit || busy} label="Try another way when an invitation does not arrive" onChange={(v) => on(invite, 'fallback_enabled', v)} /></div></Card>}</div>; }}</Load>;
 }
 
 /** Only on your own computer: what would have been sent by email, SMS or WhatsApp. */

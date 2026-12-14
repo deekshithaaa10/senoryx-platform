@@ -1,12 +1,13 @@
 'use client';
 import {
-  Activity, BadgeCheck, BarChart3, Bell, BookOpen, Briefcase, Building2, CalendarClock, CreditCard, IndianRupee, LayoutDashboard, ListChecks, LogOut, Menu, Search, Settings, Users, Video, X,
+  Activity, BadgeCheck, BarChart3, Bell, BookOpen, Briefcase, Building2, CalendarClock, CreditCard, IndianRupee, LayoutDashboard, ListChecks, LogOut, Menu, Search, Settings, Sparkles, Users, Video, X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { post, useApi } from '@/lib/api';
 import { label } from '@/lib/format';
+import { Copilot } from './copilot';
 import { Logo, ThemePicker } from './theme';
 import { Avatar, Load, useAction } from './ui';
 
@@ -34,7 +35,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
 function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const path = usePathname(), router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [copilot, setCopilot] = useState(false);
   const { run } = useAction();
   const hiring = ['org_admin', 'recruiter'].includes(me.role);
   const nav = NAV[me.role] ?? [];
@@ -71,12 +72,14 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
       <header className="sticky top-0 z-20 flex h-[60px] items-center gap-3 border-b bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] px-4 backdrop-blur sm:px-7">
         <button className="btn btn-ghost btn-icon lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu size={20} /></button>
         <div className="flex-1">{hiring && <CommandBar go={(h) => router.push(h)} nav={nav} />}</div>
+        {me.tenant_id && <button className="btn btn-ghost" aria-label="Copilot" aria-expanded={copilot} onClick={() => setCopilot(!copilot)}><Sparkles size={18} strokeWidth={1.8} /><span className="hidden sm:inline">Copilot</span></button>}
         {me.tenant_id && (
           <Link href="/alerts" className="btn btn-ghost relative" aria-label={`Alerts, ${alerts.data?.unread ?? 0} unread`} aria-current={path === '/alerts' ? 'page' : undefined}>
             <Bell size={19} strokeWidth={1.8} />{Boolean(alerts.data?.unread) && <span className="num absolute right-1 top-0 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-green px-1 text-[.68rem] font-bold text-[#07140a]">{alerts.data!.unread}</span>}
           </Link>
         )}
       </header>
+      {copilot && <Copilot onClose={() => setCopilot(false)} />}
       <main className="mx-auto max-w-[1240px] px-4 pb-16 pt-6 sm:px-7">{children}</main>
     </div>
   );

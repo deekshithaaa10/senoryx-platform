@@ -19,8 +19,8 @@ If another program already uses port 3000, set `PORT` and `WEB_ORIGIN` first, fo
 |---|---|
 | `npm run dev` | Starts the website and the backend, and reloads when code changes |
 | `npm run build`, then `npm start` | Runs the faster, built version |
-| `npm test` | Checks the backend rules (69 tests). If it runs out of memory, use `npx tsx --test --test-force-exit --test-concurrency=2 tests/*.test.ts` |
-| `npm run eval:copilot` | Tries 30 Copilot commands and scores the answers. Free, unless you name a real model |
+| `npm test` | Checks the backend rules (84 tests). If it runs out of memory, use `npx tsx --test --test-force-exit --test-concurrency=2 tests/*.test.ts` |
+| `npm run eval:copilot` | Tries 58 Copilot requests, in two sets, and scores the answers. Free, unless you name a real model |
 | `npm run typecheck` | Checks the code for type mistakes |
 | `npm run db:reset` | Deletes local data. Sample data returns on the next start. Stop the site first |
 
@@ -35,12 +35,17 @@ If another program already uses port 3000, set `PORT` and `WEB_ORIGIN` first, fo
 
 Sign in as Jordan Lee and press **Copilot** at the top. Some things to type:
 
-- `Find people who know Kafka`
-- `Schedule Kabir with Avery` (it asks for the day and time)
-- `Message Maya: see you soon`
-- `Take the next task`
+- `Schedule an interview` (it asks who, with whom, and when, one question at a time)
+- `Reschedule Rohan's interview to Friday at 4pm`, then `make it 5pm`, then `yes`
+- `Find candidates for the Data Analyst job`, then `Move the first one to screening`
+- `Create a task to call Maya and assign it to Priya by Friday`
+- `Check pending tasks and interviews`
+- `How is recruitment going for the Data Analyst job?`
+- `Generate a recruitment report for the last 30 days`
 
-Copilot uses your own account for everything, so it can never do more than you can. It asks before it writes to anyone or books anything. Hiring decisions, cancelling and deleting are left to people.
+Copilot uses your own account for everything, so it can never do more than you can. It waits for a yes before it writes to anyone, books, moves or cancels an interview, changes where a candidate stands, or gives a task to someone else. It says something is done only after the backend confirms it. Deleting, and changing who has access, are left to people. "Meeting" means an interview with a candidate: there is no calendar for other meetings.
+
+On your computer, fixed patterns play the AI, so unusual wording may not be understood. A real model understands free wording, see [Connect real AI](#connect-real-ai).
 
 **Work queue > Automatic** shows what Senoryx handled by itself. When an invitation bounces, it tries SMS, then WhatsApp if the person agreed to it, and only then opens a task.
 
@@ -54,7 +59,7 @@ Copilot uses your own account for everything, so it can never do more than you c
 | `services/gateway` | Puts the services behind one address, and creates the sample data |
 | `services/workers` | Messages, webhooks, reminders, late feedback, deleting old recordings |
 | `packages/server-kit` | Database access, sign-in, errors, files, skill matching |
-| `db/migrations` | The PostgreSQL schema. 001 and 002 are the originals; 003 adds what the app needed, 400 adds the queue, alerts and Copilot, 401 adds the AI prompts and what real providers need, and 402 adds who may be messaged by phone |
+| `db/migrations` | The PostgreSQL schema. 001 and 002 are the originals; 003 adds what the app needed, 400 adds the queue, alerts and Copilot, 401 adds the AI prompts and what real providers need, 402 adds who may be messaged by phone, and 403 lets Copilot follow a conversation |
 | `tests` | Backend tests |
 
 ## Stand-ins to replace before real use

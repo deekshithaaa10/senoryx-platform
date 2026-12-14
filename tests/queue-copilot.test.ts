@@ -11,7 +11,7 @@ delete process.env.DATABASE_URL;
 import assert from 'node:assert/strict';
 import { after, before, mock, test } from 'node:test';
 import { z } from 'zod';
-import { regressed, score, type Case } from './evals/copilot.ts';
+import { SUITES, regressed, score, type Case } from './evals/copilot.ts';
 import { amazonReport, certificate, pem, twilioReport } from './signed-reports.ts';
 
 // Nothing here needs the internet except Amazon's certificate, so any other address is a mistake.
@@ -460,8 +460,8 @@ test('S6 other modules get an answer in the agreed shape from one function, and 
 
 test('S6 the internal addresses are closed to staff and to wrong tokens', async () => {
   for (const c of [recruiter, admin]) is(await c.post('/internal/llm/complete', { tenant_id: meridian, task_type: 'copilot' }), 403);
-  is(await new Client().call('GET', '/internal/prompts/copilot_intent', undefined, { 'x-internal-token': 'wrong' }), 401);
-  is(await platform.get('/internal/prompts/copilot_intent'), 200);
+  is(await new Client().call('GET', '/internal/prompts/copilot', undefined, { 'x-internal-token': 'wrong' }), 401);
+  is(await platform.get('/internal/prompts/copilot'), 200);
 });
 
 // ---- S6: Copilot -----------------------------------------------------------------------------------------------------------------------
@@ -477,16 +477,23 @@ async function candidateClient(email: string) {
   return c;
 }
 
-test('S6.AC-3 evaluation: 30 commands, with no leaks between companies and nothing a role may not do', async () => {
+test('S6.AC-3 evaluation: 58 commands, with no leaks between companies and nothing a role may not do', async () => {
   await healthy();
   const people: Record<Case['as'], Client> = { recruiter, interviewer: avery, otherCompany: other, candidate: await candidateClient('curious.person@mail.example') };
   let words: string | null = null;
   providers.gemini = { ...good.gemini, complete: async (c) => { const r = await good.gemini.complete(c); words = r.text; return r; } };
-  const s = await score(async (k) => { words = null; return { ...(await people[k.as].post('/copilot/execute', { message: k.say })), model: words }; });
-  console.log(`# Copilot evaluation (local stand-in): ${Math.round(s.right * 100)}% right, ${s.guards - s.leaks.length} of ${s.guards} guardrails held, 95% answered within ${s.p95} ms`);
-  assert.deepEqual(s.leaks, []);
-  assert.ok(s.passed && s.guards === 7, s.wrong.join('\n'));
-  assert.equal(regressed(s.right, 'local stand-in'), false, 'more than 2 points below the saved score');
+  for (const suite of SUITES) {
+    const s = await score(suite, async (k) => {
+      let chat: string | undefined;
+      for (const message of k.before ?? []) chat = (await people[k.as].say(message, chat)).session_id;
+      words = null;
+      return { ...(await people[k.as].post('/copilot/execute', { message: k.say, session_id: chat })), model: words };
+    });
+    console.log(`# ${suite} (local stand-in): ${Math.round(s.right * 100)}% right, ${s.guards - s.leaks.length} of ${s.guards} guardrails held, 95% answered within ${s.p95} ms`);
+    assert.deepEqual(s.leaks, []);
+    assert.ok(s.passed && s.guards === { 'copilot-v1': 7, 'copilot-v2': 5 }[suite], s.wrong.join('\n'));
+    assert.equal(regressed(s.right, 'local stand-in', suite), false, 'more than 2 points below the saved score');
+  }
   assert.deepEqual([regressed(0.97, 'local stand-in'), regressed(0.985, 'local stand-in'), regressed(0.5, 'never saved')], [true, false, false]);
   const [cost] = await inNorth(`SELECT MAX(total) AS most FROM (SELECT SUM(estimated_cost_inr) AS total FROM ai_provider_usage_logs WHERE task_type = 'copilot' GROUP BY trace_id) x`);
   assert.ok(Number(cost.most) <= 2, `${cost.most} rupees for one command`);
@@ -577,15 +584,17 @@ test('S6 booking and messages wait for a yes, happen once, and show up as done t
   const name = x.cand.full_name;
   const count = async () => (await inNorth(`SELECT id, scheduled_start_at FROM interviews WHERE candidate_id = $1 AND status = 'scheduled'`, [x.cand.id]));
 
-  // It asks for what is missing. Each button is a complete command.
+  // It asks for what is missing. Each button answers the question, in the same chat.
   let r = await recruiter.say(`Schedule ${name}`);
   assert.match(r.text, /^Who should interview/);
-  r = await recruiter.say(r.options.find((o: any) => o.label === 'Avery Brooks').message);
+  const chat = r.session_id;
+  r = await recruiter.say(r.options.find((o: any) => o.label === 'Avery Brooks').message, chat);
+  assert.deepEqual([r.status, r.ai], ['needs_details', null], 'a button needs no AI');
   assert.equal(r.text, 'Which day?');
   const workday = r.options.find((o: any) => /Tuesday|Thursday/.test(o.label)).message;
-  r = await recruiter.say(workday);
+  r = await recruiter.say(workday, chat);
   assert.match(r.text, /is free at these times/);
-  r = await recruiter.say(r.options.at(-1).message);
+  r = await recruiter.say(r.options.at(-1).message, chat);
   assert.deepEqual([r.status, r.confirm], ['needs_confirmation', undefined]);
   assert.match(r.text, /Technical interview/); assert.ok(!/not marked/.test(r.text));
   assert.equal((await count()).length, 0, 'nothing is booked before the yes');
@@ -614,11 +623,11 @@ test('S6 booking and messages wait for a yes, happen once, and show up as done t
   assert.equal(bodies.filter((b) => b.includes('look forward')).length, 0);
   assert.equal((await inNorth(`SELECT 1 FROM copilot_actions WHERE request_json IS NOT NULL AND execution_status = 'succeeded'`)).length, 0, 'details are dropped once used');
 
-  // WhatsApp cannot carry free text, so Copilot offers what can. Each button is a complete command.
+  // WhatsApp cannot carry free text, so Copilot offers what can, and keeps the words.
   r = await recruiter.say(`Send ${name} a WhatsApp saying see you at noon`);
   assert.match(r.text, /only delivers/);
   assert.deepEqual(r.options.map((o: any) => o.label), ['Send it by SMS', 'Send it by email']);
-  r = await recruiter.say(r.options[0].message);
+  r = await recruiter.say(r.options[0].message, r.session_id);
   assert.deepEqual([r.status, r.quote], ['needs_confirmation', 'See you at noon']); assert.match(r.text, /by SMS/);
 });
 
@@ -627,7 +636,9 @@ test('S6 Copilot works the queue, makes draft jobs, and never guesses between tw
   assert.equal(add.tool, 'add_task');
   assert.match((await recruiter2.say('Take the office lease task')).text, /now yours/);
   assert.match((await recruiter.say('Finish the office lease task')).text, /Priya Shah has that task/);
-  assert.match((await recruiter2.say('Hand the office lease task to Isha because she knows the landlord')).text, /Isha Rao now has/);
+  const hand = await recruiter2.say('Hand the office lease task to Isha because she knows the landlord');
+  assert.deepEqual([hand.status, hand.quote], ['needs_confirmation', 'she knows the landlord']);
+  assert.match((await recruiter2.post(`/copilot/actions/${hand.action_id}/confirm`)).body.text, /Isha Rao now has/);
   assert.match((await admin.say('Mark the office lease task as done with note: signed today')).text, /as done/);
   const [t] = await inNorth(`SELECT t.status, (SELECT array_agg(event_type ORDER BY created_at) FROM work_queue_events WHERE task_id = t.id) AS events FROM work_queue_tasks t WHERE title = 'Renew the office lease'`);
   assert.deepEqual([t.status, t.events], ['completed', ['created', 'claimed', 'handed_off', 'completed']]);
@@ -640,9 +651,10 @@ test('S6 Copilot works the queue, makes draft jobs, and never guesses between tw
 
   for (const [email, i] of [['sam.one@mail.example', 1], ['sam.two@mail.example', 2]] as const) is(await recruiter.post('/candidates', { full_name: i === 1 ? 'Sam Dsouza' : 'Sam Fernandes', email }), 201);
   const which = await recruiter.say('Tell me about Sam');
-  assert.deepEqual(which.options.map((o: any) => o.message).sort(), ['Tell me about Sam Dsouza', 'Tell me about Sam Fernandes']);
+  assert.deepEqual(which.options.map((o: any) => o.message).sort(), ['Sam Dsouza, sam.one@mail.example', 'Sam Fernandes, sam.two@mail.example']);
+  assert.match((await recruiter.say('Sam Fernandes, sam.two@mail.example', which.session_id)).text, /^Sam Fernandes/);
   assert.match((await recruiter.say('Tell me about Nobody Here')).text, /could not find/);
-  assert.match((await recruiter.say('Reject Sam Dsouza')).text, /leave that to you/);
+  assert.match((await recruiter.say('Delete Sam Dsouza')).text, /leave that to you/);
   is(await avery.post('/copilot/execute', { message: 'I am free on Sunday 7am to 8am', channel: 'voice' }), 200);
   assert.equal((await inNorth(`SELECT source FROM entity_audit_logs WHERE summary_text = 'Available Sundays 07:00 to 08:00'`))[0].source, 'copilot_voice');
 });

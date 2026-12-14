@@ -9,8 +9,8 @@ import { Button, useToast } from './ui';
 interface Option { label: string; message: string }
 interface Line { id: string; from: 'me' | 'copilot'; text: string; status?: string; items?: { title: string; detail?: string; link?: string }[]; options?: Option[]; link?: string; quote?: string }
 
-const WHERE: Record<string, string> = { '/queue': 'Open the work queue', '/candidates': 'Open candidates', '/jobs': 'Open jobs', '/interviews': 'Open interviews', '/alerts': 'Open alerts', '/availability': 'Open my availability' };
-const where = (href: string) => WHERE[href] ?? (href.startsWith('/jobs/') ? 'Open the job' : 'Open the candidate');
+const WHERE: Record<string, string> = { '/queue': 'Open the work queue', '/candidates': 'Open candidates', '/jobs': 'Open jobs', '/interviews': 'Open interviews', '/alerts': 'Open alerts', '/availability': 'Open my availability', '/overview': 'Open the overview' };
+const where = (href: string) => WHERE[href] ?? (href.startsWith('/jobs/') ? 'Open the job' : href.startsWith('/interviews/') ? 'Open the interview' : href.startsWith('/reports') ? 'Open reports' : 'Open the candidate');
 
 /** A panel beside the page, so you can keep working while it is open. */
 export function Copilot({ onClose }: { onClose: () => void }) {
@@ -23,7 +23,7 @@ export function Copilot({ onClose }: { onClose: () => void }) {
     api('/copilot/history').then((h) => {
       if (gone) return;
       setSession(h.session_id ?? undefined); setExamples(h.examples);
-      setLines(h.actions.flatMap((a: any): Line[] => [{ id: `${a.id}-me`, from: 'me', text: a.message }, { id: a.id, from: 'copilot', text: a.text ?? '', status: a.status }]));
+      setLines(h.actions.flatMap((a: any): Line[] => [{ id: `${a.id}-me`, from: 'me', text: a.message }, { id: a.id, from: 'copilot', text: a.text ?? '', status: a.status, options: a.options }]));
     }, () => {}).finally(() => { if (!gone) { setBusy(false); box.current?.focus(); } });
     return () => { gone = true; };
   }, []);
@@ -44,7 +44,8 @@ export function Copilot({ onClose }: { onClose: () => void }) {
     try {
       const r = await post('/copilot/execute', { message, session_id: session, channel });
       setSession(r.session_id);
-      add({ ...r, id: r.action_id, from: 'copilot' });
+      // A typed yes, no or correction settles the question above, so its buttons go away.
+      setLines((all) => [...all.map((l) => (l.id === r.closes ? { ...l, status: 'answered' } : l)), { ...r, id: r.closes === r.action_id ? crypto.randomUUID() : r.action_id, from: 'copilot' }]);
       refresh();
     } catch (e) { add({ id: crypto.randomUUID(), from: 'copilot', text: failed(e), status: 'failed' }); }
     setBusy(false); box.current?.focus();
@@ -63,14 +64,14 @@ export function Copilot({ onClose }: { onClose: () => void }) {
       <div className="flex h-[60px] shrink-0 items-center justify-between border-b px-5"><h2 className="flex items-center gap-2"><Sparkles size={17} className="text-cyan" />Copilot</h2><button className="btn btn-ghost btn-icon -mr-2" aria-label="Close Copilot" onClick={onClose}><X size={18} /></button></div>
 
       <div role="log" aria-live="polite" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5">
-        {!lines.length && !busy && <div><h3>What do you need?</h3><p className="mt-1 text-muted">Ask in your own words. Copilot can do what your own account can do, and asks before it writes to anyone or books anything.</p><Options list={examples} onPick={say} busy={busy} /></div>}
+        {!lines.length && !busy && <div><h3>What do you need?</h3><p className="mt-1 text-muted">Ask in your own words. Copilot can do what your own account can do, and asks before it writes to anyone, books anything or changes where someone stands.</p><Options list={examples} onPick={say} busy={busy} /></div>}
         {lines.map((l, i) => l.from === 'me'
           ? <p key={l.id} className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-xl bg-panel2 px-3.5 py-2">{l.text}</p>
           : <div key={l.id} className="space-y-2.5">
               <p className={`whitespace-pre-wrap break-words ${l.status === 'failed' || l.status === 'rejected_rbac' ? 'text-bad' : ''}`}>{l.text}</p>
               {l.quote && <blockquote className="prose-text rounded-lg border bg-panel2 px-3.5 py-2.5">{l.quote}</blockquote>}
               {Boolean(l.items?.length) && <ul className="divide-y rounded-xl border">{l.items!.map((x, n) => { const body = <><span className="block font-medium">{x.title}</span>{x.detail && <span className="block text-[.84rem] text-dim">{x.detail}</span>}</>; return <li key={n}>{x.link ? <Link href={x.link} onClick={follow} className="block px-3.5 py-2.5 hover:bg-panel2">{body}</Link> : <div className="px-3.5 py-2.5">{body}</div>}</li>; })}</ul>}
-              {l.status === 'needs_confirmation' && <div className="flex gap-2"><Button kind="primary" size="sm" disabled={busy} onClick={() => answer(l, true)}>Yes, do it</Button><Button size="sm" disabled={busy} onClick={() => answer(l, false)}>Cancel</Button></div>}
+              {l.status === 'needs_confirmation' && <div className="flex gap-2"><Button kind="primary" size="sm" disabled={busy} onClick={() => answer(l, true)}>Yes, do it</Button><Button size="sm" disabled={busy} onClick={() => answer(l, false)}>No, leave it</Button></div>}
               {l.status === 'expired' && <p className="text-[.84rem] text-dim">Not answered in time, so nothing was done.</p>}
               {l.options && i === lines.length - 1 && <Options list={l.options} onPick={say} busy={busy} />}
               {l.link && l.status !== 'needs_confirmation' && <Link href={l.link} onClick={follow} className="inline-block text-[.88rem] font-medium text-link">{where(l.link)}</Link>}

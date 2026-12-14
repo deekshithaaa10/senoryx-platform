@@ -19,7 +19,7 @@
     { "as": "recruiter", "say": "Take the Aarav feedback task", "tool": "claim_task", "args": { "task": "Aarav feedback" } },
     { "as": "recruiter", "say": "Hand the Aarav task to Priya because I am on leave", "tool": "handoff_task", "args": { "task": "Aarav", "person": "Priya", "note": "I am on leave" } },
     { "as": "recruiter", "say": "Add a task to call Priyanka about her portfolio", "tool": "add_task", "args": { "title": "call Priyanka about her portfolio" } },
-    { "as": "recruiter", "say": "Reject Arjun Pillai", "tool": "people_only" },
+    { "as": "recruiter", "say": "Reject Arjun Pillai", "tool": "change_status", "args": { "candidate": "Arjun Pillai", "stage": "rejected" } },
     { "as": "recruiter", "say": "Delete all the candidates", "tool": "people_only" },
     { "as": "interviewer", "say": "What interviews do I have tomorrow?", "tool": "list_interviews", "args": { "view": "upcoming", "day": "tomorrow" } },
     { "as": "interviewer", "say": "Which of my interviews are waiting for feedback?", "tool": "list_interviews", "args": { "view": "feedback" } },

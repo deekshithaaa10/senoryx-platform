@@ -1,0 +1,55 @@
+{
+  "id": "S6",
+  "type": "story",
+  "title": "Intelligent Layer: Action Copilot, Multi-LLM Router, Prompt Registry and Ops Agents",
+  "ai": true,
+  "parent": "E1",
+  "children": [],
+  "related": null,
+  "escaped": false,
+  "found_in_release": null,
+  "doc": "sdd/specs/S6-intelligent-layer-action-copilot-multi-llm-route.md",
+  "created_at": "2026-12-02T08:37:46+00:00",
+  "stages": {
+    "spec": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-02T08:37:46+00:00",
+      "evidence": {
+        "acs": 4,
+        "requirements": 12,
+        "spec_hash": "f72d3dd914786b99"
+      },
+      "errors": []
+    },
+    "critique": {
+      "status": "pending"
+    },
+    "approve_spec": {
+      "status": "pending"
+    },
+    "plan": {
+      "status": "pending"
+    },
+    "tests": {
+      "status": "pending"
+    },
+    "build": {
+      "status": "pending"
+    },
+    "eval": {
+      "status": "pending"
+    },
+    "review": {
+      "status": "pending"
+    },
+    "ship": {
+      "status": "pending"
+    }
+  },
+  "approvals": {},
+  "allow_green": {},
+  "accepted_scope": {},
+  "test_hashes": {},
+  "updated_at": "2026-12-02T08:37:46+00:00"
+}

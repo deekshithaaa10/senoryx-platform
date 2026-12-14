@@ -15,7 +15,7 @@
     "build": "npm run build -w apps/web",
     "start": "node scripts/dev.mjs --prod",
     "db:reset": "node scripts/reset.mjs",
-    "test": "tsx --test --test-force-exit tests/*.test.ts",
+    "test": "tsx --test --test-force-exit --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml tests/*.test.ts",
     "typecheck": "tsc --noEmit && npm run typecheck -w apps/web"
   },
   "dependencies": {

@@ -56,6 +56,7 @@ before(async () => {
   [admin, recruiter, recruiter2, avery, nikhil, other, platform] = await Promise.all(
     ['isha@northstar.example', 'jordan@northstar.example', 'priya@northstar.example', 'avery@northstar.example', 'nikhil@northstar.example', 'farah@meridian.example', 'morgan@platform.example'].map(signIn));
   north = (await admin.get('/me')).body.tenant_id;
+  await withTenant(north, (tx) => tx.q(`UPDATE tenant_settings SET feature_flags_json = '{"ai_interviews": true}' WHERE tenant_id = $1`, [north])); // jobBody has an AI round
   ids = Object.fromEntries((await admin.get('/team')).body.map((t: any) => [t.full_name.split(' ')[0], t.id]));
 });
 after(closeDb);
@@ -183,8 +184,8 @@ test('questions are copies, and approved or used rounds are frozen', async () =>
   is(await recruiter.put(`/jobs/${job.id}/rounds/order`, { ids: [ai.id, round.id] }), 200);
   is(await recruiter.post('/interviews', { application_id: app.id, round_id: ai.id, interviewer_user_id: ids.Avery, starts_at: soon(40) }), 409);
   is(await recruiter.post('/interviews', { application_id: app.id, round_id: round.id, interviewer_user_id: ids.Avery, starts_at: soon(40) }), 201);
-  is(await recruiter.put(`/jobs/${job.id}/rounds/order`, { ids: [round.id, ai.id] }), 409, 'INC_JOB_003');
-  is(await recruiter.del(`/rounds/${round.id}`), 409, 'INC_JOB_003');
+  is(await recruiter.put(`/jobs/${job.id}/rounds/order`, { ids: [round.id, ai.id] }), 409, 'INC_JOB_004');
+  is(await recruiter.del(`/rounds/${round.id}`), 409, 'INC_JOB_006');
   is(await recruiter.del(`/rounds/${ai.id}`), 200);
   // Platform questions are shared, and no customer can edit them.
   const shared = (await recruiter.get('/question-bank')).body.find((x: any) => !x.tenant_id);
@@ -194,7 +195,7 @@ test('questions are copies, and approved or used rounds are frozen', async () =>
 test('two people editing the same job: the second is told to reload', async () => {
   const { job } = await ready();
   is(await recruiter.patch(`/jobs/${job.id}`, { title: 'First edit', version: job.version }), 200);
-  is(await recruiter2.patch(`/jobs/${job.id}`, { title: 'Second edit', version: job.version }), 409, 'INC_QUEUE_002');
+  is(await recruiter2.patch(`/jobs/${job.id}`, { title: 'Second edit', version: job.version }), 409, 'INC_JOB_008');
 });
 
 test('duplicate candidates are refused by email and by phone', async () => {

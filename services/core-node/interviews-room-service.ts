@@ -68,7 +68,7 @@ export async function schedule(tx: Tx, a: Actor, b: z.infer<typeof scheduleField
        JOIN jobs j ON j.id = a.job_id WHERE a.id = $1 FOR UPDATE OF a`, [b.application_id]);
   if (!app) throw notFound('Application');
   if (['rejected', 'withdrawn', 'hired'].includes(app.stage)) throw new AppError('INC_SYS_001', `This candidate is marked ${app.stage} for the job. Change the stage first.`, undefined, 409);
-  if (!['open', 'draft'].includes(app.job_status)) throw new AppError('INC_SYS_001', `The job is ${app.job_status}. Reopen it to schedule interviews.`, undefined, 409);
+  if (!['open', 'draft'].includes(app.job_status)) throw new AppError('INC_SYS_001', app.job_status === 'paused' ? 'The job is paused. Reopen it to schedule interviews.' : `The job is ${app.job_status}, so interviews can no longer be scheduled.`, undefined, 409);
   const round = await tx.one('SELECT * FROM job_rounds WHERE id = $1 AND job_id = $2', [b.round_id, app.job_id]);
   if (!round) throw notFound('Round');
   if (round.interview_mode !== 'human_video') throw new AppError('INC_SYS_001', 'AI interviews are not switched on yet. Choose a round with a human interviewer.', undefined, 409);
@@ -133,7 +133,7 @@ interviews.get('/interviews/:id', anyInterviewer, async (c) => c.json(await db(c
     ...iv,
     profile: await tx.one(`SELECT resume_summary, total_experience_yrs, current_location, parsed_profile_json->'skills' AS skills FROM candidates WHERE id = $1`, [iv.candidate_id]),
     match: await tx.one('SELECT ai_match_score, ai_match_rationale, stage FROM applications WHERE id = $1', [iv.application_id]),
-    questions: await tx.q('SELECT id, question_type, question_text, sample_answer, scoring_rubric FROM job_round_questions WHERE round_id = $1 ORDER BY question_order', [iv.round_id]),
+    questions: await tx.q('SELECT id, question_type, question_text, sample_answer, scoring_rubric FROM job_round_questions WHERE round_id = $1 AND review_status = \'accepted\' ORDER BY question_order', [iv.round_id]),
     bookmarks: await tx.q('SELECT id, timestamp_ms, note, created_at FROM interview_bookmarks WHERE interview_id = $1 ORDER BY created_at', [iv.id]),
     reschedules: await tx.q('SELECT requested_by_role, old_start_at, new_start_at, reason, created_at FROM interview_reschedule_logs WHERE interview_id = $1 ORDER BY created_at DESC', [iv.id]),
     invite: await tx.one(`SELECT status, channel, error_detail, created_at FROM notification_deliveries WHERE entity_id = $1 AND channel = 'email' ORDER BY created_at DESC LIMIT 1`, [iv.id]),

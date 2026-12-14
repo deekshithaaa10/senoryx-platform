@@ -2,13 +2,14 @@
 import { FileUp, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { patch, post, sendFile } from '@/lib/api';
-import { lakh } from '@/lib/format';
+import { label, lakh } from '@/lib/format';
 import { Button, Field, Modal, Tags, useAction } from './ui';
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s));
 const str = (n: unknown) => (n == null ? '' : String(n));
 const START_ROUNDS = [{ title: 'Technical interview', interview_mode: 'human_video', interviewer_pool: 'internal', duration_minutes: 45, passing_score: 70 }, { title: 'Team interview', interview_mode: 'human_video', interviewer_pool: 'internal', duration_minutes: 45, passing_score: 70 }];
-export const MODES: [string, string][] = [['human_video', 'Video with interviewer'], ['ai_voice', 'AI voice (coming later)'], ['ai_avatar', 'AI avatar (coming later)']];
+/** AI rounds join this list when AI interviews are switched on (S7). */
+export const MODES: [string, string][] = [['human_video', 'Video with interviewer']];
 export const POOLS: [string, string][] = [['internal', 'Our own team'], ['external', 'External experts'], ['either', 'Either']];
 export const Options = ({ of }: { of: [string, string][] }) => <>{of.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</>;
 
@@ -16,7 +17,7 @@ export const Options = ({ of }: { of: [string, string][] }) => <>{of.map(([v, t]
 export function JobForm({ job, onClose, onSaved }: { job?: any; onClose: () => void; onSaved: (id: string) => void }) {
   const [step, setStep] = useState(job ? 1 : 0);
   const [f, setF] = useState({
-    title: str(job?.title), department: str(job?.department), location: str(job?.location), work_mode: job?.work_mode ?? 'hybrid', employment_type: job?.employment_type ?? 'full_time',
+    title: str(job?.title), department: str(job?.department), location: str(job?.location), work_mode: str(job?.work_mode), employment_type: job?.employment_type ?? 'full_time',
     min: str(job?.experience_min_yrs), max: str(job?.experience_max_yrs), ctcMin: job?.ctc_min_inr ? lakh(job.ctc_min_inr) : '', ctcMax: job?.ctc_max_inr ? lakh(job.ctc_max_inr) : '',
     positions: str(job?.positions_target ?? 1), benchmark: str(job?.benchmark_score ?? 75), jd: str(job?.jd_raw_text), must: (job?.must_have_skills ?? []) as string[], nice: (job?.nice_to_have_skills ?? []) as string[],
     urgency: job?.urgency ?? 'standard', target: str(job?.target_fill_date), status: job?.status ?? 'open',
@@ -36,8 +37,8 @@ export function JobForm({ job, onClose, onSaved }: { job?: any; onClose: () => v
   const save = () => run(async () => {
     const ctc = (s: string) => (num(s) == null ? null : Math.round(num(s)! * 100_000));
     const data = {
-      title: f.title, department: f.department || null, location: f.location || null, work_mode: f.work_mode, employment_type: f.employment_type, experience_min_yrs: num(f.min), experience_max_yrs: num(f.max),
-      ctc_min_inr: ctc(f.ctcMin), ctc_max_inr: ctc(f.ctcMax), positions_target: Number(f.positions), benchmark_score: Number(f.benchmark), jd_raw_text: f.jd, must_have_skills: f.must, nice_to_have_skills: f.nice,
+      title: f.title, department: f.department || null, location: f.location || null, work_mode: f.work_mode || null, employment_type: f.employment_type, experience_min_yrs: num(f.min), experience_max_yrs: num(f.max),
+      ctc_min_inr: ctc(f.ctcMin), ctc_max_inr: ctc(f.ctcMax), positions_target: Number(f.positions), benchmark_score: Number(f.benchmark), jd_raw_text: f.jd.trim() || null, must_have_skills: f.must, nice_to_have_skills: f.nice,
       urgency: f.urgency, target_fill_date: f.target || null, status: f.status,
     };
     const r = job ? await patch(`/jobs/${job.id}`, { ...data, version: job.version }) : await post('/jobs', { ...data, rounds });
@@ -58,16 +59,16 @@ export function JobForm({ job, onClose, onSaved }: { job?: any; onClose: () => v
         <Field label="Job title" className="sm:col-span-2"><input className="input" required minLength={2} value={f.title} onChange={set('title')} /></Field>
         <Field label="Department"><input className="input" value={f.department} onChange={set('department')} /></Field>
         <Field label="Location"><input className="input" value={f.location} onChange={set('location')} /></Field>
-        <Field label="Work style"><select className="input" value={f.work_mode} onChange={set('work_mode')}><Options of={[['onsite', 'On site'], ['hybrid', 'Hybrid'], ['remote', 'Remote']]} /></select></Field>
+        <Field label="Work style"><select className="input" value={f.work_mode} onChange={set('work_mode')}><Options of={[['', 'Not set'], ['onsite', 'On site'], ['hybrid', 'Hybrid'], ['remote', 'Remote']]} /></select></Field>
         <Field label="Employment"><select className="input" value={f.employment_type} onChange={set('employment_type')}><Options of={[['full_time', 'Full time'], ['part_time', 'Part time'], ['contract', 'Contract'], ['internship', 'Internship']]} /></select></Field>
         <div className="grid grid-cols-2 gap-3"><Field label="Experience from (years)"><input className="input" type="number" min={0} max={60} step="0.5" value={f.min} onChange={set('min')} /></Field><Field label="To (years)"><input className="input" type="number" min={0} max={60} step="0.5" value={f.max} onChange={set('max')} /></Field></div>
         <div className="grid grid-cols-2 gap-3"><Field label="Pay from (₹ lakh)"><input className="input" type="number" min={0} step="0.1" value={f.ctcMin} onChange={set('ctcMin')} /></Field><Field label="To (₹ lakh)"><input className="input" type="number" min={0} step="0.1" value={f.ctcMax} onChange={set('ctcMax')} /></Field></div>
         <Field label="Must-have skills" className="sm:col-span-2" hint="Press Enter after each one. The match score is based on these."><Tags value={f.must} onChange={set('must')} placeholder="React, SQL, Figma" /></Field>
         <Field label="Nice-to-have skills" className="sm:col-span-2"><Tags value={f.nice} onChange={set('nice')} placeholder="Docker, Hindi" /></Field>
-        <div className="grid grid-cols-2 gap-3"><Field label="Positions to fill"><input className="input" type="number" required min={1} value={f.positions} onChange={set('positions')} /></Field><Field label="Score to pass (0–100)"><input className="input" type="number" required min={0} max={100} value={f.benchmark} onChange={set('benchmark')} /></Field></div>
+        <div className="grid grid-cols-2 gap-3"><Field label="Positions to fill"><input className="input" type="number" required min={1} value={f.positions} onChange={set('positions')} /></Field><Field label="Ranking target (0–100)"><input className="input" type="number" required min={0} max={100} value={f.benchmark} onChange={set('benchmark')} /></Field></div>
         <div className="grid grid-cols-2 gap-3"><Field label="Priority"><select className="input" value={f.urgency} onChange={set('urgency')}><Options of={[['standard', 'Standard'], ['urgent', 'Urgent']]} /></select></Field><Field label="Fill by"><input className="input" type="date" value={f.target} onChange={set('target')} /></Field></div>
-        <Field label="Status"><select className="input" value={f.status} onChange={set('status')}><Options of={[['draft', 'Draft'], ['open', 'Open'], ['paused', 'Paused'], ...(job ? [['filled', 'Filled'], ['closed', 'Closed']] as [string, string][] : [])]} /></select></Field>
-        <Field label="Job description" className="sm:col-span-2"><textarea className="input" required minLength={20} rows={6} value={f.jd} onChange={set('jd')} /></Field>
+        <Field label="Status"><select className="input" value={f.status} onChange={set('status')}><Options of={(job ? [job.status, ...job.moves] : ['draft', 'open']).map((s: string) => [s, label(s)])} /></select></Field>
+        <Field label="Job description" className="sm:col-span-2" hint="A draft can wait for its description."><textarea className="input" required={!['draft', 'closed'].includes(f.status)} minLength={20} rows={6} value={f.jd} onChange={set('jd')} /></Field>
       </div>
       {!job && (
         <fieldset className="mt-6 border-t pt-5">

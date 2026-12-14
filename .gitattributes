@@ -1,0 +1,3 @@
+# several people append to these logs; keep both sides when merging
+*.jsonl merge=union
+* text=auto

@@ -2,6 +2,8 @@
   "events": [
     "job.created",
     "job.jd_uploaded",
+    "job.status_changed",
+    "job.description_changed",
     "candidate.created",
     "candidate.csv_uploaded",
     "interview.scheduled",

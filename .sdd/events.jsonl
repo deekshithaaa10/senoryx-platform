@@ -1,0 +1,59 @@
+{"ai": true, "at": "2026-12-02T08:37:42+00:00", "escaped": false, "item": "E1", "item_type": "epic", "parent": null, "release": null, "type": "item_created"}
+{"at": "2026-12-02T08:37:43+00:00", "attempt": 1, "item": "E1", "item_type": "epic", "result": "passed", "stage": "spec", "type": "gate"}
+{"ai": true, "at": "2026-12-02T08:37:43+00:00", "escaped": false, "item": "S1", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"at": "2026-12-02T08:37:43+00:00", "attempt": 1, "item": "S1", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"ai": true, "at": "2026-12-02T08:37:43+00:00", "escaped": false, "item": "S2", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"at": "2026-12-02T08:37:44+00:00", "attempt": 1, "item": "S2", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"ai": true, "at": "2026-12-02T08:37:44+00:00", "escaped": false, "item": "S3", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"at": "2026-12-02T08:37:44+00:00", "attempt": 1, "item": "S3", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"ai": true, "at": "2026-12-02T08:37:44+00:00", "escaped": false, "item": "S4", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"at": "2026-12-02T08:37:45+00:00", "attempt": 1, "item": "S4", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"ai": true, "at": "2026-12-02T08:37:45+00:00", "escaped": false, "item": "S5", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"at": "2026-12-02T08:37:45+00:00", "attempt": 1, "item": "S5", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"ai": true, "at": "2026-12-02T08:37:46+00:00", "escaped": false, "item": "S6", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"at": "2026-12-02T08:37:46+00:00", "attempt": 1, "item": "S6", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-02T08:38:47+00:00", "attempt": 1, "item": "E1", "item_type": "epic", "result": "failed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-02T08:41:41+00:00", "attempt": 2, "item": "E1", "item_type": "epic", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-02T09:20:38+00:00", "attempt": 1, "item": "E1", "item_type": "epic", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-02T09:20:38+00:00", "by": "Suhasvarma2003", "gate": "spec", "item": "E1", "type": "approval"}
+{"ai": true, "at": "2026-12-02T09:21:52+00:00", "escaped": false, "item": "S7", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"ai": true, "at": "2026-12-02T09:21:53+00:00", "escaped": false, "item": "X1", "item_type": "spike", "parent": "E1", "release": null, "type": "item_created"}
+{"ai": true, "at": "2026-12-02T09:21:53+00:00", "escaped": false, "item": "C1", "item_type": "chore", "parent": "E1", "release": null, "type": "item_created"}
+{"at": "2026-12-02T09:21:54+00:00", "attempt": 1, "item": "E1", "item_type": "epic", "result": "passed", "stage": "decompose", "type": "gate"}
+{"at": "2026-12-02T09:21:56+00:00", "attempt": 1, "item": "X1", "item_type": "spike", "result": "failed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-02T09:21:56+00:00", "attempt": 1, "item": "C1", "item_type": "chore", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-02T09:21:57+00:00", "attempt": 1, "item": "S7", "item_type": "story", "result": "failed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-02T09:28:19+00:00", "attempt": 2, "item": "X1", "item_type": "spike", "result": "passed", "stage": "spec", "type": "gate"}
+{"ai": true, "at": "2026-12-02T10:33:14+00:00", "escaped": false, "item": "S8", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"ai": true, "at": "2026-12-02T10:33:14+00:00", "escaped": false, "item": "S9", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"ai": true, "at": "2026-12-02T10:33:15+00:00", "escaped": false, "item": "S10", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"ai": true, "at": "2026-12-02T10:33:15+00:00", "escaped": false, "item": "S11", "item_type": "story", "parent": "E1", "release": null, "type": "item_created"}
+{"ai": true, "at": "2026-12-02T10:33:15+00:00", "escaped": false, "item": "C2", "item_type": "chore", "parent": "E1", "release": null, "type": "item_created"}
+{"at": "2026-12-02T10:33:17+00:00", "attempt": 1, "item": "S8", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-02T10:33:17+00:00", "attempt": 1, "item": "S9", "item_type": "story", "result": "failed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-02T10:33:18+00:00", "attempt": 1, "item": "S10", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-02T10:33:18+00:00", "attempt": 1, "item": "S11", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-02T10:33:18+00:00", "attempt": 1, "item": "C2", "item_type": "chore", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-02T10:33:19+00:00", "attempt": 2, "item": "S7", "item_type": "story", "result": "failed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-10T10:12:12+00:00", "attempt": 1, "item": "S2", "item_type": "story", "result": "failed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-10T10:16:43+00:00", "attempt": 2, "item": "S2", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-11T05:55:21+00:00", "attempt": 1, "item": "S2", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-11T05:55:21+00:00", "by": "Suhasvarma2003", "gate": "spec", "item": "S2", "type": "approval"}
+{"at": "2026-12-11T06:00:29+00:00", "attempt": 1, "item": "S2", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-11T06:31:29+00:00", "attempt": 1, "item": "S3", "item_type": "story", "result": "failed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-11T06:34:44+00:00", "attempt": 1, "item": "S10", "item_type": "story", "result": "failed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-11T06:44:22+00:00", "attempt": 2, "item": "S3", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-11T07:01:18+00:00", "attempt": 2, "item": "S10", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-14T05:49:54+00:00", "item": "S2", "reason": "Team base is now Deekshitha's app (origin/main 528accf); uploads, file reading, API addresses, Overview and question approval differ from the approved spec. Reopening confirmed by the user on 2026-12-14", "stage": "spec", "type": "rework"}
+{"at": "2026-12-14T05:49:55+00:00", "attempt": 2, "item": "S2", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-14T06:02:53+00:00", "attempt": 3, "item": "S2", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-14T06:04:11+00:00", "attempt": 2, "item": "S2", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-14T06:04:11+00:00", "by": "Suhasvarma2003", "gate": "spec", "item": "S2", "type": "approval"}
+{"at": "2026-12-14T06:04:11+00:00", "attempt": 2, "item": "S2", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-14T06:33:47+00:00", "attempt": 1, "coverage": 1.0, "item": "S2", "item_type": "story", "result": "failed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-14T06:41:32+00:00", "item": "S2", "kind": "allow_green", "reason": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it", "target": "AC-1", "type": "exception"}
+{"at": "2026-12-14T06:41:32+00:00", "item": "S2", "kind": "allow_green", "reason": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it", "target": "AC-6", "type": "exception"}
+{"at": "2026-12-14T06:41:32+00:00", "item": "S2", "kind": "allow_green", "reason": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it", "target": "AC-8", "type": "exception"}
+{"at": "2026-12-14T06:41:32+00:00", "item": "S2", "kind": "allow_green", "reason": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it", "target": "AC-9", "type": "exception"}
+{"at": "2026-12-14T06:41:44+00:00", "attempt": 2, "coverage": 1.0, "item": "S2", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-14T06:51:40+00:00", "item": "S2", "kind": "accepted_test_changes", "reason": "Suhas approved on 2026-12-14: the AC-7 test sorted the skills list in place and then compared it with the unsorted one. It now sorts a copy; what it checks is unchanged.", "target": null, "type": "exception"}

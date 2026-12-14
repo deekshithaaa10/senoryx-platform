@@ -1,0 +1,28 @@
+{
+  "name": "",
+  "description": "What behaviour this suite measures and which spec ACs it verifies.",
+  "verifies": [],
+  "predict": {
+    "command": "python3 path/to/predict.py {input}",
+    "cwd": ".",
+    "timeout_s": 120
+  },
+  "fields": {
+    "example_text_field": {"match": "normalized", "weight": 1},
+    "example_amount": {"match": "number", "tolerance": 0.01, "weight": 2},
+    "example_date": {"match": "date", "weight": 1},
+    "example_tags": {"match": "set", "weight": 1}
+  },
+  "case_pass_score": 1.0,
+  "pricing": {"input_per_mtok": 0, "output_per_mtok": 0},
+  "thresholds": {
+    "overall_accuracy": 0.95,
+    "case_pass_rate": 0.9,
+    "field_accuracy": {"example_amount": 0.98},
+    "max_error_rate": 0.02,
+    "max_cost_per_case_usd": null,
+    "max_p95_latency_ms": null,
+    "max_regression": 0.01,
+    "block_new_case_failures": true
+  }
+}

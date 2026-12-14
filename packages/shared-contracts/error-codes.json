@@ -59,6 +59,31 @@
     "retryable": false,
     "message": "Round question kit must be approved before scheduling."
   },
+  "INC_JOB_004": {
+    "http": 409,
+    "retryable": false,
+    "message": "Rounds can't be reordered after candidates have moved on."
+  },
+  "INC_JOB_005": {
+    "http": 409,
+    "retryable": false,
+    "message": "This job can't move from its current status to the one requested."
+  },
+  "INC_JOB_006": {
+    "http": 409,
+    "retryable": false,
+    "message": "This round can't be changed after its interviews are booked."
+  },
+  "INC_JOB_007": {
+    "http": 409,
+    "retryable": false,
+    "message": "This job is closed and can't be changed."
+  },
+  "INC_JOB_008": {
+    "http": 409,
+    "retryable": true,
+    "message": "This job was changed by someone else. Reload it."
+  },
   "INC_CAND_001": {
     "http": 409,
     "retryable": false,

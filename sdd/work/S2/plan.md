@@ -167,7 +167,10 @@ second. T9 waits for the real router.
 - `.sdd/config.json`
 - `reports/.gitkeep`
 - `sdd/evals/innoclique-jd-questions-v1/**`
-- `docs/**`, `tools/sdd-aidlc/**`, `CLAUDE.md`, `.gitattributes` — brought over from `suhas/specs-and-design`, unchanged
+- `docs/**` — brought over from `suhas/specs-and-design`, unchanged
+- `tools/sdd-aidlc/**` — brought over from `suhas/specs-and-design`, unchanged
+- `CLAUDE.md` — brought over from `suhas/specs-and-design`, unchanged
+- `.gitattributes` — brought over from `suhas/specs-and-design`, unchanged
 
 ## Test strategy
 Every test name starts with its tag, for example `test('S2.AC-14 refuses closed to open', …)`. Tests follow

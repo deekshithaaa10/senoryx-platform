@@ -57,3 +57,6 @@
 {"at": "2026-12-14T06:41:32+00:00", "item": "S2", "kind": "allow_green", "reason": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it", "target": "AC-9", "type": "exception"}
 {"at": "2026-12-14T06:41:44+00:00", "attempt": 2, "coverage": 1.0, "item": "S2", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}
 {"at": "2026-12-14T06:51:40+00:00", "item": "S2", "kind": "accepted_test_changes", "reason": "Suhas approved on 2026-12-14: the AC-7 test sorted the skills list in place and then compared it with the unsorted one. It now sorts a copy; what it checks is unchanged.", "target": null, "type": "exception"}
+{"at": "2026-12-14T08:36:51+00:00", "item": "S2", "kind": "accepted_test_changes", "reason": "Suhas approved on 2026-12-14: the AC-16 test in s2-ai-questions.test.ts and the pretend router in support-ai.ts now use the message format of Akhil's real router (plain text values, answer in 'text'). What the tests check is unchanged.", "target": null, "type": "exception"}
+{"at": "2026-12-14T08:37:34+00:00", "attempt": 1, "coverage": 1.0, "item": "S2", "item_type": "story", "result": "failed", "stage": "build", "type": "gate"}
+{"at": "2026-12-14T08:38:16+00:00", "attempt": 2, "coverage": 1.0, "item": "S2", "item_type": "story", "result": "failed", "stage": "build", "type": "gate"}

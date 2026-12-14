@@ -38,3 +38,12 @@ export function readTime(text: string | undefined): string | null {
   if (m[3]) { if (h < 1 || h > 12) return null; h = (h % 12) + (m[3] === 'pm' ? 12 : 0); } else if (!m[2] && h >= 1 && h <= 7) h += 12;
   return h < 24 && min < 60 ? `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}` : null;
 }
+
+/** "last 2 weeks" as a number of days, or null. Reports count back from today, so "last month" is the last 30 days. */
+export function readPeriod(text: string | undefined): number | null {
+  const s = (text ?? '').toLowerCase(), m = s.match(/(\d+|\ba|\bone|\btwo|\bthree|\bsix)?\s*\b(today|day|week|fortnight|month|quarter|year)s?\b/);
+  if (!m) return null;
+  const n = { a: 1, one: 1, two: 2, three: 3, six: 6 }[m[1]] ?? Number(m[1] ?? 1);
+  const days = n * { today: 1, day: 1, week: 7, fortnight: 14, month: 30, quarter: 90, year: 365 }[m[2]]!;
+  return days >= 1 ? Math.min(days, 365) : null;
+}

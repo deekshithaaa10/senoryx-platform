@@ -25,12 +25,32 @@ queue.get('/work-queue', team, async (c) => {
       ORDER BY CASE WHEN $3 = 'completed' THEN t.completed_at END DESC, t.due_at NULLS LAST LIMIT 200`, [teamsOf(a), a.id, view])));
 });
 
+const findMember = (tx: Tx, userId: string) => tx.one(
+  `SELECT u.id, u.full_name, m.role FROM organization_memberships m JOIN users u ON u.id = m.user_id WHERE m.user_id = $1 AND m.status = 'active' AND m.role IN ('org_admin','recruiter','internal_interviewer') LIMIT 1`, [userId]);
+
 queue.post('/work-queue', hiring, async (c) => {
-  const b = await body(c, z.object({ title: z.string().trim().min(3).max(200), detail: z.string().trim().max(2000).default(''), team: z.enum(['recruiter', 'interviewer', 'org_admin', 'shared']).default('recruiter'), due_hours: z.number().int().min(1).max(720).default(24) }));
-  const a = actor(c);
+  const b = await body(c, z.object({
+    title: z.string().trim().min(3).max(200), detail: z.string().trim().max(2000).default(''), team: z.enum(['recruiter', 'interviewer', 'org_admin', 'shared']).optional(), due_hours: z.number().int().min(1).max(720).default(24),
+    /** The exact time it is due, instead of a number of hours. */
+    due_at: z.iso.datetime({ offset: true }).optional(),
+    /** Gives the new task to a teammate straight away. */
+    assign_to: z.uuid('Choose a teammate.').optional(),
+  }));
+  const a = actor(c), hours = b.due_at ? (new Date(b.due_at).getTime() - Date.now()) / 3_600_000 : b.due_hours;
+  if (hours <= 0 || hours > 720) throw new AppError('INC_SYS_001', 'Choose a due time within the next 30 days.');
   return c.json(await db(c, async (tx) => {
-    const t = await queueTask(tx, a.tenantId, { category: 'access_review', title: b.title, detail: b.detail, team: b.team, dueHours: b.due_hours, actorId: a.id });
-    await audit(tx, a, { type: 'work_queue', id: t.id, action: 'created', summary: `Added the task "${b.title}"` });
+    const to = b.assign_to ? await findMember(tx, b.assign_to) : null;
+    if (b.assign_to && !to) throw new AppError('INC_SYS_001', 'Choose an active teammate who works with tasks.');
+    // If an interviewer puts it back, other interviewers should see it. Their queue does not show recruiter tasks.
+    const t = await queueTask(tx, a.tenantId, { category: 'access_review', title: b.title, detail: b.detail, team: b.team ?? (to?.role === 'internal_interviewer' ? 'interviewer' : 'recruiter'), dueHours: hours, ownerId: to?.id, actorId: a.id });
+    // Counting in hours can be a moment off, and "5:00 pm" must not turn into 4:59.
+    if (b.due_at) Object.assign(t, await tx.one('UPDATE work_queue_tasks SET due_at = $2 WHERE id = $1 RETURNING due_at', [t.id, b.due_at]));
+    if (!to || to.id === a.id) {
+      await audit(tx, a, { type: 'work_queue', id: t.id, action: 'created', summary: `Added the task "${b.title}"` });
+      return t;
+    }
+    await record(tx, a, t, 'handed_off', `Added the task "${b.title}" for ${to.full_name}`, { to: to.id });
+    await alert(tx, a.tenantId, { users: [to.id] }, { title: `${a.name} gave you a task`, detail: b.title, type: 'work_queue', id: t.id });
     return t;
   }), 201);
 });
@@ -87,7 +107,7 @@ queue.post('/work-queue/:id/handoff', team, async (c) => {
   const a = actor(c);
   await db(c, async (tx) => {
     const t = await owned(tx, c, b.version);
-    const to = await tx.one(`SELECT u.id, u.full_name FROM organization_memberships m JOIN users u ON u.id = m.user_id WHERE m.user_id = $1 AND m.status = 'active' AND m.role IN ('org_admin','recruiter','internal_interviewer') LIMIT 1`, [b.to_user_id]);
+    const to = await findMember(tx, b.to_user_id);
     if (!to || to.id === a.id) throw new AppError('INC_SYS_001', 'Choose another active teammate.');
     await tx.q(`UPDATE work_queue_tasks SET claimed_by_user_id = $2, claimed_at = NOW(), version = version + 1, updated_at = NOW() WHERE id = $1`, [t.id, to.id]);
     await record(tx, a, t, 'handed_off', `Handed "${t.title}" to ${to.full_name}`, { to: to.id, note: b.note });

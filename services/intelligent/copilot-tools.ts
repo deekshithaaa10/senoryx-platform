@@ -196,7 +196,7 @@ export const TOOLS: Tool[] = [
       return {
         ...base, about,
         text: [to === 'rejected' ? `Reject ${p.full_name} for ${app.job}?` : to === 'hired' ? `Mark ${p.full_name} as hired for ${app.job}?` : `Move ${p.full_name} from ${sentence(app.stage)} to ${sentence(to)} for ${app.job}?`,
-          over ? `They are at ${sentence(app.stage)} now, and no message is sent to them.` : '', last ? 'This fills the last opening, so the job will be marked filled.' : '',
+          over ? `They are at ${sentence(app.stage)} now, and no message is sent to them.` : '', last ? 'This fills the last opening. The job stays open until someone marks it filled.' : '',
           booked ? `Their interview on ${when(booked.scheduled_start_at)} stays booked until you cancel it.` : ''].filter(Boolean).join(' '),
         confirm: {
           method: 'PATCH', path: `/applications/${app.id}`, body: { stage: to }, done: over ? `${p.full_name} is now ${to} for ${app.job}.` : `${p.full_name} is now at ${sentence(to)} for ${app.job}.`, link: base.link,

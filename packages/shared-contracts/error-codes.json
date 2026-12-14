@@ -154,6 +154,11 @@
     "retryable": false,
     "message": "Prompt template key/version not found."
   },
+  "INC_AI_005": {
+    "http": 409,
+    "retryable": false,
+    "message": "No AI model is available in a region your organization allows."
+  },
   "INC_COMMS_001": {
     "http": 502,
     "retryable": true,

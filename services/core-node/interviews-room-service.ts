@@ -96,16 +96,19 @@ export async function schedule(tx: Tx, a: Actor, b: z.infer<typeof scheduleField
   return { interview: iv, created: true };
 }
 
-/** Makes a fresh private link and sends it. Only the link's hash is stored; older links stop working. */
-export async function sendInvite(tx: Tx, tenantId: string, interviewId: string, kind: 'invite' | 'rescheduled' | 'resend') {
+/**
+ * Makes a fresh private link and sends it. Only the link's hash is stored; older links stop working.
+ * `fallback` sends it by one phone channel, because the message with id `root` did not arrive.
+ */
+export async function sendInvite(tx: Tx, tenantId: string, interviewId: string, kind: 'invite' | 'rescheduled' | 'resend', fallback?: { only: 'sms' | 'whatsapp'; root: string }) {
   const token = randomToken();
   const p = await tx.one(
     `UPDATE interview_participants p SET invite_token_hash = $2 FROM candidates c, interviews i, jobs j, organizations o
       WHERE p.interview_id = $1 AND p.participant_type = 'candidate' AND c.id = p.candidate_id AND i.id = p.interview_id AND j.id = i.job_id AND o.id = i.tenant_id
       RETURNING c.full_name, c.email::text AS email, c.phone_e164, i.scheduled_start_at, j.title, o.name AS organization`, [interviewId, sha256(token)]);
   if (!p) throw notFound('Interview');
-  await notify(tx, tenantId, {
-    trigger: 'candidate_invite', email: p.email, phone: p.phone_e164, type: 'interview', id: interviewId, key: `${kind}:${interviewId}:${token.slice(0, 8)}`,
+  return notify(tx, tenantId, {
+    trigger: 'candidate_invite', email: p.email, phone: p.phone_e164, type: 'interview', id: interviewId, only: fallback?.only, key: `${fallback ? `fallback:${fallback.root}` : `${kind}:${interviewId}`}:${token.slice(0, 8)}`,
     vars: {
       name: p.full_name.split(' ')[0], job: p.title, organization: p.organization, time: `${when(p.scheduled_start_at)} IST`, link: `${config.webOrigin}/i/${token}`,
       intro: kind === 'rescheduled' ? 'Your interview has a new time.' : kind === 'resend' ? 'Here is your interview link again.' : 'You have been invited to an interview.',

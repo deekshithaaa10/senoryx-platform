@@ -64,8 +64,8 @@ test('S2.AC-16 a suggested pass mark is saved only when a person accepts it', as
   const out = is(await generate(r.id), 201);
   assert.deepEqual([out.questions.length, out.suggested_passing_score, out.suggested_passing_reason], [2, 65, reason]);
   assert.deepEqual([ai.calls.length, ai.calls[0].prompt], [1, 'question_gen']);
-  const { title, description, must_have_skills, round: asked } = ai.calls[0].variables;
-  assert.deepEqual([title, description, must_have_skills, asked], [j.title, j.jd_raw_text, j.must_have_skills, { title: 'Panel', interview_mode: 'human_video', duration_minutes: 45 }]);
+  const { title, description, must_have_skills, round_title, interview_mode, duration_minutes } = ai.calls[0].variables;
+  assert.deepEqual([title, description, must_have_skills, round_title, interview_mode, duration_minutes], [j.title, j.jd_raw_text, j.must_have_skills.join(', '), 'Panel', 'human_video', '45']);
   const set = async () => { const x = await round(w.jordan, j.id); return [x.passing_score, x.suggested_passing_score, x.suggested_passing_reason]; };
   assert.deepEqual(await set(), [70, 65, reason]);
 

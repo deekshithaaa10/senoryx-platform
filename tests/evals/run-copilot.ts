@@ -52,7 +52,7 @@ if (o.model) {
 // Keeps the model's own words, to score them apart from what our rules did next.
 let words: string | null = null;
 const asked = (o.model ? connections : providers)[provider], real = asked.complete;
-(o.model ? connections : providers)[provider] = { ...asked, complete: async (c) => { const r = await real(c); words = r.text; return r; } };
+(o.model ? connections : providers)[provider] = { ...asked, complete: async (c) => { const r = await real(c); words ??= r.text; return r; } };
 
 const invite = await withSystem((tx) => tx.one(`SELECT m.body FROM local_messages m JOIN notification_deliveries d ON d.id = m.delivery_id JOIN interviews i ON i.id = d.entity_id WHERE m.body LIKE '%/i/%' AND i.status IN ('invited','scheduled') ORDER BY i.scheduled_start_at DESC LIMIT 1`));
 const link = invite?.body.match(/\/i\/([\w-]+)/)?.[1];

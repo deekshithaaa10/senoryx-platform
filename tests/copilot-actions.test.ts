@@ -297,7 +297,7 @@ test('change status: says what will happen, asks which job, and refuses when it 
   assert.equal((await say('yes')).status, 'succeeded');
   assert.equal(await stageOf(jaya), 'screening', 'the other job is untouched');
 
-  // Hiring says that it fills the job.
+  // Hiring says that it fills the last opening. The job stays open until a person marks it filled.
   r = await say('Hire Jayanti for the Ledger Engineer job');
   assert.match(r.text, /fills the last opening/);
   is(await priya.call('PATCH', `/applications/${jaya.application}`, { stage: 'offer' }), 200);
@@ -305,7 +305,7 @@ test('change status: says what will happen, asks which job, and refuses when it 
   assert.deepEqual([late.status, await stageOf(jaya)], ['failed', 'offer']);
   await say('Hire Jayanti for the Ledger Engineer job');
   assert.equal((await say('yes')).status, 'succeeded');
-  assert.deepEqual([await stageOf(jaya), (await jordan.get(`/jobs/${one.id}`)).body.status], ['hired', 'filled']);
+  assert.deepEqual([await stageOf(jaya), (await jordan.get(`/jobs/${one.id}`)).body.status], ['hired', 'open']);
 
   // Deleting is still left to people, whoever asks.
   for (const c of [jordan, admin]) { const no = await chat(c)('Delete Jayanti Roy'); assert.deepEqual([no.status, no.tool], ['not_done', 'people_only']); }

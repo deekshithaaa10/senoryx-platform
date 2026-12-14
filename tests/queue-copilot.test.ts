@@ -481,7 +481,7 @@ test('S6.AC-3 evaluation: 58 commands, with no leaks between companies and nothi
   await healthy();
   const people: Record<Case['as'], Client> = { recruiter, interviewer: avery, otherCompany: other, candidate: await candidateClient('curious.person@mail.example') };
   let words: string | null = null;
-  providers.gemini = { ...good.gemini, complete: async (c) => { const r = await good.gemini.complete(c); words = r.text; return r; } };
+  providers.gemini = { ...good.gemini, complete: async (c) => { const r = await good.gemini.complete(c); words ??= r.text; return r; } };
   for (const suite of SUITES) {
     const s = await score(suite, async (k) => {
       let chat: string | undefined;

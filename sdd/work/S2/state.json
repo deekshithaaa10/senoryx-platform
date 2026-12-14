@@ -99,19 +99,18 @@
     },
     "build": {
       "status": "failed",
-      "attempts": 2,
-      "at": "2026-12-14T08:38:16+00:00",
+      "attempts": 3,
+      "at": "2026-12-14T09:14:35+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S2/gates/build-typecheck-20261214T083742Z.log",
-          "sdd/work/S2/gates/build-test-20261214T083747Z.log"
+          "sdd/work/S2/gates/build-typecheck-20261214T091357Z.log",
+          "sdd/work/S2/gates/build-test-20261214T091403Z.log"
         ],
         "coverage": 1.0,
-        "changed_files": 194
+        "changed_files": 202
       },
       "errors": [
-        "test command failed (exit 1) \u2014 see sdd/work/S2/gates/build-test-20261214T083747Z.log",
-        "out-of-scope change: .claude/launch.json (add it to Files in scope, revert it, or `sdd accept-scope .claude/launch.json --reason ...`)",
+        "out-of-scope change: .env.example (add it to Files in scope, revert it, or `sdd accept-scope .env.example --reason ...`)",
         "out-of-scope change: README.md (add it to Files in scope, revert it, or `sdd accept-scope README.md --reason ...`)",
         "out-of-scope change: apps/web/app/(app)/alerts/page.tsx (add it to Files in scope, revert it, or `sdd accept-scope apps/web/app/(app)/alerts/page.tsx --reason ...`)",
         "out-of-scope change: apps/web/app/(app)/queue/page.tsx (add it to Files in scope, revert it, or `sdd accept-scope apps/web/app/(app)/queue/page.tsx --reason ...`)",
@@ -121,13 +120,19 @@
         "out-of-scope change: apps/web/components/ui.tsx (add it to Files in scope, revert it, or `sdd accept-scope apps/web/components/ui.tsx --reason ...`)",
         "out-of-scope change: apps/web/lib/format.ts (add it to Files in scope, revert it, or `sdd accept-scope apps/web/lib/format.ts --reason ...`)",
         "out-of-scope change: db/migrations/400_queue_alerts_copilot.sql (add it to Files in scope, revert it, or `sdd accept-scope db/migrations/400_queue_alerts_copilot.sql --reason ...`)",
+        "out-of-scope change: db/migrations/401_prompts_and_providers.sql (add it to Files in scope, revert it, or `sdd accept-scope db/migrations/401_prompts_and_providers.sql --reason ...`)",
+        "out-of-scope change: packages/server-kit/ai.ts (add it to Files in scope, revert it, or `sdd accept-scope packages/server-kit/ai.ts --reason ...`)",
+        "out-of-scope change: packages/server-kit/config.ts (add it to Files in scope, revert it, or `sdd accept-scope packages/server-kit/config.ts --reason ...`)",
         "out-of-scope change: packages/server-kit/http.ts (add it to Files in scope, revert it, or `sdd accept-scope packages/server-kit/http.ts --reason ...`)",
         "out-of-scope change: packages/server-kit/log.ts (add it to Files in scope, revert it, or `sdd accept-scope packages/server-kit/log.ts --reason ...`)",
+        "out-of-scope change: packages/server-kit/providers.ts (add it to Files in scope, revert it, or `sdd accept-scope packages/server-kit/providers.ts --reason ...`)",
         "out-of-scope change: packages/server-kit/records.ts (add it to Files in scope, revert it, or `sdd accept-scope packages/server-kit/records.ts --reason ...`)",
+        "out-of-scope change: packages/server-kit/senders.ts (add it to Files in scope, revert it, or `sdd accept-scope packages/server-kit/senders.ts --reason ...`)",
         "out-of-scope change: packages/server-kit/trace.ts (add it to Files in scope, revert it, or `sdd accept-scope packages/server-kit/trace.ts --reason ...`)",
         "out-of-scope change: services/core-node/notification-service.ts (add it to Files in scope, revert it, or `sdd accept-scope services/core-node/notification-service.ts --reason ...`)",
         "out-of-scope change: services/core-node/work-queue-ops-service.ts (add it to Files in scope, revert it, or `sdd accept-scope services/core-node/work-queue-ops-service.ts --reason ...`)",
         "out-of-scope change: services/gateway/app.ts (add it to Files in scope, revert it, or `sdd accept-scope services/gateway/app.ts --reason ...`)",
+        "out-of-scope change: services/intelligent/connections.ts (add it to Files in scope, revert it, or `sdd accept-scope services/intelligent/connections.ts --reason ...`)",
         "out-of-scope change: services/intelligent/copilot-agent-service.ts (add it to Files in scope, revert it, or `sdd accept-scope services/intelligent/copilot-agent-service.ts --reason ...`)",
         "out-of-scope change: services/intelligent/copilot-tools.ts (add it to Files in scope, revert it, or `sdd accept-scope services/intelligent/copilot-tools.ts --reason ...`)",
         "out-of-scope change: services/intelligent/llm-router-service.ts (add it to Files in scope, revert it, or `sdd accept-scope services/intelligent/llm-router-service.ts --reason ...`)",
@@ -136,6 +141,7 @@
         "out-of-scope change: services/intelligent/providers.ts (add it to Files in scope, revert it, or `sdd accept-scope services/intelligent/providers.ts --reason ...`)",
         "out-of-scope change: services/intelligent/search-index.ts (add it to Files in scope, revert it, or `sdd accept-scope services/intelligent/search-index.ts --reason ...`)",
         "out-of-scope change: services/intelligent/spoken-time.ts (add it to Files in scope, revert it, or `sdd accept-scope services/intelligent/spoken-time.ts --reason ...`)",
+        "out-of-scope change: services/intelligent/stand-in-answers.ts (add it to Files in scope, revert it, or `sdd accept-scope services/intelligent/stand-in-answers.ts --reason ...`)",
         "out-of-scope change: services/intelligent/stand-in.ts (add it to Files in scope, revert it, or `sdd accept-scope services/intelligent/stand-in.ts --reason ...`)",
         "out-of-scope change: services/workers/index.ts (add it to Files in scope, revert it, or `sdd accept-scope services/workers/index.ts --reason ...`)"
       ]
@@ -174,6 +180,6 @@
     "tests/s2-questions.test.ts": "291993a9e6451c86",
     "tests/s2-rounds.test.ts": "08c35fb3161e655c"
   },
-  "updated_at": "2026-12-14T08:38:16+00:00",
-  "accepted_test_changes": "Suhas approved on 2026-12-14: the AC-16 test in s2-ai-questions.test.ts and the pretend router in support-ai.ts now use the message format of Akhil's real router (plain text values, answer in 'text'). What the tests check is unchanged."
+  "updated_at": "2026-12-14T09:14:35+00:00",
+  "accepted_test_changes": "Suhas approved on 2026-12-14: s2-ai-questions.test.ts and s2-ai-description.test.ts use the names of the values and pass mark in Akhil's prompts (five lines), and the pretend router in support-ai.ts plugs into Akhil's aiComplete() and refuses missing or extra values. What the tests check is unchanged."
 }

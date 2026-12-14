@@ -355,11 +355,10 @@ jobs.post('/rounds/:id/generate-questions', hiring, async (c) => {
   const open = async (tx: Tx) => { const r = await getRound(tx, id(c)); unapproved(r); return r; };
   const [r, j] = await db(c, async (tx) => { const r = await open(tx); return [r, await getJob(tx, r.job_id)]; });
   if (!j.jd_raw_text) throw new AppError('INC_SYS_001', 'Add a job description first. The questions are based on it.');
-  const ai = await suggestQuestions(a.tenantId, j, r);
+  const { questions: found, ...suggested } = await suggestQuestions(a.tenantId, j, r);
   return c.json(await db(c, async (tx) => {
     await open(tx); // checked again: the round may have been approved, or the job closed, while the AI was working
-    const questions = await addQuestions(tx, a.tenantId, r, ai.questions.map((q) => ({ ...q, origin: 'ai_generated' })));
-    const suggested = { suggested_passing_score: ai.passing_score, suggested_passing_reason: ai.passing_reason };
+    const questions = await addQuestions(tx, a.tenantId, r, found.map((q) => ({ ...q, origin: 'ai_generated' })));
     await tx.q(`UPDATE job_rounds SET ${setters(suggested)}, updated_at = NOW() WHERE id = $1`, [r.id, ...Object.values(suggested)]);
     await audit(tx, a, { type: 'job', id: r.job_id, action: 'questions_suggested', summary: `Asked AI for questions for ${r.title}`, after: { questions: questions.length, ...suggested } });
     return { questions, ...suggested };

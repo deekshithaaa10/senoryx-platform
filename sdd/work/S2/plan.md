@@ -41,10 +41,11 @@ Stack skills that apply: `node-backend`, `react-typescript`, `data-migrations`, 
 C2 no longer blocks S2. The app already has `npm install`, `npm test`, `npm run db:reset`, a local
 database, sample data and sample sign-in. Only the AI stand-in was missing, and T6 adds it.
 
-**Since 2026-12-14:** Akhil's router exists on the branch `AKHIL`. T6 to T8 are on `suhas/s2-ai`, which holds
-`suhas/s2-jobs` and that branch, and reach `main` after both. The router wants the company, the task and plain
-text values, and puts the answer in `text`; the AI tests and their pretend router were changed to match.
-`tests/s2-ai-router.test.ts` goes through the real router.
+**Since 2026-12-14:** Akhil's branch `AKHIL` has the AI router, `aiComplete()`, the prompts `question_gen`,
+`jd_enhance` and `jd_parse` (`db/migrations/401`) and example answers for a developer's computer. S2 uses all of
+them and builds none of its own. T6 to T8 are on `suhas/s2-ai`, which holds `suhas/s2-jobs` and that branch, and
+reach `main` after both. The AI tests now use Akhil's names for the values and the pass mark; what they check is the
+same. `tests/s2-ai-router.test.ts` goes through the real router.
 
 ## Approach
 S2 extends `services/core-node/jobs-questions-service.ts` and follows its patterns:
@@ -54,8 +55,8 @@ S2 extends `services/core-node/jobs-questions-service.ts` and follows its patter
 - `audit()` and `emit()` write the history row and the event in the same transaction
   (`packages/server-kit/records.ts`).
 
-AI code goes in one new file, `services/core-node/jobs-ai.ts`: the three prompts, their answer schemas and
-the calls. It reaches the router only through `aiComplete()` in `packages/server-kit/ai.ts`.
+AI code goes in one new file, `services/core-node/jobs-ai.ts`: the calls, the second try, the deadline and the
+check of each answer. It reaches the router only through Akhil's `aiComplete()` in `packages/server-kit/ai.ts`.
 
 Data flow for an AI call: read what is needed in one short transaction; call the router with no
 transaction open; check the answer; then, in a second transaction, lock the job and round, check the rules
@@ -85,7 +86,6 @@ Each is small and needs its owner's yes in the pull request.
 | `package.json`, `.gitignore`, `reports/.gitkeep` | Deekshitha | `npm test` also writes `reports/junit.xml`, which the gates read |
 | `tests/platform.test.ts` | Deekshitha | Set-up switches `ai_interviews` on for the sample company. Without that, BR-4 fails 14 of her 25 tests, because they create an AI round. Three expected codes change: reorder after booking `INC_JOB_004`, deleting a booked round `INC_JOB_006`, stale save `INC_JOB_008` |
 | `packages/server-kit/files.ts` | Deekshitha | An upload is refused once more than 10 MB has arrived, and a cut-off upload returns 400 instead of 500. This also protects resume uploads |
-| `packages/server-kit/ai.ts`, `.env.example`, `packages/server-kit/config.ts` | Akhil | New: `aiComplete()`, its stand-in, the router's address and the AI deadline |
 | `packages/shared-contracts/events.json` | Akhil | Two new job events |
 | `services/core-node/interviews-room-service.ts` | Praneeth | The interview page lists only accepted questions, and booking on a `filled` or `closed` job no longer says "Reopen it" |
 
@@ -121,11 +121,11 @@ Each is small and needs its owner's yes in the pull request.
    `services/core-node/jobs-questions-service.ts`, `services/core-node/interviews-room-service.ts`,
    `apps/web/app/(app)/jobs/**`, `apps/web/components/job-form.tsx` · done when: tagged tests for these
    ACs pass
-6. **T6** — AI questions, pass mark and approval: the stand-in with saved answers;
+6. **T6** — AI questions, pass mark and approval: with Akhil's `aiComplete()` and prompts;
    `POST /rounds/:id/generate-questions`; accept, edit and delete; the suggested pass mark with its reason;
    approval refused while a suggestion is waiting or no question is accepted; the rules checked again before
    saving; "Generate with AI" and the suggestions on the job page · ACs: AC-11, AC-13, AC-16, AC-19,
-   AC-21 · files: `packages/server-kit/ai.ts`, `.env.example`, `services/core-node/jobs-ai.ts`,
+   AC-21 · files: `services/core-node/jobs-ai.ts`,
    `services/core-node/jobs-questions-service.ts`, `apps/web/app/(app)/jobs/**`,
    `apps/web/components/question-form.tsx` · done when: tagged tests for AC-11, AC-13, AC-16 and AC-19
    pass, and AC-21's two Generate cases pass
@@ -150,9 +150,6 @@ second. T9 waits for the real router.
 - `services/core-node/jobs-ai.ts`
 - `services/core-node/candidates-pipeline-service.ts` — only to stop marking a job `filled` automatically
 - `services/core-node/interviews-room-service.ts` — only the question list and the "Reopen it" message
-- `services/core-node/publish-prompts.ts` — puts S2's three prompts in Akhil's prompt registry
-- `packages/server-kit/ai.ts`
-- `packages/server-kit/config.ts` — only the AI router's address and the AI deadline
 - `packages/server-kit/files.ts` — only the upload limit and cut-off uploads
 - `packages/shared-contracts/error-codes.json` — only the `INC_JOB_*` entries
 - `packages/shared-contracts/events.json` — only the two new job events
@@ -163,7 +160,6 @@ second. T9 waits for the real router.
 - `apps/web/components/question-form.tsx`
 - `package.json`
 - `.gitignore`
-- `.env.example`
 - `.sdd/config.json`
 - `reports/.gitkeep`
 - `sdd/evals/innoclique-jd-questions-v1/**`

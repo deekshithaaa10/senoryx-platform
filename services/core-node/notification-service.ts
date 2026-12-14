@@ -6,7 +6,7 @@ import { safeEqual } from '../../packages/server-kit/crypto.ts';
 import { withSystem, type Tx } from '../../packages/server-kit/db.ts';
 import { AppError, notFound } from '../../packages/server-kit/errors.ts';
 import { HIRING, actor, body, db, id, service, staff } from '../../packages/server-kit/http.ts';
-import { alert, audit, emit, queueTask } from '../../packages/server-kit/records.ts';
+import { audit, emit } from '../../packages/server-kit/records.ts';
 import { sendInvite } from './interviews-room-service.ts';
 
 export const notifications = service();
@@ -29,9 +29,9 @@ notifications.post('/alerts/read-all', member, async (c) => {
 notifications.get('/notification-rules', hiring, async (c) => c.json(await db(c, (tx) => tx.q(
   `SELECT * FROM notification_rules ORDER BY array_position(ARRAY['candidate_invite','reminder_1h','invite_bounced','scheduling_conflict','overdue_feedback','scorecard_ready'], trigger_event)`))));
 notifications.put('/notification-rules/:id', staff('org_admin'), async (c) => {
-  const b = await body(c, z.object({ email_enabled: z.boolean(), sms_enabled: z.boolean(), whatsapp_enabled: z.boolean(), in_app_enabled: z.boolean() }));
+  const b = await body(c, z.object({ email_enabled: z.boolean(), sms_enabled: z.boolean(), whatsapp_enabled: z.boolean(), in_app_enabled: z.boolean(), fallback_enabled: z.boolean().optional() }));
   await db(c, async (tx) => {
-    const r = await tx.one('UPDATE notification_rules SET email_enabled = $2, sms_enabled = $3, whatsapp_enabled = $4, in_app_enabled = $5, updated_at = NOW() WHERE id = $1 RETURNING *', [id(c), b.email_enabled, b.sms_enabled, b.whatsapp_enabled, b.in_app_enabled]);
+    const r = await tx.one('UPDATE notification_rules SET email_enabled = $2, sms_enabled = $3, whatsapp_enabled = $4, in_app_enabled = $5, fallback_enabled = COALESCE($6, fallback_enabled), updated_at = NOW() WHERE id = $1 RETURNING *', [id(c), b.email_enabled, b.sms_enabled, b.whatsapp_enabled, b.in_app_enabled, b.fallback_enabled ?? null]);
     if (!r) throw notFound('Rule');
     await audit(tx, actor(c), { type: 'comms', id: r.id, action: 'updated', summary: `Changed how "${r.trigger_event.replaceAll('_', ' ')}" messages are sent`, after: b });
   });
@@ -75,17 +75,13 @@ notifications.post('/notifications/send', hiring, async (c) => {
   return c.json({ ok: true }, 202);
 });
 
-/** Called when a provider says a message did not arrive. Also used by the local stand-in. */
-export async function messageFailed(tx: Tx, d: any, reason: string) {
-  const updated = await tx.one(`UPDATE notification_deliveries SET status = 'bounced', error_detail = $2 WHERE id = $1 AND status <> 'bounced' RETURNING id`, [d.id, reason]);
-  if (!updated || d.trigger_event !== 'candidate_invite') return;
-  const iv = await tx.one(`SELECT i.id, i.job_id, i.candidate_id, c.full_name, c.phone_e164, j.title FROM interviews i JOIN candidates c ON c.id = i.candidate_id JOIN jobs j ON j.id = i.job_id WHERE i.id = $1`, [d.entity_id]);
-  if (!iv) return;
-  const open = await tx.one(`SELECT 1 AS x FROM work_queue_tasks WHERE interview_id = $1 AND category = 'failed_invitation' AND status IN ('open','claimed')`, [iv.id]);
-  if (open) return;
-  await queueTask(tx, d.tenant_id, { category: 'failed_invitation', title: `Invitation to ${iv.full_name} did not arrive`, detail: `${d.recipient_address}: ${reason}. Check the address, then send the link again.`, jobId: iv.job_id, candidateId: iv.candidate_id, interviewId: iv.id, dueHours: 4 });
-  await alert(tx, d.tenant_id, { roles: HIRING }, { trigger: 'invite_bounced', severity: 'warning', title: 'An invitation did not arrive', detail: `${iv.full_name}, ${iv.title}: ${reason}`, type: 'interview', id: iv.id });
-  await emit(tx, d.tenant_id, 'interview', iv.id, d.channel === 'email' ? 'comms.email_bounced' : 'comms.sms_failed', { delivery_id: d.id });
+/**
+ * Called when a message did not arrive: a provider said so, or every try to send it failed.
+ * It only records the fact. What happens next is decided in one place, the delivery recovery agent.
+ */
+export async function messageFailed(tx: Tx, d: any, reason: string, status: 'bounced' | 'failed' = 'bounced') {
+  const updated = await tx.one(`UPDATE notification_deliveries SET status = $3, error_detail = $2 WHERE id = $1 AND status <> 'bounced' RETURNING id`, [d.id, reason.slice(0, 300), status]);
+  if (updated) await emit(tx, d.tenant_id, d.entity_type ?? 'message', d.entity_id ?? d.id, d.channel === 'email' ? 'comms.email_bounced' : 'comms.sms_failed', { delivery_id: d.id });
 }
 
 // Provider callbacks. They answer only when a shared secret is configured and sent.

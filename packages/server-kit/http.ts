@@ -4,9 +4,11 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { SignJWT, jwtVerify } from 'jose';
 import { z } from 'zod';
 import { config, isLocal } from './config.ts';
+import { safeEqual } from './crypto.ts';
 import { withSystem, withTenant, type Tx } from './db.ts';
 import { AppError, fromDatabaseError } from './errors.ts';
 import { log } from './log.ts';
+import { currentTrace, traceId, type Source } from './trace.ts';
 
 export type Role = 'org_admin' | 'recruiter' | 'internal_interviewer' | 'external_expert' | 'ai_operator';
 export interface Actor {
@@ -17,7 +19,7 @@ export interface Actor {
   role: string;
   tenantId: string;
   isPlatformAdmin: boolean;
-  source: 'ui' | 'ats_api' | 'background_job' | 'system';
+  source: Source;
   requestId?: string;
   ip?: string;
 }
@@ -54,7 +56,7 @@ export function onError(err: Error, c: Context) {
   }
   const requestId = c.get('requestId') ?? randomUUID();
   return c.json({
-    error: { code: e.code, message: e.message, httpStatus: e.http, retryable: e.retryable, details: e.details, traceId: requestId, requestId },
+    error: { code: e.code, message: e.message, httpStatus: e.http, retryable: e.retryable, details: e.details, traceId: traceId() ?? requestId, requestId },
   }, e.http as any);
 }
 
@@ -105,7 +107,7 @@ export const staff = (...roles: Role[]): MiddlewareHandler<Env> => async (c, nex
   if (roles.length && !roles.includes(u.role)) throw new AppError('INC_AUTH_002');
   c.set('actor', {
     kind: 'staff', id: u.id, name: u.full_name, email: u.email, role: s.tid ? u.role : 'platform_admin', tenantId: s.tid ?? '',
-    isPlatformAdmin: u.is_platform_admin, source: 'ui', requestId: c.get('requestId'), ip: clientIp(c),
+    isPlatformAdmin: u.is_platform_admin, source: currentTrace()?.source ?? 'ui', requestId: c.get('requestId'), ip: clientIp(c),
   });
   await next();
 };
@@ -115,6 +117,13 @@ export const platformAdmin: MiddlewareHandler<Env> = async (c, next) => {
     if (!c.get('actor').isPlatformAdmin) throw new AppError('INC_AUTH_002');
     await next();
   });
+};
+
+/** Other services send the shared internal token. Without one set, only a signed-in platform admin gets in. */
+export const internal: MiddlewareHandler<Env> = async (c, next) => {
+  const sent = c.req.header('x-internal-token');
+  if (sent && config.internalToken && safeEqual(sent, config.internalToken)) return next();
+  return platformAdmin(c, next);
 };
 
 export const candidate: MiddlewareHandler<Env> = async (c, next) => {

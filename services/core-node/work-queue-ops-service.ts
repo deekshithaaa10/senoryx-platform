@@ -35,16 +35,21 @@ queue.post('/work-queue', hiring, async (c) => {
   }), 201);
 });
 
+/** The version the person was looking at. If the task changed since, they are asked to reload instead of acting on old facts. */
+const seen = { version: z.number().int().positive().optional() };
+
 /** The check and the change are one statement, so two people can never both claim a task. */
 queue.post('/work-queue/:id/claim', team, async (c) => {
+  const { version } = await body(c, z.object(seen));
   const a = actor(c);
   return c.json(await db(c, async (tx) => {
     const t = await tx.one(
       `UPDATE work_queue_tasks SET status = 'claimed', claimed_by_user_id = $2, claimed_at = NOW(), version = version + 1, updated_at = NOW()
-        WHERE id = $1 AND status = 'open' AND queue_team = ANY($3::text[]) RETURNING *`, [id(c), a.id, teamsOf(a)]);
+        WHERE id = $1 AND status = 'open' AND queue_team = ANY($3::text[]) AND ($4::int IS NULL OR version = $4) RETURNING *`, [id(c), a.id, teamsOf(a), version ?? null]);
     if (!t) {
       const now = await tx.one('SELECT t.status, u.full_name FROM work_queue_tasks t LEFT JOIN users u ON u.id = t.claimed_by_user_id WHERE t.id = $1 AND t.queue_team = ANY($2::text[])', [id(c), teamsOf(a)]);
       if (!now) throw notFound('Task');
+      if (now.status === 'open') throw new AppError('INC_QUEUE_002', 'This task just changed. Look at it again, then take it.');
       throw new AppError('INC_QUEUE_001', now.status === 'claimed' ? `${now.full_name ?? 'Someone else'} has already taken this task.` : 'This task is already done.');
     }
     await record(tx, a, t, 'claimed', `Took the task "${t.title}"`);
@@ -59,16 +64,18 @@ async function record(tx: Tx, a: Actor, t: any, type: string, summary: string, e
   await audit(tx, a, { type: 'work_queue', id: t.id, action: type, summary });
 }
 
-async function owned(tx: Tx, c: Ctx) {
+async function owned(tx: Tx, c: Ctx, version?: number) {
   const t = await tx.one('SELECT * FROM work_queue_tasks WHERE id = $1 FOR UPDATE', [id(c)]);
   if (!t) throw notFound('Task');
   if (t.status !== 'claimed' || t.claimed_by_user_id !== actor(c).id) throw new AppError('INC_QUEUE_003', t.status === 'completed' ? 'This task is already done.' : undefined, undefined, t.status === 'completed' ? 409 : undefined);
+  if (version && version !== t.version) throw new AppError('INC_QUEUE_002', 'This task just changed. Look at it again first.');
   return t;
 }
 
 queue.post('/work-queue/:id/release', team, async (c) => {
+  const { version } = await body(c, z.object(seen));
   await db(c, async (tx) => {
-    const t = await owned(tx, c);
+    const t = await owned(tx, c, version);
     await tx.q(`UPDATE work_queue_tasks SET status = 'open', claimed_by_user_id = NULL, claimed_at = NULL, version = version + 1, updated_at = NOW() WHERE id = $1`, [t.id]);
     await record(tx, actor(c), t, 'released', `Put the task "${t.title}" back in the queue`);
   });
@@ -76,10 +83,10 @@ queue.post('/work-queue/:id/release', team, async (c) => {
 });
 
 queue.post('/work-queue/:id/handoff', team, async (c) => {
-  const b = await body(c, z.object({ to_user_id: z.uuid('Choose a teammate.'), note: z.string().trim().min(3, 'Add a short note for them.').max(1000) }));
+  const b = await body(c, z.object({ to_user_id: z.uuid('Choose a teammate.'), note: z.string().trim().min(3, 'Add a short note for them.').max(1000), ...seen }));
   const a = actor(c);
   await db(c, async (tx) => {
-    const t = await owned(tx, c);
+    const t = await owned(tx, c, b.version);
     const to = await tx.one(`SELECT u.id, u.full_name FROM organization_memberships m JOIN users u ON u.id = m.user_id WHERE m.user_id = $1 AND m.status = 'active' AND m.role IN ('org_admin','recruiter','internal_interviewer') LIMIT 1`, [b.to_user_id]);
     if (!to || to.id === a.id) throw new AppError('INC_SYS_001', 'Choose another active teammate.');
     await tx.q(`UPDATE work_queue_tasks SET claimed_by_user_id = $2, claimed_at = NOW(), version = version + 1, updated_at = NOW() WHERE id = $1`, [t.id, to.id]);
@@ -91,9 +98,9 @@ queue.post('/work-queue/:id/handoff', team, async (c) => {
 });
 
 queue.post('/work-queue/:id/complete', team, async (c) => {
-  const b = await body(c, z.object({ note: z.string().trim().max(1000).default('') }));
+  const b = await body(c, z.object({ note: z.string().trim().max(1000).default(''), ...seen }));
   await db(c, async (tx) => {
-    const t = await owned(tx, c);
+    const t = await owned(tx, c, b.version);
     await tx.q(`UPDATE work_queue_tasks SET status = 'completed', completed_by = $2, completed_at = NOW(), version = version + 1, updated_at = NOW() WHERE id = $1`, [t.id, actor(c).id]);
     await record(tx, actor(c), t, 'completed', `Finished the task "${t.title}"`, { note: b.note });
   });

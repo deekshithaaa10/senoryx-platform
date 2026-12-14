@@ -24,6 +24,7 @@ export const config = {
   databaseUrl: env.DATABASE_URL,
   secret: loadSecret(),
   providerWebhookSecret: env.PROVIDER_WEBHOOK_SECRET,
+  internalToken: env.INTERNAL_API_TOKEN,
   bucket: env.S3_BUCKET ?? 'local-files',
   maxUploadBytes: 10 * 1024 * 1024,
   consentPolicyVersion: '2026-12',

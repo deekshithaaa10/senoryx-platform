@@ -28,7 +28,7 @@ export const STAGES = ['applied', 'shortlisted', 'screening', 'interview', 'revi
 const words: Record<string, string> = {
   advance: 'Move forward', hold: 'On hold', decline: 'Not moving forward', ai_voice: 'AI voice', ai_avatar: 'AI avatar', human_video: 'Video with interviewer', full_time: 'Full time', part_time: 'Part time', onsite: 'On site', system_design: 'System design',
   reschedule_requested: 'New time requested', no_show: 'No-show', in_progress: 'In progress', in_review: 'Waiting for approval', dead_letter: 'Gave up', org_admin: 'Organization admin',
-  internal_interviewer: 'Interviewer', external_expert: 'External expert', scheduling_conflict: 'Scheduling', failed_invitation: 'Invitation', overdue_feedback: 'Feedback', question_review: 'Questions', availability_request: 'Availability', access_review: 'General',
+  internal_interviewer: 'Interviewer', external_expert: 'External expert', scheduling_conflict: 'Scheduling', failed_invitation: 'Invitation', overdue_feedback: 'Feedback', question_review: 'Questions', availability_request: 'Availability', access_review: 'General', system_issue: 'System',
   work_queue: 'Work queue', question_bank: 'Question bank', comms: 'Messages', sms: 'SMS', whatsapp: 'WhatsApp', pan: 'PAN card', aadhaar_masked: 'Masked Aadhaar', bank_proof: 'Bank proof', ats_api: 'ATS',
   candidate_invite: 'Interview invitation', reminder_1h: 'Reminder one hour before', invite_bounced: 'Invitation did not arrive', scorecard_ready: 'Feedback is ready', team_invite: 'Team invitation', interview_cancelled: 'Interview cancelled', manual: 'Message', dpdp: 'DPDP',
   recording_transcription: 'Recording and transcript', ai_face_anti_spoof: 'Identity check on video', data_processing_dpdp: 'Use of personal data',

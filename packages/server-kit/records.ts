@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Tx } from './db.ts';
 import { ROLE_LABEL, type Actor } from './http.ts';
+import { traceparent } from './trace.ts';
 
 /** Every change writes one line to the append-only activity history, in the same transaction. */
 export async function audit(tx: Tx, a: Actor, e: {
@@ -15,12 +16,12 @@ export async function audit(tx: Tx, a: Actor, e: {
 
 /** Anything that leaves the system is written here first. The relay worker picks it up after commit. */
 export async function emit(tx: Tx, tenantId: string, type: string, id: string, event: string, payload: Record<string, unknown> = {}) {
-  await tx.q('INSERT INTO outbox_events (tenant_id, aggregate_type, aggregate_id, event_name, payload_json) VALUES ($1,$2,$3,$4,$5)',
-    [tenantId, type, id, event, JSON.stringify(payload)]);
+  await tx.q('INSERT INTO outbox_events (tenant_id, aggregate_type, aggregate_id, event_name, payload_json, traceparent) VALUES ($1,$2,$3,$4,$5,$6)',
+    [tenantId, type, id, event, JSON.stringify(payload), traceparent()]);
 }
 
 export async function queueTask(tx: Tx, tenantId: string, t: {
-  category: 'scheduling_conflict' | 'failed_invitation' | 'overdue_feedback' | 'question_review' | 'availability_request' | 'access_review';
+  category: 'scheduling_conflict' | 'failed_invitation' | 'overdue_feedback' | 'question_review' | 'availability_request' | 'access_review' | 'system_issue';
   title: string; detail?: string; team?: 'recruiter' | 'interviewer' | 'org_admin' | 'shared';
   jobId?: string | null; candidateId?: string | null; interviewId?: string | null; dueHours?: number; ownerId?: string | null; actorId?: string | null;
 }) {
@@ -62,17 +63,22 @@ export async function alert(tx: Tx, tenantId: string, to: { users?: (string | nu
 export type Trigger = 'candidate_invite' | 'reminder_1h' | 'scheduling_conflict' | 'overdue_feedback' | 'scorecard_ready' | 'invite_bounced';
 const fill = (t: string, v: Record<string, string>) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => v[k] ?? '');
 
-/** Queues email, SMS and WhatsApp for one event, following the organization's notification rules. */
+/**
+ * Queues email, SMS and WhatsApp for one event, following the organization's notification rules.
+ * With `only`, one channel is used whatever the rules say: the fallback after a message did not arrive.
+ * Returns how many messages were queued.
+ */
 export async function notify(tx: Tx, tenantId: string, n: {
   trigger: Trigger; email?: string | null; phone?: string | null; vars: Record<string, string>;
-  type: string; id: string; key: string;
+  type: string; id: string; key: string; only?: 'sms' | 'whatsapp';
 }) {
   const rule = await tx.one('SELECT * FROM notification_rules WHERE trigger_event = $1', [n.trigger]);
-  const on: Record<string, string | null | undefined> = {
+  const on: Record<string, string | null | undefined> = n.only ? { [n.only]: n.phone } : {
     email: (rule?.email_enabled ?? true) ? n.email : null,
     sms: rule?.sms_enabled ? n.phone : null,
     whatsapp: rule?.whatsapp_enabled ? n.phone : null,
   };
+  let queued = 0;
   for (const [channel, recipient] of Object.entries(on)) {
     if (!recipient) continue;
     const t = await tx.one(
@@ -83,7 +89,9 @@ export async function notify(tx: Tx, tenantId: string, n: {
       trigger: n.trigger, channel, recipient, subject: t.subject_template ? fill(t.subject_template, n.vars) : null,
       body: fill(t.body_template, n.vars), key: `${n.key}:${channel}`,
     });
+    queued++;
   }
+  return queued;
 }
 
 export const when = (d: Date | string, timeZone = 'Asia/Kolkata') =>

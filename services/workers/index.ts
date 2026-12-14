@@ -5,6 +5,7 @@ import { deleteStored } from '../../packages/server-kit/files.ts';
 import { HIRING, system } from '../../packages/server-kit/http.ts';
 import { log } from '../../packages/server-kit/log.ts';
 import { deliver } from '../../packages/server-kit/providers.ts';
+import { SendError } from '../../packages/server-kit/senders.ts';
 import { alert, audit, notify, queueTask, when } from '../../packages/server-kit/records.ts';
 import { traceId, withTrace } from '../../packages/server-kit/trace.ts';
 import { EVENTS, assertPublicUrl } from '../core-node/ats-billing-service.ts';
@@ -32,7 +33,7 @@ export async function relayOutbox() {
         }
       }
       // Message text can hold a private interview link, so it is dropped once handed over.
-      await tx.q(`UPDATE outbox_events SET published_at = NOW(), payload_json = CASE WHEN event_name = 'comms.message_requested' THEN payload_json - 'body' ELSE payload_json END WHERE id = $1`, [e.id]);
+      await tx.q(`UPDATE outbox_events SET published_at = NOW(), payload_json = CASE WHEN event_name = 'comms.message_requested' THEN payload_json - 'body' - 'template' ELSE payload_json END WHERE id = $1`, [e.id]);
     }
     return events.length;
   });
@@ -52,13 +53,13 @@ export async function runJobs(limit = 50) {
     if (!job) break;
     try {
       await withTrace(job.traceparent, async () => handlers[job.job_type]?.(job), 'background_job');
-      await withSystem((tx) => tx.q(`UPDATE background_jobs SET status = 'completed', completed_at = NOW(), payload_json = payload_json - 'body' WHERE id = $1`, [job.id]));
+      await withSystem((tx) => tx.q(`UPDATE background_jobs SET status = 'completed', completed_at = NOW(), payload_json = payload_json - 'body' - 'template' WHERE id = $1`, [job.id]));
     } catch (err: any) {
       const last = err instanceof GiveUp || job.attempts >= job.max_attempts;
       log(last ? 'error' : 'warn', 'job_failed', { job_type: job.job_type, job_id: job.id, attempt: job.attempts, message: err.message });
       await withSystem(async (tx) => {
         await tx.q(`UPDATE background_jobs SET status = $2, last_error = $3, run_after = NOW() + $4 * INTERVAL '1 second' WHERE id = $1`, [job.id, last ? 'dead_letter' : 'retrying', String(err.message).slice(0, 500), WAITS[Math.min(job.attempts - 1, WAITS.length - 1)]]);
-        if (last) await tx.q('INSERT INTO job_dead_letters (original_job_id, tenant_id, job_type, payload_json, error_stack) VALUES ($1,$2,$3,$4,$5)', [job.id, job.tenant_id, job.job_type, JSON.stringify({ ...job.payload_json, body: undefined }), String(err.stack ?? err)]);
+        if (last) await tx.q('INSERT INTO job_dead_letters (original_job_id, tenant_id, job_type, payload_json, error_stack) VALUES ($1,$2,$3,$4,$5)', [job.id, job.tenant_id, job.job_type, JSON.stringify({ ...job.payload_json, body: undefined, template: undefined }), String(err.stack ?? err)]);
       });
       // Every try failed, so this message will never arrive: hand it to delivery recovery.
       if (last && job.job_type === 'send_notification') await withTrace(job.traceparent, () => withTenant(job.tenant_id, async (tx) => {
@@ -78,15 +79,19 @@ const handlers: Record<string, (job: any) => Promise<void>> = {
        ON CONFLICT (idempotency_key) DO UPDATE SET attempt_count = notification_deliveries.attempt_count + 1 RETURNING *`,
       [job.tenant_id, m.trigger, m.channel, m.channel === 'email' ? 'aws_ses' : 'twilio', m.recipient, m.entity_type, m.entity_id, m.key, m.subject, traceId()]));
     if (!d || !['queued', 'failed'].includes(d.status)) return; // already sent by an earlier run
+    // Still "queued" from an earlier run means that run stopped halfway. The message may be out, so it is not sent twice.
+    if (d.attempt_count > 1 && d.status === 'queued') throw new GiveUp('We were interrupted while sending this, so it may or may not have been sent');
     try {
-      const r = await deliver({ tenantId: job.tenant_id, deliveryId: d.id, channel: m.channel, recipient: m.recipient, subject: m.subject, body: m.body });
+      const r = await deliver({ tenantId: job.tenant_id, deliveryId: d.id, channel: m.channel, recipient: m.recipient, subject: m.subject, body: m.body, template: m.template });
       await withTenant(job.tenant_id, async (tx) => {
-        await tx.q(`UPDATE notification_deliveries SET status = CASE WHEN $2 = 'delivered' THEN 'delivered' ELSE 'sent' END, provider_message_id = $3, sent_at = NOW(), delivered_at = CASE WHEN $2 = 'delivered' THEN NOW() END, error_detail = NULL WHERE id = $1`, [d.id, r.status, r.providerId]);
+        // The provider's own report can arrive before this line runs. What it said stays.
+        await tx.q(`UPDATE notification_deliveries SET status = CASE WHEN status IN ('delivered', 'bounced') THEN status WHEN $2 = 'delivered' THEN 'delivered' ELSE 'sent' END, provider_message_id = $3, sent_at = NOW(),
+                           delivered_at = CASE WHEN $2 = 'delivered' THEN NOW() ELSE delivered_at END, error_detail = CASE WHEN status = 'bounced' THEN error_detail END WHERE id = $1`, [d.id, r.status, r.providerId]);
         if (r.status === 'bounced') await messageFailed(tx, d, r.error ?? 'Returned by the mail server');
       });
     } catch (err: any) {
       await withTenant(job.tenant_id, (tx) => tx.q(`UPDATE notification_deliveries SET status = 'failed', error_detail = $2 WHERE id = $1`, [d.id, String(err.message).slice(0, 300)]));
-      throw err;
+      throw err instanceof SendError && err.unclear ? new GiveUp(err.message) : err;
     }
   },
 

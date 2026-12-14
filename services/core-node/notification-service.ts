@@ -1,12 +1,13 @@
 import type { Context } from 'hono';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { config, isLocal } from '../../packages/server-kit/config.ts';
-import { safeEqual } from '../../packages/server-kit/crypto.ts';
+import { isLocal } from '../../packages/server-kit/config.ts';
 import { withSystem, type Tx } from '../../packages/server-kit/db.ts';
 import { AppError, notFound } from '../../packages/server-kit/errors.ts';
-import { HIRING, actor, body, db, id, service, staff } from '../../packages/server-kit/http.ts';
+import { HIRING, actor, body, db, id, internal, service, staff } from '../../packages/server-kit/http.ts';
+import { log } from '../../packages/server-kit/log.ts';
 import { audit, emit } from '../../packages/server-kit/records.ts';
+import { confirmTopic, fromAmazon, fromTwilio, twilioReason } from '../../packages/server-kit/senders.ts';
 import { sendInvite } from './interviews-room-service.ts';
 
 export const notifications = service();
@@ -75,6 +76,8 @@ notifications.post('/notifications/send', hiring, async (c) => {
   return c.json({ ok: true }, 202);
 });
 
+export const MARKED_AS_SPAM = 'The person marked this email as spam';
+
 /**
  * Called when a message did not arrive: a provider said so, or every try to send it failed.
  * It only records the fact. What happens next is decided in one place, the delivery recovery agent.
@@ -84,27 +87,54 @@ export async function messageFailed(tx: Tx, d: any, reason: string, status: 'bou
   if (updated) await emit(tx, d.tenant_id, d.entity_type ?? 'message', d.entity_id ?? d.id, d.channel === 'email' ? 'comms.email_bounced' : 'comms.sms_failed', { delivery_id: d.id });
 }
 
-// Provider callbacks. They answer only when a shared secret is configured and sent.
-const providerEvent = (read: (b: any) => { messageId?: string; status?: string; reason?: string }) => async (c: Context) => {
-  const secret = config.providerWebhookSecret;
-  if (!secret || !safeEqual(c.req.header('x-webhook-secret') ?? '', secret)) throw new AppError('INC_AUTH_001');
-  const e = read(await c.req.json());
-  if (e.messageId && e.status) {
-    await withSystem(async (tx) => {
-      const d = await tx.one('SELECT * FROM notification_deliveries WHERE provider_message_id = $1', [e.messageId]);
-      if (!d) return;
-      if (e.status === 'delivered') await tx.q(`UPDATE notification_deliveries SET status = 'delivered', delivered_at = NOW() WHERE id = $1 AND status = 'sent'`, [d.id]);
-      if (e.status === 'failed') await messageFailed(tx, d, e.reason ?? 'The provider could not deliver it');
-    });
+// ---- Delivery reports -----------------------------------------------------------------------------
+// Anyone can call these two addresses, so each report must carry the provider's own signature.
+/** A report can come twice, late or in the wrong order. It never turns a failed message back into "sent". */
+async function report(e: { deliveryId?: string; messageId?: string; status?: 'delivered' | 'failed'; reason?: string }) {
+  if (!e.status || (!e.deliveryId && !e.messageId)) return;
+  await withSystem(async (tx) => {
+    const d = await tx.one('SELECT * FROM notification_deliveries WHERE CASE WHEN $1::text IS NULL THEN provider_message_id = $2 ELSE id::text = $1 END', [e.deliveryId ?? null, e.messageId ?? null]);
+    if (!d) return log('warn', 'delivery_report_unknown', { status: e.status });
+    if (e.status === 'delivered') await tx.q(`UPDATE notification_deliveries SET status = 'delivered', delivered_at = NOW(), error_detail = NULL WHERE id = $1 AND status IN ('queued', 'sent', 'failed')`, [d.id]);
+    if (e.status === 'failed') await messageFailed(tx, d, e.reason ?? 'The provider could not deliver it');
+  });
+}
+
+notifications.post('/webhooks/ses-sns', async (c) => {
+  const b: any = await c.req.json().catch(() => null);
+  if (!b || !(await fromAmazon(b))) throw new AppError('INC_AUTH_001');
+  if (b.Type === 'SubscriptionConfirmation') {
+    log('info', 'email_reports_connected', { ok: await confirmTopic(b) });
+    return c.json({ ok: true });
   }
+  let m: any = {};
+  try { m = JSON.parse(b.Message); } catch { /* Amazon's own test message is plain text */ }
+  const t: string = m.eventType ?? m.notificationType ?? '';
+  const why: Record<string, string | undefined> = {
+    Bounce: m.bounce?.bounceSubType === 'MailboxFull' ? 'The mailbox is full' : m.bounce?.bouncedRecipients?.[0]?.diagnosticCode ?? 'The mailbox did not accept it',
+    Complaint: MARKED_AS_SPAM, Reject: 'Amazon refused this email', 'Rendering Failure': 'Amazon could not build this email',
+  };
+  await report({ deliveryId: m.mail?.tags?.delivery_id?.[0], messageId: m.mail?.messageId, status: t === 'Delivery' ? 'delivered' : why[t] ? 'failed' : undefined, reason: why[t] });
   return c.json({ ok: true });
-};
-notifications.post('/webhooks/ses-sns', providerEvent((b) => {
-  const m = typeof b.Message === 'string' ? JSON.parse(b.Message) : b;
-  const t = m.notificationType ?? m.eventType;
-  return { messageId: m.mail?.messageId, status: t === 'Delivery' ? 'delivered' : t === 'Bounce' || t === 'Complaint' ? 'failed' : undefined, reason: m.bounce?.bouncedRecipients?.[0]?.diagnosticCode ?? t };
-}));
-notifications.post('/webhooks/twilio', providerEvent((b) => ({ messageId: b.MessageSid, status: b.MessageStatus === 'delivered' ? 'delivered' : ['failed', 'undelivered'].includes(b.MessageStatus) ? 'failed' : undefined, reason: b.ErrorMessage })));
+});
+notifications.post('/webhooks/twilio', async (c) => {
+  const fields = Object.fromEntries(new URLSearchParams(await c.req.text()));
+  if (!fromTwilio(new URL(c.req.url).search, fields, c.req.header('x-twilio-signature'))) throw new AppError('INC_AUTH_001');
+  const s = fields.MessageStatus;
+  await report({
+    deliveryId: c.req.query('delivery'), messageId: fields.MessageSid, status: s === 'delivered' || s === 'read' ? 'delivered' : s === 'failed' || s === 'undelivered' ? 'failed' : undefined,
+    reason: twilioReason(fields.ErrorCode, fields.ChannelStatusMessage),
+  });
+  return c.json({ ok: true });
+});
+
+/** Links our WhatsApp wording to the template that was approved for it. `variables` names the values for {{1}}, {{2}} and so on. */
+notifications.put('/internal/whatsapp-templates/:trigger', internal, async (c) => {
+  const b = await body(c, z.object({ content_sid: z.string().regex(/^HX[0-9a-fA-F]{32}$/, 'This is the Content SID from Twilio. It starts with HX.').nullable(), variables: z.array(z.enum(['name', 'intro', 'job', 'organization', 'time', 'link'])).max(10).default([]) }));
+  const rows = await withSystem((tx) => tx.q(`UPDATE notification_templates SET provider_template_id = $2, provider_variables = $3 WHERE trigger_event = $1 AND channel = 'whatsapp' AND tenant_id IS NULL RETURNING id`, [c.req.param('trigger'), b.content_sid, JSON.stringify(b.variables)]));
+  if (!rows.length) throw notFound('WhatsApp message');
+  return c.json({ ok: true });
+});
 
 /** Read what the local stand-in "sent". Not available once real providers are connected. */
 notifications.get('/dev/messages', hiring, async (c) => {

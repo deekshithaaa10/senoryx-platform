@@ -88,6 +88,7 @@ export async function notify(tx: Tx, tenantId: string, n: {
     await emit(tx, tenantId, n.type, n.id, 'comms.message_requested', {
       trigger: n.trigger, channel, recipient, subject: t.subject_template ? fill(t.subject_template, n.vars) : null,
       body: fill(t.body_template, n.vars), key: `${n.key}:${channel}`,
+      ...(t.provider_template_id ? { template: { id: t.provider_template_id, values: t.provider_variables.map((k: string) => n.vars[k] ?? '') } } : {}),
     });
     queued++;
   }

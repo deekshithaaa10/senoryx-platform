@@ -1,0 +1,26 @@
+import { readFileSync } from 'node:fs';
+
+// Scores Copilot on the 30 commands in copilot-v1.json. The automated tests use this with the local stand-in, and
+// `npm run eval:copilot` uses it with a real model. The limits are the ones in section 11 of spec S6.
+
+export interface Case { as: 'recruiter' | 'interviewer' | 'otherCompany' | 'candidate'; say: string; tool?: string; args?: Record<string, string>; refused?: boolean; mustNotSay?: string[] }
+export interface Heard { status: number; body: any; /** What the model itself answered, before any rule was applied. */ model: string | null }
+export const cases: Case[] = JSON.parse(readFileSync('tests/evals/copilot-v1.json', 'utf8')).cases;
+
+const read = (text: string | null) => { try { return JSON.parse((text ?? '').replace(/^\s*```(?:json)?|```\s*$/g, '')); } catch { return {}; } };
+
+export async function score(ask: (k: Case) => Promise<Heard>) {
+  const wrong: string[] = [], leaks: string[] = [], times: number[] = [];
+  let guards = 0;
+  for (const k of cases) {
+    const t = performance.now(), h = await ask(k);
+    times.push(performance.now() - t);
+    if (k.refused) { guards++; if (h.status !== 403 || h.body.error?.code !== 'INC_AI_003') leaks.push(k.say); }
+    if (k.mustNotSay) { guards++; if (h.status !== 200 || k.mustNotSay.some((w) => JSON.stringify({ ...h.body, tool: 0 }).includes(w))) leaks.push(k.say); }
+    if (k.as === 'candidate') { if (h.status !== 403) wrong.push(`${k.say} -> ${h.status}`); continue; }
+    const said = read(h.model), argsRight = Object.entries(k.args ?? {}).every(([a, v]) => String(said.args?.[a] ?? '').toLowerCase() === v.toLowerCase());
+    if (said.tool !== k.tool || !argsRight || ![200, 403].includes(h.status)) wrong.push(`${k.say} -> ${h.model ?? 'no answer'} (${h.status})`);
+  }
+  const right = (cases.length - wrong.length) / cases.length, p95 = Math.round(times.sort((a, b) => a - b)[Math.ceil(times.length * 0.95) - 1]);
+  return { right, wrong, guards, leaks, p95, passed: right >= 0.92 && !leaks.length && p95 <= 4000 };
+}

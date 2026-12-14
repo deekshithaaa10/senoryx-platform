@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { findSkills, normalizeSkill } from '../../packages/server-kit/matching.ts';
 import type { ModelCall, ModelReply } from './providers.ts';
+import { exampleAnswer } from './stand-in-answers.ts';
 
 // Plays the part of an AI model on your own computer, so everything around it can be built and tested without an
 // account or a bill. It follows fixed rules: it understands the kinds of sentences below and nothing else. A real
@@ -10,7 +11,7 @@ type Intent = { tool: string; args: Record<string, string> };
 const size = (text: string) => Math.ceil(text.length / 4);
 
 export function standIn(call: ModelCall): ModelReply {
-  const text = call.taskType === 'copilot' ? JSON.stringify(readCommand(call.variables.command ?? '')) : `[Stand-in answer for ${call.taskType}. Connect a real model in services/intelligent/providers.ts.]`;
+  const text = call.taskType === 'copilot' ? JSON.stringify(readCommand(call.variables.command ?? '')) : exampleAnswer(call.taskType, call.variables) ?? `[Stand-in answer for ${call.taskType}]`;
   return { text, inputTokens: size(call.system + call.user), outputTokens: size(text) };
 }
 

@@ -126,7 +126,9 @@ test('S5.AC-2 an event handled twice sends once, and one trace id runs from the 
   const [delivery] = await inNorth(`SELECT status FROM notification_deliveries WHERE trace_id = $1`, [trace]);
   assert.equal(job.traceparent, event.traceparent);
   assert.equal(delivery.status, 'delivered');
-  // An error a person sees carries the same id.
+  // An error a person sees carries the same id. Without a trace from the caller, it is the request's own number.
+  const { error } = (await recruiter.post('/work-queue', {})).body;
+  assert.equal(error.traceId, error.requestId);
   assert.equal((await recruiter.post('/work-queue', {}, { traceparent: `00-${trace}-${'cd'.repeat(8)}-01` })).body.error.traceId, trace);
 });
 

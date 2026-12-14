@@ -25,10 +25,14 @@ export const app = service();
 
 app.use(secureHeaders());
 // Everything a request causes carries its trace id. A request made by Copilot stays in the trace it started from.
-app.use((c, next) => (currentTrace() ? next() : withTrace(c.req.header('traceparent'), next)));
-app.use(async (c, next) => {
-  const requestId = randomUUID();
+// When the caller sends no trace, the request's own number starts one, so there is a single number to look up.
+app.use((c, next) => {
+  const requestId = randomUUID().replaceAll('-', '');
   c.set('requestId', requestId);
+  return currentTrace() ? next() : withTrace(c.req.header('traceparent') ?? `00-${requestId}-${requestId.slice(16)}-01`, next);
+});
+app.use(async (c, next) => {
+  const requestId = c.get('requestId');
   c.header('x-request-id', requestId);
   // A browser page on another site may not change anything here.
   const origin = c.req.header('origin');

@@ -13,6 +13,8 @@ npm run dev
 
 Open http://localhost:3000 (use `localhost`, not `127.0.0.1`). The sign-in page lists sample people. Choose one and the code appears on screen.
 
+If another program already uses port 3000, set `PORT` and `WEB_ORIGIN` first, for example to `3001` and `http://localhost:3001`.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the website and the backend, and reloads when code changes |

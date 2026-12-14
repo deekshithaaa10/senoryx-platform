@@ -42,7 +42,7 @@ test('S2.AC-13 unusable answers are asked for once more, then nothing is saved',
   const { j, r } = await empty();
   for (const question_text of ['First kept question?', 'Second kept question?']) is(await w.jordan.post(`/rounds/${r.id}/questions`, { question_text }), 201);
   const before = await job(w.jordan, j.id);
-  for (const bad of ['not json', { questions: [], passing_score: 65, passing_reason: 'No questions.' }, { questions: [{ question_text: 'No sample answer?' }], passing_score: 65, passing_reason: 'Half a question.' }]) {
+  for (const bad of ['not json', { questions: [], suggested_passing_score: 65, suggested_passing_reason: 'No questions.' }, { questions: [{ question_text: 'No sample answer?' }], suggested_passing_score: 65, suggested_passing_reason: 'Half a question.' }]) {
     ai.use(() => bad);
     is(await generate(r.id), 503, 'INC_AI_001');
     assert.equal(ai.calls.length, 2);
@@ -64,8 +64,8 @@ test('S2.AC-16 a suggested pass mark is saved only when a person accepts it', as
   const out = is(await generate(r.id), 201);
   assert.deepEqual([out.questions.length, out.suggested_passing_score, out.suggested_passing_reason], [2, 65, reason]);
   assert.deepEqual([ai.calls.length, ai.calls[0].prompt], [1, 'question_gen']);
-  const { title, description, must_have_skills, round_title, interview_mode, duration_minutes } = ai.calls[0].variables;
-  assert.deepEqual([title, description, must_have_skills, round_title, interview_mode, duration_minutes], [j.title, j.jd_raw_text, j.must_have_skills.join(', '), 'Panel', 'human_video', '45']);
+  const { job_title, jd_text, skills, round_title, round_format, round_minutes } = ai.calls[0].variables;
+  assert.deepEqual([job_title, jd_text, skills, round_title, round_format, round_minutes], [j.title, j.jd_raw_text, j.must_have_skills.join(', '), 'Panel', 'human_video', '45']);
   const set = async () => { const x = await round(w.jordan, j.id); return [x.passing_score, x.suggested_passing_score, x.suggested_passing_reason]; };
   assert.deepEqual(await set(), [70, 65, reason]);
 

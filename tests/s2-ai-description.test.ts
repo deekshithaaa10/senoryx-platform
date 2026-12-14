@@ -14,7 +14,7 @@ test('S2.AC-15 an improved description is offered, and saved only by a person', 
   const texts = async () => { const x = await job(w.jordan, j.id); return [x.jd_raw_text, x.jd_ai_enhanced_text]; };
   ai.use(() => ({ description: D2 }));
   assert.equal(is(await improve(), 200).description, D2);
-  assert.deepEqual([ai.calls.length, ai.calls[0].prompt, ai.calls[0].variables.title, ai.calls[0].variables.description], [1, 'jd_enhance', j.title, D1]);
+  assert.deepEqual([ai.calls.length, ai.calls[0].prompt, ai.calls[0].variables.job_title, ai.calls[0].variables.jd_text], [1, 'jd_enhance', j.title, D1]);
   assert.deepEqual(await texts(), [D1, D2]);
   assert.equal((await job(w.jordan, j.id)).version, j.version, 'nothing a person typed has changed');
 
@@ -48,7 +48,7 @@ test('S2.AC-20 a JD is read by AI, or by the rules when AI does not answer', asy
   const read = async () => is(await w.jordan.post('/jobs/parse-jd', { text: TEXT }), 200), count = async () => is(await w.jordan.get('/jobs'), 200).length, jobs = await count();
   ai.use(() => FIELDS);
   assert.deepEqual(await read(), { text: TEXT, ...FIELDS, read_by: 'ai' });
-  assert.deepEqual([ai.calls.length, ai.calls[0].prompt, ai.calls[0].variables], [1, 'jd_parse', { text: TEXT }]);
+  assert.deepEqual([ai.calls.length, ai.calls[0].prompt, ai.calls[0].variables], [1, 'jd_parse', { jd_text: TEXT }]);
   ai.use(() => 'not json');
   assert.deepEqual(await read(), { text: TEXT, ...RULES, read_by: 'rules' });
   assert.equal(ai.calls.length, 2);

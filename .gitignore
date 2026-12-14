@@ -5,3 +5,13 @@ node_modules
 *.log
 next-env.d.ts
 *.tsbuildinfo
+
+# test report, read by the sdd gates
+reports/*
+!reports/.gitkeep
+# sdd: run logs and machine-specific files
+sdd/work/*/gates/
+sdd/evals/*/runs/*/results.jsonl
+.sdd/sdd
+.sdd/active
+__pycache__/

@@ -1,12 +1,13 @@
 import type { Context } from 'hono';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { config, isLocal } from '../../packages/server-kit/config.ts';
-import { safeEqual } from '../../packages/server-kit/crypto.ts';
+import { isLocal } from '../../packages/server-kit/config.ts';
 import { withSystem, type Tx } from '../../packages/server-kit/db.ts';
 import { AppError, notFound } from '../../packages/server-kit/errors.ts';
-import { HIRING, actor, body, db, id, service, staff } from '../../packages/server-kit/http.ts';
-import { alert, audit, emit, queueTask } from '../../packages/server-kit/records.ts';
+import { HIRING, actor, body, db, id, internal, service, staff } from '../../packages/server-kit/http.ts';
+import { log } from '../../packages/server-kit/log.ts';
+import { audit, emit, phoneBlocked } from '../../packages/server-kit/records.ts';
+import { LONGEST_TEXT, REPLIED_STOP, confirmTopic, fromAmazon, fromTwilio, twilioReason } from '../../packages/server-kit/senders.ts';
 import { sendInvite } from './interviews-room-service.ts';
 
 export const notifications = service();
@@ -29,9 +30,9 @@ notifications.post('/alerts/read-all', member, async (c) => {
 notifications.get('/notification-rules', hiring, async (c) => c.json(await db(c, (tx) => tx.q(
   `SELECT * FROM notification_rules ORDER BY array_position(ARRAY['candidate_invite','reminder_1h','invite_bounced','scheduling_conflict','overdue_feedback','scorecard_ready'], trigger_event)`))));
 notifications.put('/notification-rules/:id', staff('org_admin'), async (c) => {
-  const b = await body(c, z.object({ email_enabled: z.boolean(), sms_enabled: z.boolean(), whatsapp_enabled: z.boolean(), in_app_enabled: z.boolean() }));
+  const b = await body(c, z.object({ email_enabled: z.boolean(), sms_enabled: z.boolean(), whatsapp_enabled: z.boolean(), in_app_enabled: z.boolean(), fallback_enabled: z.boolean().optional() }));
   await db(c, async (tx) => {
-    const r = await tx.one('UPDATE notification_rules SET email_enabled = $2, sms_enabled = $3, whatsapp_enabled = $4, in_app_enabled = $5, updated_at = NOW() WHERE id = $1 RETURNING *', [id(c), b.email_enabled, b.sms_enabled, b.whatsapp_enabled, b.in_app_enabled]);
+    const r = await tx.one('UPDATE notification_rules SET email_enabled = $2, sms_enabled = $3, whatsapp_enabled = $4, in_app_enabled = $5, fallback_enabled = COALESCE($6, fallback_enabled), updated_at = NOW() WHERE id = $1 RETURNING *', [id(c), b.email_enabled, b.sms_enabled, b.whatsapp_enabled, b.in_app_enabled, b.fallback_enabled ?? null]);
     if (!r) throw notFound('Rule');
     await audit(tx, actor(c), { type: 'comms', id: r.id, action: 'updated', summary: `Changed how "${r.trigger_event.replaceAll('_', ' ')}" messages are sent`, after: b });
   });
@@ -61,11 +62,16 @@ notifications.post('/notifications/send', hiring, async (c) => {
     subject: z.string().trim().max(200).default(''), message: z.string().trim().min(3, 'Write a message.').max(3000),
   }));
   if (b.channels.includes('email') && !b.subject) throw new AppError('INC_SYS_001', 'An email needs a subject.');
+  if (b.channels.includes('sms') && b.message.length > LONGEST_TEXT) throw new AppError('INC_SYS_001', 'A text message can have up to 1,600 characters. Make it shorter, or send it by email.');
   const a = actor(c);
   await db(c, async (tx) => {
     const p = await tx.one('SELECT * FROM candidates WHERE id = $1 AND deleted_at IS NULL AND erased_at IS NULL', [b.candidate_id]);
     if (!p) throw new AppError('INC_CAND_002');
     if (b.channels.some((x) => x !== 'email') && !p.phone_e164) throw new AppError('INC_SYS_001', `${p.full_name} has no phone number. Add one, or send an email.`);
+    for (const channel of b.channels) {
+      const no = channel !== 'email' && await phoneBlocked(tx, actor(c).tenantId, { phone: p.phone_e164, channel, trigger: 'manual' });
+      if (no) throw new AppError('INC_SYS_001', no);
+    }
     const key = randomUUID();
     for (const channel of new Set(b.channels)) {
       await emit(tx, a.tenantId, 'candidate', p.id, 'comms.message_requested', { trigger: 'manual', channel, recipient: channel === 'email' ? p.email : p.phone_e164, subject: channel === 'email' ? b.subject : null, body: b.message, key: `manual:${key}:${channel}` });
@@ -75,40 +81,121 @@ notifications.post('/notifications/send', hiring, async (c) => {
   return c.json({ ok: true }, 202);
 });
 
-/** Called when a provider says a message did not arrive. Also used by the local stand-in. */
-export async function messageFailed(tx: Tx, d: any, reason: string) {
-  const updated = await tx.one(`UPDATE notification_deliveries SET status = 'bounced', error_detail = $2 WHERE id = $1 AND status <> 'bounced' RETURNING id`, [d.id, reason]);
-  if (!updated || d.trigger_event !== 'candidate_invite') return;
-  const iv = await tx.one(`SELECT i.id, i.job_id, i.candidate_id, c.full_name, c.phone_e164, j.title FROM interviews i JOIN candidates c ON c.id = i.candidate_id JOIN jobs j ON j.id = i.job_id WHERE i.id = $1`, [d.entity_id]);
-  if (!iv) return;
-  const open = await tx.one(`SELECT 1 AS x FROM work_queue_tasks WHERE interview_id = $1 AND category = 'failed_invitation' AND status IN ('open','claimed')`, [iv.id]);
-  if (open) return;
-  await queueTask(tx, d.tenant_id, { category: 'failed_invitation', title: `Invitation to ${iv.full_name} did not arrive`, detail: `${d.recipient_address}: ${reason}. Check the address, then send the link again.`, jobId: iv.job_id, candidateId: iv.candidate_id, interviewId: iv.id, dueHours: 4 });
-  await alert(tx, d.tenant_id, { roles: HIRING }, { trigger: 'invite_bounced', severity: 'warning', title: 'An invitation did not arrive', detail: `${iv.full_name}, ${iv.title}: ${reason}`, type: 'interview', id: iv.id });
-  await emit(tx, d.tenant_id, 'interview', iv.id, d.channel === 'email' ? 'comms.email_bounced' : 'comms.sms_failed', { delivery_id: d.id });
+// ---- Permission to write to a phone ------------------------------------------------------------------
+/** Whether this person said yes to WhatsApp, and whether they told us to stop. */
+const permission = async (tx: Tx, candidateId: string) => {
+  const p = await tx.one(
+    `SELECT c.id, c.full_name, c.phone_e164 AS phone, p.whatsapp_agreed_at AS agreed_at, u.full_name AS recorded_by, p.stopped_at
+       FROM candidates c LEFT JOIN phone_permissions p ON p.tenant_id = c.tenant_id AND p.phone_e164 = c.phone_e164 LEFT JOIN users u ON u.id = p.whatsapp_agreed_by
+      WHERE c.id = $1 AND c.deleted_at IS NULL AND c.erased_at IS NULL`, [candidateId]);
+  if (!p) throw new AppError('INC_CAND_002');
+  return p;
+};
+notifications.get('/candidates/:id/whatsapp', hiring, async (c) => {
+  const { phone, agreed_at, recorded_by, stopped_at } = await db(c, (tx) => permission(tx, id(c)));
+  return c.json({ phone, agreed_at, recorded_by, stopped_at });
+});
+/** WhatsApp wants a clear yes from the person before the first message. A recruiter asks for it and records it here. */
+notifications.put('/candidates/:id/whatsapp', hiring, async (c) => {
+  const b = await body(c, z.object({ agreed: z.boolean() })), a = actor(c);
+  await db(c, async (tx) => {
+    const p = await permission(tx, id(c));
+    if (!p.phone) throw new AppError('INC_SYS_001', `${p.full_name} has no phone number. Add one first.`);
+    if (b.agreed && p.stopped_at) throw new AppError('INC_SYS_001', `${p.full_name} asked us to stop. They can write START to our number when they want messages again.`, undefined, 409);
+    await tx.q(
+      `INSERT INTO phone_permissions (tenant_id, phone_e164, whatsapp_agreed_at, whatsapp_agreed_by) VALUES ($1, $2, CASE WHEN $3 THEN NOW() END, $4)
+       ON CONFLICT (tenant_id, phone_e164) DO UPDATE SET whatsapp_agreed_at = EXCLUDED.whatsapp_agreed_at, whatsapp_agreed_by = EXCLUDED.whatsapp_agreed_by`, [a.tenantId, p.phone, b.agreed, b.agreed ? a.id : null]);
+    await audit(tx, a, { type: 'candidate', id: p.id, action: 'whatsapp_permission', summary: b.agreed ? `Recorded that ${p.full_name} agreed to WhatsApp messages` : `Turned off WhatsApp messages for ${p.full_name}` });
+  });
+  return c.json({ ok: true });
+});
+
+const STOP = ['stop', 'stopall', 'unsubscribe', 'cancel', 'end', 'quit', 'revoke', 'optout'], START = ['start', 'unstop'];
+/** Twilio holds back SMS after a STOP by itself, but not WhatsApp. We hold back both, in every organization that knows this number. */
+async function heard(phone: string, text: string) {
+  const word = text.trim().replace(/[.!]+$/, '').toLowerCase();
+  if (START.includes(word)) await withSystem((tx) => tx.q('UPDATE phone_permissions SET stopped_at = NULL WHERE phone_e164 = $1', [phone]));
+  if (STOP.includes(word)) await withSystem((tx) => tx.q(
+    `INSERT INTO phone_permissions (tenant_id, phone_e164, stopped_at)
+     SELECT tenant_id, $1, NOW() FROM candidates WHERE phone_e164 = $1 AND deleted_at IS NULL
+      UNION SELECT m.tenant_id, $1, NOW() FROM organization_memberships m JOIN users u ON u.id = m.user_id WHERE u.phone_e164 = $1
+     ON CONFLICT (tenant_id, phone_e164) DO UPDATE SET stopped_at = NOW()`, [phone]));
 }
 
-// Provider callbacks. They answer only when a shared secret is configured and sent.
-const providerEvent = (read: (b: any) => { messageId?: string; status?: string; reason?: string }) => async (c: Context) => {
-  const secret = config.providerWebhookSecret;
-  if (!secret || !safeEqual(c.req.header('x-webhook-secret') ?? '', secret)) throw new AppError('INC_AUTH_001');
-  const e = read(await c.req.json());
-  if (e.messageId && e.status) {
-    await withSystem(async (tx) => {
-      const d = await tx.one('SELECT * FROM notification_deliveries WHERE provider_message_id = $1', [e.messageId]);
-      if (!d) return;
-      if (e.status === 'delivered') await tx.q(`UPDATE notification_deliveries SET status = 'delivered', delivered_at = NOW() WHERE id = $1 AND status = 'sent'`, [d.id]);
-      if (e.status === 'failed') await messageFailed(tx, d, e.reason ?? 'The provider could not deliver it');
-    });
+export const MARKED_AS_SPAM = 'The person marked this email as spam';
+
+/**
+ * Called when a message did not arrive: a provider said so, or every try to send it failed.
+ * It only records the fact. What happens next is decided in one place, the delivery recovery agent.
+ */
+export async function messageFailed(tx: Tx, d: any, reason: string, status: 'bounced' | 'failed' = 'bounced') {
+  const updated = await tx.one(`UPDATE notification_deliveries SET status = $3, error_detail = $2 WHERE id = $1 AND status <> 'bounced' RETURNING id`, [d.id, reason.slice(0, 300), status]);
+  if (reason === REPLIED_STOP) await tx.q(
+    `INSERT INTO phone_permissions (tenant_id, phone_e164, stopped_at) VALUES ($1, $2, NOW()) ON CONFLICT (tenant_id, phone_e164) DO UPDATE SET stopped_at = NOW()`, [d.tenant_id, d.recipient_address]);
+  if (updated) await emit(tx, d.tenant_id, d.entity_type ?? 'message', d.entity_id ?? d.id, d.channel === 'email' ? 'comms.email_bounced' : 'comms.sms_failed', { delivery_id: d.id });
+}
+
+// ---- Delivery reports -----------------------------------------------------------------------------
+// Anyone can call these two addresses, so each report must carry the provider's own signature.
+/** A report can come twice, late or in the wrong order. It never turns a failed message back into "sent". */
+async function report(e: { deliveryId?: string; messageId?: string; status?: 'delivered' | 'failed' | 'note'; reason?: string }) {
+  if (!e.status || (!e.deliveryId && !e.messageId)) return;
+  await withSystem(async (tx) => {
+    const d = await tx.one('SELECT * FROM notification_deliveries WHERE CASE WHEN $1::text IS NULL THEN provider_message_id = $2 ELSE id::text = $1 END', [e.deliveryId ?? null, e.messageId ?? null]);
+    if (!d) return log('warn', 'delivery_report_unknown', { status: e.status });
+    if (e.status === 'delivered') await tx.q(`UPDATE notification_deliveries SET status = 'delivered', delivered_at = NOW(), error_detail = CASE WHEN status <> 'failed' THEN error_detail END WHERE id = $1 AND status IN ('queued', 'sent', 'failed')`, [d.id]);
+    if (e.status === 'note') await tx.q(`UPDATE notification_deliveries SET error_detail = $2 WHERE id = $1 AND status IN ('queued', 'sent', 'delivered')`, [d.id, e.reason]);
+    if (e.status === 'failed') await messageFailed(tx, d, e.reason ?? 'The provider could not deliver it');
+  });
+}
+
+/**
+ * Amazon reports an out-of-office reply as a bounce of the kind "transient, general", although the email arrived. It
+ * counts as a failure only with proof from the other mail server. Otherwise a working interview link would be replaced.
+ */
+const onlyAReply = (b: any) => b?.bounceType === 'Transient' && (b.bounceSubType ?? 'General') === 'General'
+  && !b.bouncedRecipients?.some((r: any) => r.action === 'failed' || r.diagnosticCode || /^[45]/.test(r.status ?? ''));
+
+notifications.post('/webhooks/ses-sns', async (c) => {
+  const b: any = await c.req.json().catch(() => null);
+  if (!b || !(await fromAmazon(b))) throw new AppError('INC_AUTH_001');
+  if (b.Type === 'SubscriptionConfirmation') {
+    log('info', 'email_reports_connected', { ok: await confirmTopic(b) });
+    return c.json({ ok: true });
   }
+  let m: any = {};
+  try { m = JSON.parse(b.Message); } catch { /* Amazon's own test message is plain text */ }
+  const t: string = m.eventType ?? m.notificationType ?? '';
+  const why: Record<string, string | undefined> = {
+    Bounce: m.bounce?.bounceSubType === 'MailboxFull' ? 'The mailbox is full' : m.bounce?.bouncedRecipients?.[0]?.diagnosticCode ?? 'The mailbox did not accept it',
+    Complaint: MARKED_AS_SPAM, Reject: 'Amazon refused this email', 'Rendering Failure': 'Amazon could not build this email',
+  };
+  const message = { deliveryId: m.mail?.tags?.delivery_id?.[0], messageId: m.mail?.messageId };
+  if (t === 'Bounce' && onlyAReply(m.bounce)) await report({ ...message, status: 'note', reason: 'An automatic reply came back, such as an out-of-office message. The email probably arrived.' });
+  else await report({ ...message, status: t === 'Delivery' ? 'delivered' : why[t] ? 'failed' : undefined, reason: why[t] });
   return c.json({ ok: true });
-};
-notifications.post('/webhooks/ses-sns', providerEvent((b) => {
-  const m = typeof b.Message === 'string' ? JSON.parse(b.Message) : b;
-  const t = m.notificationType ?? m.eventType;
-  return { messageId: m.mail?.messageId, status: t === 'Delivery' ? 'delivered' : t === 'Bounce' || t === 'Complaint' ? 'failed' : undefined, reason: m.bounce?.bouncedRecipients?.[0]?.diagnosticCode ?? t };
-}));
-notifications.post('/webhooks/twilio', providerEvent((b) => ({ messageId: b.MessageSid, status: b.MessageStatus === 'delivered' ? 'delivered' : ['failed', 'undelivered'].includes(b.MessageStatus) ? 'failed' : undefined, reason: b.ErrorMessage })));
+});
+notifications.post('/webhooks/twilio', async (c) => {
+  const fields = Object.fromEntries(new URLSearchParams(await c.req.text()));
+  if (!fromTwilio(new URL(c.req.url).search, fields, c.req.header('x-twilio-signature'))) throw new AppError('INC_AUTH_001');
+  const s = fields.MessageStatus;
+  if (!s && fields.From && fields.Body) await heard(fields.From.replace(/^whatsapp:/, ''), fields.Body);
+  await report({
+    deliveryId: c.req.query('delivery'), messageId: fields.MessageSid, status: s === 'delivered' || s === 'read' ? 'delivered' : s === 'failed' || s === 'undelivered' ? 'failed' : undefined,
+    reason: twilioReason(fields.ErrorCode, fields.ChannelStatusMessage),
+  });
+  return c.body('<Response/>', 200, { 'content-type': 'text/xml' }); // what Twilio expects when there is nothing to send back
+});
+
+notifications.get('/internal/whatsapp-templates', internal, async (c) => c.json(await withSystem((tx) => tx.q(
+  `SELECT trigger_event, body_template AS our_wording, provider_template_id AS content_sid, provider_variables AS variables FROM notification_templates WHERE channel = 'whatsapp' AND tenant_id IS NULL AND is_active ORDER BY trigger_event`))));
+/** Links our WhatsApp wording to the template that was approved for it. `variables` names the values for {{1}}, {{2}} and so on. */
+notifications.put('/internal/whatsapp-templates/:trigger', internal, async (c) => {
+  const b = await body(c, z.object({ content_sid: z.string().regex(/^HX[0-9a-fA-F]{32}$/, 'This is the Content SID from Twilio. It starts with HX.').nullable(), variables: z.array(z.enum(['name', 'intro', 'job', 'organization', 'time', 'link'])).max(10).default([]) }));
+  const rows = await withSystem((tx) => tx.q(`UPDATE notification_templates SET provider_template_id = $2, provider_variables = $3 WHERE trigger_event = $1 AND channel = 'whatsapp' AND tenant_id IS NULL RETURNING id`, [c.req.param('trigger'), b.content_sid, JSON.stringify(b.variables)]));
+  if (!rows.length) throw notFound('WhatsApp message');
+  return c.json({ ok: true });
+});
 
 /** Read what the local stand-in "sent". Not available once real providers are connected. */
 notifications.get('/dev/messages', hiring, async (c) => {

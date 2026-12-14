@@ -8,15 +8,15 @@ import { post, useApi } from '@/lib/api';
 import { ago, label, when } from '@/lib/format';
 
 export default function Queue() {
-  const me = useMe(), hiring = ['org_admin', 'recruiter'].includes(me.role), [tab, setTab] = useTab('open'), list = useApi<any[]>(`/work-queue?view=${tab}`, 15_000), mine = useApi<any[]>('/work-queue?view=mine', 30_000);
+  const me = useMe(), hiring = ['org_admin', 'recruiter'].includes(me.role), [tab, setTab] = useTab('open'), list = useApi<any[]>(tab === 'automatic' ? null : `/work-queue?view=${tab}`, 15_000), mine = useApi<any[]>('/work-queue?view=mine', 30_000);
   const [add, setAdd] = useState(false), [hand, setHand] = useState<any>(null), [finish, setFinish] = useState<any>(null), { busy, run } = useAction();
   const reload = () => { setAdd(false); setHand(null); setFinish(null); list.mutate(); mine.mutate(); };
-  const act = (t: any, what: string, done: string) => run(async () => { try { await post(`/work-queue/${t.id}/${what}`); } finally { reload(); } }, done);
+  const act = (t: any, what: string, done: string) => run(async () => { try { await post(`/work-queue/${t.id}/${what}`, { version: t.version }); } finally { reload(); } }, done);
   return (
     <>
       <PageHead title="Work queue" sub="Things that need a person. Take one so two people do not do the same job.">{hiring && <Button kind="primary" onClick={() => setAdd(true)}><Plus size={17} />Add a task</Button>}</PageHead>
-      <Tabs value={tab} onChange={setTab} tabs={[['open', 'To do'], ['mine', 'Mine', mine.data?.length], ['completed', 'Done']]} />
-      <Load from={list}>{(rows) => rows.length ? <ul className="space-y-3">{rows.map((t) => {
+      <Tabs value={tab} onChange={setTab} tabs={[['open', 'To do'], ['mine', 'Mine', mine.data?.length], ['completed', 'Done'], ...(hiring ? [['automatic', 'Automatic'] as [string, string]] : [])]} />
+      {tab === 'automatic' ? <Automatic /> : <Load from={list}>{(rows) => rows.length ? <ul className="space-y-3">{rows.map((t) => {
         const late = t.status !== 'completed' && t.due_at && new Date(t.due_at) < new Date(), own = t.claimed_by_user_id === me.id;
         const to = t.interview_id ? [`/interviews/${t.interview_id}`, 'Open interview'] : t.candidate_id && hiring ? [`/candidates/${t.candidate_id}`, 'Open candidate'] : t.job_id && hiring ? [`/jobs/${t.job_id}`, 'Open job'] : null;
         return (
@@ -33,12 +33,21 @@ export default function Queue() {
             {t.events?.length > 1 && <details className="mt-3 border-t pt-3 text-[.88rem]"><summary className="text-link">History</summary><ul className="mt-2 space-y-1.5 text-muted">{t.events.map((e: any, i: number) => <li key={i}>{e.actor ?? 'Senoryx'} {e.type === 'handed_off' ? `handed it to ${e.to}` : label(e.type).toLowerCase()}{e.note && `: ${e.note}`} <span className="text-dim">{ago(e.at)}</span></li>)}</ul></details>}
           </Card></li>
         );
-      })}</ul> : <div className="card"><Empty title={tab === 'completed' ? 'Nothing finished yet' : tab === 'mine' ? 'You have no tasks' : 'All clear'} text={tab === 'open' ? 'Bounced invitations, late feedback and time changes show up here.' : undefined} /></div>}</Load>
+      })}</ul> : <div className="card"><Empty title={tab === 'completed' ? 'Nothing finished yet' : tab === 'mine' ? 'You have no tasks' : 'All clear'} text={tab === 'open' ? 'Bounced invitations, late feedback and time changes show up here.' : undefined} /></div>}</Load>}
       {add && <AddTask onClose={() => setAdd(false)} onSaved={reload} />}
       {hand && <HandOver task={hand} onClose={() => setHand(null)} onSaved={reload} />}
       {finish && <Finish task={finish} onClose={() => setFinish(null)} onSaved={reload} />}
     </>
   );
+}
+
+const RESULT: Record<string, [string, 'ok' | 'warn' | '']> = { auto_fixed: ['Fixed', 'ok'], escalated_to_queue: ['Became a task', 'warn'], skipped_policy: ['Left alone', ''], failed: ['Did not work', 'warn'] };
+/** What Senoryx noticed and did by itself, so nothing happens out of sight. */
+function Automatic() {
+  const list = useApi<any[]>('/ops-agents/runs', 15_000);
+  return <Load from={list}>{(rows) => rows.length ? <Card flush><table className="table"><thead><tr><th>What happened</th><th>What Senoryx did</th><th>About</th><th>Result</th><th>When</th></tr></thead><tbody>{rows.map((r) => { const [text, t] = RESULT[r.outcome] ?? [label(r.outcome), '']; return (
+    <tr key={r.id}><td className="min-w-52">{r.issue_detected}</td><td className="min-w-52">{r.action_taken}</td><td className="min-w-40">{r.candidate ? <Link className="text-link" href={`/interviews/${r.target_entity_id}`}>{r.candidate}</Link> : <span className="text-dim">Your organization</span>}{r.job && <div className="text-[.84rem] text-dim">{r.job}</div>}</td><td><Badge t={t}>{text}</Badge></td><td className="whitespace-nowrap">{ago(r.started_at)}</td></tr>
+  ); })}</tbody></table></Card> : <div className="card"><Empty title="Nothing needed fixing yet" text="When an invitation bounces, Senoryx tries SMS or WhatsApp before asking you. It shows up here." /></div>}</Load>;
 }
 
 function AddTask({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
@@ -57,12 +66,12 @@ function AddTask({ onClose, onSaved }: { onClose: () => void; onSaved: () => voi
 function HandOver({ task, onClose, onSaved }: { task: any; onClose: () => void; onSaved: () => void }) {
   const me = useMe(), team = useApi<any[]>('/team'), [to, setTo] = useState(''), [note, setNote] = useState(''), { busy, run } = useAction();
   return (
-    <Modal title="Hand over" onClose={onClose} onSubmit={() => run(async () => { await post(`/work-queue/${task.id}/handoff`, { to_user_id: to, note }); onSaved(); }, 'Handed over.')} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy}>Hand over</Button></>}>
+    <Modal title="Hand over" onClose={onClose} onSubmit={() => run(async () => { await post(`/work-queue/${task.id}/handoff`, { to_user_id: to, note, version: task.version }); onSaved(); }, 'Handed over.')} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy}>Hand over</Button></>}>
       <div className="space-y-4"><p className="font-medium">{task.title}</p><Field label="Teammate"><select className="input" required value={to} onChange={(e) => setTo(e.target.value)}><option value="">Choose a person</option>{team.data?.filter((p) => p.id !== me.id && p.role !== 'external_expert').map((p) => <option key={p.id} value={p.id}>{p.full_name}, {label(p.role)}</option>)}</select></Field><Field label="What should they know?"><textarea className="input" required minLength={3} rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></Field></div>
     </Modal>
   );
 }
 function Finish({ task, onClose, onSaved }: { task: any; onClose: () => void; onSaved: () => void }) {
   const [note, setNote] = useState(''), { busy, run } = useAction();
-  return <Modal title="Mark as done" onClose={onClose} onSubmit={() => run(async () => { await post(`/work-queue/${task.id}/complete`, { note }); onSaved(); }, 'Done.')} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy}>Mark done</Button></>}><p className="mb-4 font-medium">{task.title}</p><Field label="Note (optional)"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field></Modal>;
+  return <Modal title="Mark as done" onClose={onClose} onSubmit={() => run(async () => { await post(`/work-queue/${task.id}/complete`, { note, version: task.version }); onSaved(); }, 'Done.')} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy}>Mark done</Button></>}><p className="mb-4 font-medium">{task.title}</p><Field label="Note (optional)"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field></Modal>;
 }

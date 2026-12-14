@@ -1,11 +1,12 @@
 'use client';
 import { Copy, Plus, Trash2, UserPlus } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { mutate } from 'swr';
 import { useMe } from '@/components/shell';
 import { Avatar, Badge, Button, Card, Check, Confirm, Empty, Facts, Field, Load, Modal, PageHead, Status, Switch, Tabs, useAction, useTab, useToast } from '@/components/ui';
-import { api, del, patch, post, useApi } from '@/lib/api';
-import { ago, date, inr, label } from '@/lib/format';
+import { api, del, patch, post, put, useApi } from '@/lib/api';
+import { ago, date, inr, label, when } from '@/lib/format';
 
 const ROLES: [string, string][] = [['org_admin', 'Organization admin'], ['recruiter', 'Recruiter'], ['internal_interviewer', 'Interviewer'], ['external_expert', 'External expert']];
 
@@ -52,12 +53,20 @@ function OrgForm({ d, onSaved }: { d: any; onSaved: () => void }) {
 }
 
 function Privacy() {
-  const data = useApi('/tenant-settings'), { busy, run } = useAction(), save = (b: any, t = 'Saved.') => run(async () => { await patch('/tenant-settings', b); await data.mutate(); }, t);
+  const data = useApi('/tenant-settings'), ai = useApi('/ai-settings'), { busy, run } = useAction(), save = (b: any, t = 'Saved.') => run(async () => { await patch('/tenant-settings', b); await data.mutate(); }, t);
   return <Load from={data}>{(d) => <Card title="Privacy" className="max-w-2xl"><ul className="divide-y">
     <li className="flex items-center justify-between gap-6 pb-4"><div><h3>Keep recordings, transcripts and whiteboards for</h3><p className="text-muted">After this they are deleted every night. Feedback stays.</p></div><select aria-label="Keep for" className="input !w-auto" disabled={busy} value={d.retention_days} onChange={(e) => save({ retention_days: Number(e.target.value) })}>{[...new Set([30, 60, 90, 180, 365, d.retention_days])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} days</option>)}</select></li>
     <li className="flex items-center justify-between gap-6 py-4"><div><h3>Ask for permission under the DPDP Act</h3><p className="text-muted">Candidates agree to the use of their data before the first interview.</p></div><Switch label="Ask for DPDP permission" on={d.require_dpdp_consent} disabled={busy} onChange={(v) => save({ require_dpdp_consent: v })} /></li>
-    <li className="flex items-center justify-between gap-6 pt-4"><div><h3>Ask for permission to check identity on video</h3><p className="text-muted">Only the permission is collected for now. The check itself comes with the AI interviews.</p></div><Switch label="Ask for identity check permission" on={d.require_anti_spoof} disabled={busy} onChange={(v) => save({ require_anti_spoof: v })} /></li>
-  </ul><p className="mt-5 border-t pt-4 text-muted">To erase one person, open their candidate page and choose Erase personal data.</p></Card>}</Load>;
+    <li className="flex items-center justify-between gap-6 py-4"><div><h3>Ask for permission to check identity on video</h3><p className="text-muted">Only the permission is collected for now. The check itself comes with the AI interviews.</p></div><Switch label="Ask for identity check permission" on={d.require_anti_spoof} disabled={busy} onChange={(v) => save({ require_anti_spoof: v })} /></li>
+    <li className="flex items-center justify-between gap-6 pt-4"><div><h3>Let AI services outside India be used</h3><p className="text-muted">This covers everything AI does here: resumes, match scores, interview feedback, questions and Copilot. Off means it is only handled in India.</p></div><Switch label="Let AI services outside India be used" on={ai.data?.allow_outside_india ?? false} disabled={busy || !ai.data} onChange={(v) => run(async () => { await put('/ai-settings', { allow_outside_india: v }); await ai.mutate(); }, 'Saved.')} /></li>
+  </ul><p className="mt-5 border-t pt-4 text-muted">To erase one person, open their candidate page and choose Erase personal data.</p><Refusals /></Card>}</Load>;
+}
+/** Copilot is for the hiring team. Candidates who try it are refused, and what they typed is kept here for the admin. */
+function Refusals() {
+  const { data } = useApi<any[]>('/copilot/refusals');
+  return data?.length ? <details className="mt-4"><summary className="text-link">Candidates who tried to use Copilot ({data.length})</summary><ul className="mt-3 divide-y">{data.map((r) => (
+    <li key={r.id} className="py-2.5"><p className="break-words">{r.asked}</p><p className="text-[.84rem] text-dim"><Link className="hover:text-link" href={`/candidates/${r.candidate_id}`}>{r.candidate}</Link>, {when(r.created_at)}</p></li>
+  ))}</ul></details> : null;
 }
 
 const SCOPE: [string, string][] = [['candidates:write', 'Add candidates'], ['interviews:write', 'Schedule interviews'], ['interviews:read', 'Read jobs and interviews'], ['reports:read', 'Read interview feedback']];

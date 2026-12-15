@@ -23,19 +23,84 @@
       "errors": []
     },
     "critique": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-14T16:51:52+00:00",
+      "evidence": {
+        "acs": 17,
+        "requirements": 30,
+        "spec_hash": "c1abf9ca26188859",
+        "findings": 21,
+        "by_severity": {
+          "high": 4,
+          "medium": 14,
+          "low": 3
+        }
+      },
+      "errors": []
     },
     "approve_spec": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-14T16:52:35+00:00",
+      "evidence": {},
+      "errors": []
     },
     "plan": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-14T16:55:56+00:00",
+      "evidence": {
+        "files_in_scope": [
+          "db/migrations/404_queue_and_ai_rules.sql",
+          "services/workers/index.ts",
+          "services/core-node/notification-service.ts",
+          "services/core-node/work-queue-ops-service.ts",
+          "services/intelligent/ops-agents-service.ts",
+          "services/intelligent/llm-router-service.ts",
+          "services/intelligent/connections.ts",
+          "services/intelligent/providers.ts",
+          "services/intelligent/copilot-agent-service.ts",
+          "services/intelligent/search-index.ts",
+          "packages/shared-contracts/error-codes.json",
+          "apps/web/components/copilot.tsx",
+          "README.md",
+          "docs/S5-S6-implementation.md"
+        ]
+      },
+      "errors": []
     },
     "tests": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 3,
+      "at": "2026-12-14T17:26:34+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/S5/gates/tests-test-20261214T172502Z.log"
+        ],
+        "coverage": 1.0,
+        "tagged_test_files": [
+          "tests/copilot-actions.test.ts",
+          "tests/queue-copilot.test.ts",
+          "tests/real-providers.test.ts",
+          "tests/s5-s6-rules.test.ts"
+        ]
+      },
+      "errors": []
     },
     "build": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-14T17:51:40+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/S5/gates/build-typecheck-20261214T174955Z.log",
+          "sdd/work/S5/gates/build-test-20261214T175016Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 27
+      },
+      "errors": []
     },
     "eval": {
       "status": "skipped"
@@ -47,9 +112,31 @@
       "status": "pending"
     }
   },
-  "approvals": {},
-  "allow_green": {},
+  "approvals": {
+    "spec": {
+      "by": "Akhil",
+      "at": "2026-12-14T16:52:35+00:00",
+      "note": "Approved in chat on 2026-12-14",
+      "hash": "c1abf9ca26188859"
+    }
+  },
+  "allow_green": {
+    "AC-1": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
+    "AC-2": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
+    "AC-4": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
+    "AC-5": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
+    "AC-8": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
+    "AC-9": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
+    "AC-10": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
+    "AC-11": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23"
+  },
   "accepted_scope": {},
-  "test_hashes": {},
-  "updated_at": "2026-12-02T08:37:45+00:00"
+  "test_hashes": {
+    "tests/copilot-actions.test.ts": "12e8494ca26712fa",
+    "tests/queue-copilot.test.ts": "f71c3d5ee2934229",
+    "tests/real-providers.test.ts": "8094c9bec96b6ce4",
+    "tests/s5-s6-rules.test.ts": "23e082c9e46b5fb1"
+  },
+  "updated_at": "2026-12-14T18:12:25+00:00",
+  "accepted_test_changes": "Agreed by Akhil on 2026-12-14: the spec asks for external experts in the evaluation, so the test signs in the sample expert too. The 58 cases moved from tests/evals to sdd/evals unchanged, as the spec says."
 }

@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { connectAi, type AiAnswer, type AiRequest } from '../../packages/server-kit/ai.ts';
 import { isLocal } from '../../packages/server-kit/config.ts';
 import { withSystem, withTenant } from '../../packages/server-kit/db.ts';
-import { AppError } from '../../packages/server-kit/errors.ts';
-import { actor, body, db, internal, service, staff } from '../../packages/server-kit/http.ts';
+import { AppError, notFound } from '../../packages/server-kit/errors.ts';
+import { actor, body, db, id, internal, service, staff } from '../../packages/server-kit/http.ts';
 import { log } from '../../packages/server-kit/log.ts';
-import { audit } from '../../packages/server-kit/records.ts';
+import { alert, audit } from '../../packages/server-kit/records.ts';
 import { traceId } from '../../packages/server-kit/trace.ts';
 import { resolvePrompt } from './prompt-registry-service.ts';
 import { ProviderError, isStandIn, providerFor, staysInIndia, type Effort, type ProviderName } from './providers.ts';
@@ -40,7 +40,7 @@ async function route(tenantId: string, taskType: string) {
   const chain = wanted.map((w) => models.find((m) => m.provider === w.provider && m.model === w.model)).filter((m): m is Model => Boolean(m));
   const allowed = chain.filter((m) => abroad || (m.region === 'in' && staysInIndia(m)));
   if (!allowed.length) throw new AppError('INC_AI_005');
-  return { policy, allowed, primary: chain[0] };
+  return { policy, allowed };
 }
 
 /**
@@ -63,7 +63,7 @@ const circuits = {
  */
 async function firstAnswer<T>(tenantId: string, taskType: string, cost: (m: Model) => { most: number; least: number }, ask: (m: Model, signal: AbortSignal) => Promise<T>, timeoutMs = Infinity) {
   const deadline = performance.now() + timeoutMs;
-  const { policy, allowed, primary } = await route(tenantId, taskType), limit = policy.max_cost_inr_per_call;
+  const { policy, allowed } = await route(tenantId, taskType), limit = policy.max_cost_inr_per_call;
   const affordable = allowed.filter((m) => cost(m).most <= limit);
   if (!affordable.length) {
     if (allowed.some((m) => cost(m).least <= limit)) throw new AppError('INC_SYS_001', 'This request is too long for the AI spending limit. Make it shorter.');
@@ -79,15 +79,17 @@ async function firstAnswer<T>(tenantId: string, taskType: string, cost: (m: Mode
     const left = deadline - performance.now();
     if ((outOfTime = left <= 0)) break;
     asked = true;
+    const fallbackUsed = m !== affordable[0];
     const signal = AbortSignal.timeout(Math.ceil(Math.min(policy.max_latency_ms, left))), started = performance.now();
     try {
       const late = new Promise<never>((_, no) => signal.addEventListener('abort', () => no(new ProviderError('Timed out', 504)), { once: true }));
       const answer = await Promise.race([ask(m, signal), late]);
       if (rests(m)) await circuits.close(taskType, m);
-      return { answer, model: m, fallbackUsed: m !== primary, ms: Math.round(performance.now() - started) };
+      return { answer, model: m, fallbackUsed, ms: Math.round(performance.now() - started) };
     } catch (err: any) {
       const status = err instanceof ProviderError ? err.status : 502;
       log('warn', 'ai_provider_failed', { 'gen_ai.system': m.provider, 'gen_ai.request.model': m.model, task_type: taskType, status, message: err.message });
+      if (err instanceof ProviderError && err.used) await meter(tenantId, taskType, { model: m, fallbackUsed, ms: Math.round(performance.now() - started) }, err.used.inputTokens, err.used.outputTokens);
       // The caller's time ran out before the model's own limit, so this says nothing about the model.
       if ((outOfTime = signal.aborted && left < policy.max_latency_ms)) break;
       // It answered, even if only to say no. So it is up, and others can go on using it.
@@ -111,6 +113,35 @@ async function meter(tenantId: string, taskType: string, r: { model: Model; fall
   log('info', 'ai_call', {
     'innoclique.tenant_id': tenantId, 'gen_ai.system': m.provider, 'gen_ai.request.model': m.model, 'gen_ai.usage.input_tokens': input, 'gen_ai.usage.output_tokens': output,
     'innoclique.llm.fallback_used': r.fallbackUsed, task_type: taskType, region: m.region, ms: r.ms,
+  });
+  // The answer is paid for and good, whatever happens to the warning.
+  await watchSpending(tenantId).catch((err) => log('error', 'ai_spending_check_failed', { 'innoclique.tenant_id': tenantId, message: err.message }));
+}
+
+/** The calendar month in India, where the bills are paid. */
+const MONTH = `date_trunc('month', NOW(), 'Asia/Kolkata')`;
+/**
+ * Tells the company's org admins and the platform admins once at 80% and once at 100% of the amount set for the month.
+ * AI keeps working. When both are passed in one step, only the higher one is sent.
+ */
+async function watchSpending(tenantId: string) {
+  await withTenant(tenantId, async (tx) => {
+    if (!(await tx.one('SELECT 1 AS x FROM ai_tenant_policies WHERE monthly_inr IS NOT NULL'))) return;
+    // Two calls that get here together: the second one waits, and then finds that the warning has been given.
+    const now = await tx.one(
+      `UPDATE ai_tenant_policies p SET warned_month = s.month, warned_percent = s.percent
+         FROM (SELECT date_trunc('month', NOW() AT TIME ZONE 'Asia/Kolkata')::date AS month, x.inr, CASE WHEN x.inr >= t.monthly_inr THEN 100 ELSE 80 END AS percent
+                 FROM ai_tenant_policies t, (SELECT COALESCE(SUM(estimated_cost_inr), 0) AS inr FROM ai_provider_usage_logs WHERE recorded_at >= ${MONTH}) x WHERE x.inr >= t.monthly_inr * 0.8) s
+        WHERE p.warned_month IS DISTINCT FROM s.month OR p.warned_percent < s.percent RETURNING s.percent, s.inr, p.monthly_inr`);
+    if (!now) return;
+    const company = (await tx.one('SELECT name FROM organizations WHERE id = $1', [tenantId]))!.name;
+    const rupees = (n: number) => `₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n)}`, sums = `${rupees(now.inr)} of ${rupees(now.monthly_inr)}`;
+    await alert(tx, tenantId, { roles: ['org_admin'] }, { severity: 'warning', title: `AI spending has reached ${now.percent}% of this month's amount`, detail: `${sums}. AI keeps working. Talk to Senoryx if you expect to use more.`, type: 'compliance', id: tenantId });
+    // Platform admins belong to no company, so this is a job of its own and not one of the company's messages.
+    await tx.q(
+      `INSERT INTO background_jobs (tenant_id, job_type, payload_json) SELECT $1, 'email_platform_admin', jsonb_build_object('recipient', email::text, 'subject', $2::text, 'text', $3::text) FROM users WHERE is_platform_admin AND status = 'active' AND deleted_at IS NULL`,
+      [tenantId, `${company}: AI spending has reached ${now.percent}%`, `${company} has used ${sums} for AI this month. AI keeps working for them.\n\nTo change the amount, use PUT /v1/internal/llm/budgets/${tenantId}.`]);
+    log('warn', 'ai_spending_high', { 'innoclique.tenant_id': tenantId, percent: now.percent, spent_inr: now.inr, monthly_inr: now.monthly_inr });
   });
 }
 
@@ -212,6 +243,23 @@ llmRouter.put('/internal/llm/routes/:task', internal, async (c) => {
   log(works_in_india ? 'info' : 'warn', 'ai_route_saved', { task_type: task, models: chain.map((m) => `${m.provider}/${m.model}`), works_in_india });
   // Most organizations allow India only, so a task without a model there does not work for them.
   return c.json({ task, models: chain, works_in_india });
+});
+
+// ---- What a company may spend in a month -----------------------------------------------------------
+llmRouter.get('/internal/llm/budgets', internal, async (c) => c.json(await withSystem((tx) => tx.q(
+  `SELECT o.id AS tenant_id, o.name, p.monthly_inr, COALESCE((SELECT SUM(u.estimated_cost_inr) FROM ai_provider_usage_logs u WHERE u.tenant_id = o.id AND u.recorded_at >= ${MONTH}), 0) AS spent_inr
+     FROM organizations o LEFT JOIN ai_tenant_policies p ON p.tenant_id = o.id WHERE o.deleted_at IS NULL ORDER BY o.name`))));
+
+/** Sets the amount in rupees, or takes it away with null. With a new amount, the warnings start again. */
+llmRouter.put('/internal/llm/budgets/:id', internal, async (c) => {
+  const b = await body(c, z.object({ monthly_inr: z.number().min(1, 'The amount must be at least ₹1. Send null for no amount.').max(1_000_000_000).nullable() })), tenant = id(c);
+  const saved = await withSystem((tx) => tx.one(
+    `INSERT INTO ai_tenant_policies AS p (tenant_id, monthly_inr) SELECT id, $2::numeric FROM organizations WHERE id = $1 AND deleted_at IS NULL
+     ON CONFLICT (tenant_id) DO UPDATE SET monthly_inr = $2::numeric, warned_month = CASE WHEN p.monthly_inr = $2::numeric THEN p.warned_month END, warned_percent = CASE WHEN p.monthly_inr = $2::numeric THEN p.warned_percent END
+     RETURNING tenant_id, monthly_inr`, [tenant, b.monthly_inr]));
+  if (!saved) throw notFound('Organization');
+  log('info', 'ai_budget_saved', { 'innoclique.tenant_id': tenant, monthly_inr: b.monthly_inr });
+  return c.json(saved);
 });
 
 // ---- Where AI may run ------------------------------------------------------------------------

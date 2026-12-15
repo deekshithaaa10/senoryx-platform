@@ -1,11 +1,11 @@
 import { isLocal } from '../../packages/server-kit/config.ts';
-import { decrypt, hmac } from '../../packages/server-kit/crypto.ts';
-import { withSystem, withTenant } from '../../packages/server-kit/db.ts';
+import { decrypt, hmac, sha256 } from '../../packages/server-kit/crypto.ts';
+import { withSystem, withTenant, type Tx } from '../../packages/server-kit/db.ts';
 import { deleteStored } from '../../packages/server-kit/files.ts';
 import { HIRING, system } from '../../packages/server-kit/http.ts';
 import { log } from '../../packages/server-kit/log.ts';
 import { deliver } from '../../packages/server-kit/providers.ts';
-import { SendError } from '../../packages/server-kit/senders.ts';
+import { SendError, sendEmail } from '../../packages/server-kit/senders.ts';
 import { alert, audit, notify, phoneBlocked, queueTask, when } from '../../packages/server-kit/records.ts';
 import { traceId, withTrace } from '../../packages/server-kit/trace.ts';
 import { EVENTS, assertPublicUrl } from '../core-node/ats-billing-service.ts';
@@ -18,13 +18,13 @@ import { indexSweep } from '../intelligent/search-index.ts';
 /** Moves committed outbox events into background jobs. Safe to run twice: every job has a unique key. */
 export async function relayOutbox() {
   return withSystem(async (tx) => {
-    const events = await tx.q('SELECT * FROM outbox_events WHERE published_at IS NULL ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED');
+    const events = await tx.q('SELECT *, created_at::text AS asked_at FROM outbox_events WHERE published_at IS NULL ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED');
     for (const e of events) {
       const add = (type: string, payload: unknown, key: string, max = 5) => tx.q(
         'INSERT INTO background_jobs (tenant_id, job_type, payload_json, idempotency_key, max_attempts, traceparent) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (idempotency_key) DO NOTHING', [e.tenant_id, type, JSON.stringify(payload), key, max, e.traceparent]);
       if (e.event_name === 'comms.message_requested') {
         // A second attempt by phone is already late, so it gives up in minutes and a person is told.
-        await add('send_notification', { ...e.payload_json, entity_type: e.aggregate_type, entity_id: e.aggregate_id }, `msg:${e.payload_json.key}`, String(e.payload_json.key).startsWith('fallback:') ? 3 : 5);
+        await add('send_notification', { ...e.payload_json, entity_type: e.aggregate_type, entity_id: e.aggregate_id, asked_at: e.asked_at }, `msg:${e.payload_json.key}`, String(e.payload_json.key).startsWith('fallback:') ? 3 : 5);
       } else if (e.event_name === 'comms.email_bounced' || e.event_name === 'comms.sms_failed') {
         await add('run_ops_agent', { delivery_id: e.payload_json.delivery_id, trigger: e.event_name, event_id: e.id }, `ops:${e.id}`);
       } else if (S3_JOBS[e.event_name]) {
@@ -60,6 +60,8 @@ const S3_JOBS: Record<string, [string, number]> = {
 // Waits before attempts 2 to 5. Short on your own machine, so you can watch it happen.
 const WAITS = isLocal ? [2, 4, 8, 16] : [60, 300, 1800, 7200];
 class GiveUp extends Error {}
+/** A message that may be out already, or that nothing can send yet, is not tried again. */
+const notAgain = (err: unknown) => (err instanceof SendError && (err.unclear || err.setup) ? new GiveUp(err.message) : err);
 
 export async function runJobs(limit = 50) {
   let ran = 0;
@@ -70,13 +72,16 @@ export async function runJobs(limit = 50) {
           ORDER BY priority, created_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`, [`worker-${process.pid}`]));
     if (!job) break;
     try {
-      await withTrace(job.traceparent, async () => handlers[job.job_type]?.(job), 'background_job');
+      const handler = handlers[job.job_type];
+      if (!handler) throw new GiveUp(`This server does not know the job "${job.job_type}"`);
+      await withTrace(job.traceparent, async () => handler(job), 'background_job');
       await withSystem((tx) => tx.q(`UPDATE background_jobs SET status = 'completed', completed_at = NOW(), payload_json = payload_json - 'body' - 'template' WHERE id = $1`, [job.id]));
     } catch (err: any) {
       const last = err instanceof GiveUp || job.attempts >= job.max_attempts;
       log(last ? 'error' : 'warn', 'job_failed', { job_type: job.job_type, job_id: job.id, attempt: job.attempts, message: err.message });
       await withSystem(async (tx) => {
-        await tx.q(`UPDATE background_jobs SET status = $2, last_error = $3, run_after = NOW() + $4 * INTERVAL '1 second' WHERE id = $1`, [job.id, last ? 'dead_letter' : 'retrying', String(err.message).slice(0, 500), WAITS[Math.min(job.attempts - 1, WAITS.length - 1)]]);
+        await tx.q(`UPDATE background_jobs SET status = $2, last_error = $3, run_after = NOW() + $4 * INTERVAL '1 second',
+                           payload_json = CASE WHEN $2 = 'dead_letter' THEN payload_json - 'body' - 'template' ELSE payload_json END WHERE id = $1`, [job.id, last ? 'dead_letter' : 'retrying', String(err.message).slice(0, 500), WAITS[Math.min(job.attempts - 1, WAITS.length - 1)]]);
         if (last) await tx.q('INSERT INTO job_dead_letters (original_job_id, tenant_id, job_type, payload_json, error_stack) VALUES ($1,$2,$3,$4,$5)', [job.id, job.tenant_id, job.job_type, JSON.stringify({ ...job.payload_json, body: undefined, template: undefined }), String(err.stack ?? err)]);
       });
       // Every try failed, so this message will never arrive: hand it to delivery recovery.
@@ -89,6 +94,23 @@ export async function runJobs(limit = 50) {
   return ran;
 }
 
+/**
+ * Why an invitation or a reminder would be wrong by now, or null when it is still right. A message can wait for hours
+ * while a provider is down, and the interview can change in that time.
+ */
+async function outdated(tx: Tx, m: any): Promise<string | null> {
+  if (m.entity_type !== 'interview' || !['candidate_invite', 'reminder_1h'].includes(m.trigger)) return null;
+  const iv = await tx.one(
+    `SELECT i.status, i.scheduled_start_at <= NOW() AS begun, p.invite_token_hash AS link,
+            EXISTS (SELECT 1 FROM interview_reschedule_logs r WHERE r.interview_id = i.id AND r.new_start_at <> r.old_start_at AND r.created_at > $2::timestamptz) AS moved
+       FROM interviews i LEFT JOIN interview_participants p ON p.interview_id = i.id AND p.participant_type = 'candidate' WHERE i.id = $1`, [m.entity_id, m.asked_at ?? null]);
+  if (!iv || iv.status === 'cancelled') return 'Not sent: the interview was cancelled in the meantime';
+  if (iv.begun || !['invited', 'scheduled', 'reschedule_requested'].includes(iv.status)) return 'Not sent: the interview had already started';
+  if (iv.moved) return 'Not sent: the interview was moved to another time in the meantime';
+  const token = JSON.stringify([m.body, m.template]).match(/\/i\/([\w-]+)/)?.[1];
+  return token && m.trigger === 'candidate_invite' && sha256(token) !== iv.link ? 'Not sent: a newer link was made in the meantime' : null;
+}
+
 const handlers: Record<string, (job: any) => Promise<void>> = {
   async send_notification(job) {
     const m = job.payload_json;
@@ -99,6 +121,9 @@ const handlers: Record<string, (job: any) => Promise<void>> = {
     if (!d || !['queued', 'failed'].includes(d.status)) return; // already sent by an earlier run
     // Still "queued" from an earlier run means that run stopped halfway. The message may be out, so it is not sent twice.
     if (d.attempt_count > 1 && d.status === 'queued') throw new GiveUp('We were interrupted while sending this, so it may or may not have been sent');
+    const late = await withTenant(job.tenant_id, (tx) => outdated(tx, m));
+    // Nothing went wrong, so no other channel is tried and nobody is told.
+    if (late) return void await withTenant(job.tenant_id, (tx) => tx.q(`UPDATE notification_deliveries SET status = 'failed', error_detail = $2 WHERE id = $1`, [d.id, late]));
     const no = m.channel === 'email' ? null : await withTenant(job.tenant_id, (tx) => phoneBlocked(tx, job.tenant_id, { phone: m.recipient, channel: m.channel, trigger: m.trigger }));
     if (no) return withTenant(job.tenant_id, (tx) => messageFailed(tx, d, no, 'failed'));
     try {
@@ -111,8 +136,16 @@ const handlers: Record<string, (job: any) => Promise<void>> = {
       });
     } catch (err: any) {
       await withTenant(job.tenant_id, (tx) => tx.q(`UPDATE notification_deliveries SET status = 'failed', error_detail = $2 WHERE id = $1`, [d.id, String(err.message).slice(0, 300)]));
-      throw err instanceof SendError && (err.unclear || err.setup) ? new GiveUp(err.message) : err;
+      throw notAgain(err);
     }
+  },
+
+  /** For the people who run the platform. They belong to no company, so no company sees this among its messages. */
+  async email_platform_admin(job) {
+    const m = job.payload_json;
+    if (isLocal) return void await withTenant(job.tenant_id, (tx) => tx.q(`INSERT INTO local_messages (tenant_id, channel, recipient, subject, body) VALUES ($1, 'email', $2, $3, $4)`, [job.tenant_id, m.recipient, m.subject, m.text]));
+    const r = await sendEmail({ to: m.recipient, subject: m.subject, body: m.text }).catch((err) => { throw notAgain(err); });
+    if (r.status === 'bounced') throw new GiveUp(r.error ?? 'Returned by the mail server');
   },
 
   run_ops_agent: (job) => recoverDelivery(job.tenant_id, job.payload_json),
@@ -168,7 +201,27 @@ export async function sweep() {
       await alert(tx, i.tenant_id, { users: [i.interviewer_user_id], roles: HIRING }, { trigger: 'overdue_feedback', severity: 'warning', title: 'Feedback is late', detail: `${i.interviewer} has not submitted feedback for ${i.full_name}.`, type: 'interview', id: i.id });
     });
   }
+  await releaseTasks();
   await retention();
+}
+
+/** Someone who was suspended, removed or given another role cannot finish their tasks, so these go back to the queue. */
+async function releaseTasks() {
+  await withSystem(async (tx) => {
+    const tasks = await tx.q(
+      `WITH held AS (
+         SELECT t.id, u.id AS who, u.full_name, (SELECT m.status FROM organization_memberships m WHERE m.tenant_id = t.tenant_id AND m.user_id = u.id ORDER BY m.status = 'active' DESC, m.updated_at DESC LIMIT 1) AS membership
+           FROM work_queue_tasks t LEFT JOIN users u ON u.id = t.claimed_by_user_id
+          WHERE t.status = 'claimed' AND NOT EXISTS (SELECT 1 FROM organization_memberships m WHERE m.tenant_id = t.tenant_id AND m.user_id = t.claimed_by_user_id AND m.status = 'active' AND m.role IN ('org_admin', 'recruiter', 'internal_interviewer'))
+          FOR UPDATE OF t SKIP LOCKED)
+       UPDATE work_queue_tasks t SET status = 'open', claimed_by_user_id = NULL, claimed_at = NULL, version = t.version + 1, updated_at = NOW() FROM held WHERE t.id = held.id
+        RETURNING t.id, t.tenant_id, t.title, held.who, held.full_name, held.membership`);
+    for (const t of tasks) {
+      const why = `${t.full_name ?? 'The person who had it'} ${t.membership === 'active' ? 'has a role now that does not work with tasks' : t.membership === 'suspended' ? 'was suspended' : 'is no longer on the team'}`;
+      await tx.q(`INSERT INTO work_queue_events (tenant_id, task_id, event_type, from_user_id, note) VALUES ($1, $2, 'released', $3, $4)`, [t.tenant_id, t.id, t.who, why]);
+      await audit(tx, { ...system(t.tenant_id), source: 'background_job' }, { type: 'work_queue', id: t.id, action: 'released', summary: `Put the task "${t.title}" back in the queue. ${why}` });
+    }
+  });
 }
 
 /** Deletes resumes, recordings, transcripts and whiteboards once they are older than the organization allows. */

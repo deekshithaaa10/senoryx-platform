@@ -23,9 +23,12 @@ export interface Provider {
   embed(call: { model: string; texts: string[]; signal: AbortSignal }): Promise<{ vectors: number[][]; inputTokens: number }>;
 }
 
-/** Carries the provider's HTTP status. 400 means our request is wrong, so trying another provider would not help. */
+/**
+ * Carries the provider's HTTP status. 400 means our request is wrong, so trying another provider would not help.
+ * `used` is there when the provider did answer, and so will send a bill, but the answer is of no use.
+ */
 export class ProviderError extends Error {
-  constructor(message: string, readonly status: number) { super(message); }
+  constructor(message: string, readonly status: number, readonly used?: Omit<ModelReply, 'text'>) { super(message); }
 }
 
 const local: Provider = { complete: async (call) => standIn(call), embed: async ({ texts }) => standInEmbed(texts) };

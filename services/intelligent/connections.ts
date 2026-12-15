@@ -21,8 +21,8 @@ async function asked<T>(call: () => Promise<T>): Promise<T> {
 }
 /** 400: our limit was too small, so stop. 422: this model will not answer this, but another might, and nothing is broken. */
 const whole = (reply: ModelReply, stop: string | null | undefined): ModelReply => {
-  if (/max_(?:output_)?tokens|context_window/i.test(stop ?? '')) throw new ProviderError('The answer was too long and was cut off', 400);
-  if (!reply.text || /filter|guardrail|refusal|safety|malformed|prohibited/i.test(stop ?? '')) throw new ProviderError(`No usable answer came back${stop ? ` (${stop})` : ''}`, 422);
+  if (/max_(?:output_)?tokens|context_window/i.test(stop ?? '')) throw new ProviderError('The answer was too long and was cut off', 400, reply);
+  if (!reply.text || /filter|guardrail|refusal|safety|malformed|prohibited/i.test(stop ?? '')) throw new ProviderError(`No usable answer came back${stop ? ` (${stop})` : ''}`, 422, reply);
   return reply;
 };
 

@@ -20,11 +20,12 @@ const SOURCE: Record<Kind, string> = {
      FROM jobs j WHERE j.deleted_at IS NULL`,
 };
 
+const withoutContacts = (text: string) => text.replace(/[\w.+-]+@[\w-]+\.[\w.]+|\+?\(?\d[\d\s().-]{8,}\d/g, ' ').replace(/\s+/g, ' ').trim();
 /** A name or address adds nothing to a skills search, so it is taken out before the text goes to any AI model. */
 function anonymous(text: string, r: any) {
   const words = [r.email, r.phone, r.phone?.replace(/^\+\d{2}/, ''), r.full_name, ...(r.full_name?.split(/\s+/) ?? [])].filter((w) => w && w.length > 2);
   const out = words.length ? text.replace(new RegExp(words.map((w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi'), ' ') : text;
-  return out.replace(/[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d\s-]{8,}\d/g, ' ').replace(/\s+/g, ' ').trim();
+  return withoutContacts(out);
 }
 /** Pieces of about 900 characters, cut at a space, each repeating the last few words of the one before. */
 function pieces(text: string) {
@@ -118,6 +119,9 @@ export async function findSimilar(tx: Tx, kind: Kind, query: string, q: { vector
 
 search.get('/copilot/search', staff(...HIRING), async (c) => {
   const p = z.object({ q: z.string().trim().min(2, 'Type at least two letters.').max(500), type: z.enum(['candidates', 'jobs']).default('candidates') }).parse(c.req.query());
-  const { vectors: [vector], model } = await embed(actor(c).tenantId, [p.q]);
+  const question = withoutContacts(p.q);
+  // Nothing but an address: there is no meaning to look for, and no model to ask.
+  if (!question) return c.json({ skills: [], rows: [] });
+  const { vectors: [vector], model } = await embed(actor(c).tenantId, [question]);
   return c.json(await db(c, (tx) => findSimilar(tx, p.type === 'jobs' ? 'jd' : 'resume', p.q, { vector, model })));
 });

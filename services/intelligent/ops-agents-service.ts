@@ -49,6 +49,7 @@ export async function recoverDelivery(tenantId: string, e: { delivery_id: string
     if (!d) return; // erased since
     const channel = CHANNEL[d.channel] ?? d.channel;
     const run = { key, agent: 'delivery_recovery' as const, trigger: e.trigger, issue: `A message by ${channel} did not arrive`, type: d.entity_type ?? undefined, id: d.entity_id ?? undefined };
+    if (d.trigger_event === 'interview_cancelled' && (await askToCall(tx, tenantId, d, run))) return;
     if (d.trigger_event !== 'candidate_invite') {
       return record(tx, tenantId, { ...run, severity: 'info', action: 'Nothing was sent. Only interview invitations are sent again automatically', outcome: 'skipped_policy' });
     }
@@ -101,6 +102,21 @@ export async function recoverDelivery(tenantId: string, e: { delivery_id: string
   });
 }
 
+/** Someone who does not know that their interview is off would turn up for it. So a recruiter calls, before it would start. */
+async function askToCall(tx: Tx, tenantId: string, d: any, run: Omit<Run, 'action' | 'outcome'>) {
+  const iv = await tx.one(
+    `SELECT i.id, i.job_id, i.candidate_id, i.scheduled_start_at, c.full_name FROM interviews i JOIN candidates c ON c.id = i.candidate_id WHERE i.id = $1 AND i.status = 'cancelled' AND i.scheduled_start_at > NOW() FOR UPDATE OF i`, [d.entity_id]);
+  if (!iv) return false;
+  const before = await tx.one(`SELECT t.id FROM work_queue_tasks t JOIN ops_agent_runs r ON r.work_queue_task_id = t.id WHERE t.interview_id = $1 AND t.category = 'scheduling_conflict' AND r.agent_name = 'delivery_recovery'`, [iv.id]);
+  const task = before ?? await queueTask(tx, tenantId, {
+    category: 'scheduling_conflict', title: `Call ${iv.full_name}: their interview is cancelled and they may not know`, detail: `${d.recipient_address}: ${d.error_detail ?? 'not delivered'}. The interview was planned for ${when(iv.scheduled_start_at)} IST.`,
+    jobId: iv.job_id, candidateId: iv.candidate_id, interviewId: iv.id,
+  });
+  await tx.q('UPDATE work_queue_tasks t SET due_at = i.scheduled_start_at FROM interviews i WHERE t.id = $1 AND i.id = $2', [task.id, iv.id]);
+  await record(tx, tenantId, { ...run, issue: 'The message about a cancelled interview did not arrive', action: before ? 'A task for this was already there' : 'Asked a recruiter to call the candidate', outcome: 'escalated_to_queue', taskId: task.id, history: `Could not tell ${iv.full_name} that their interview is cancelled, so a task was opened` });
+  return true;
+}
+
 // ---- Pipeline watchdog --------------------------------------------------------------------------
 /** A background job that gave up is run once more if that is safe. If it gives up again, a person is told. */
 async function watchPipeline() {
@@ -143,11 +159,11 @@ async function watchSchedule() {
     await alert(tx, i.tenant_id, { roles: HIRING }, { trigger: 'scheduling_conflict', severity: 'warning', title: 'An interviewer has not confirmed', detail: `${i.interviewer}, for ${i.full_name} at ${at}.`, type: 'interview', id: i.id });
     await record(tx, i.tenant_id, { ...run, action: 'It starts within two hours, so a recruiter was asked to step in', outcome: 'escalated_to_queue', taskId: task.id, history: `Opened a task, because ${i.interviewer} has not confirmed the interview with ${i.full_name}` });
   });
-  // The task closes itself once the interviewer says yes or the interview no longer needs an answer.
+  // The task closes itself once the interviewer has answered or the interview no longer needs an answer.
   await withSystem((tx) => tx.q(
     `WITH done AS (UPDATE work_queue_tasks t SET status = 'completed', completed_at = NOW(), version = t.version + 1, updated_at = NOW()
         FROM ops_agent_runs r, interviews i WHERE r.agent_name = 'scheduling_sla' AND r.work_queue_task_id = t.id AND t.status IN ('open','claimed') AND i.id = t.interview_id
-         AND (i.status NOT IN ('invited','scheduled','reschedule_requested') OR EXISTS (SELECT 1 FROM interview_assignments a WHERE a.interview_id = i.id AND a.interviewer_user_id = i.interviewer_user_id AND a.status = 'accepted'))
+         AND (i.status NOT IN ('invited','scheduled','reschedule_requested') OR EXISTS (SELECT 1 FROM interview_assignments a WHERE a.interview_id = i.id AND a.interviewer_user_id = i.interviewer_user_id AND a.status IN ('accepted', 'declined')))
         RETURNING t.id, t.tenant_id)
      INSERT INTO work_queue_events (tenant_id, task_id, event_type, note) SELECT tenant_id, id, 'completed', 'Closed automatically: an answer is no longer needed' FROM done`));
 }
@@ -181,12 +197,15 @@ async function watchCompliance() {
     await record(tx, t.tenant_id, { ...run, action: open ? 'A task for this was already open' : 'Asked an admin to look at it', outcome: 'escalated_to_queue', taskId: task.id });
   });
 
-  // A permission belongs to a person. When nobody has that number any more, it goes.
+  // A permission belongs to a person. When nobody has that number any more, it goes. Only a STOP stays, in case the number comes back.
   await withSystem((tx) => tx.q(
-    `DELETE FROM phone_permissions p WHERE NOT EXISTS (SELECT 1 FROM candidates c WHERE c.tenant_id = p.tenant_id AND c.phone_e164 = p.phone_e164 AND c.deleted_at IS NULL)
+    `DELETE FROM phone_permissions p WHERE NOT EXISTS (SELECT 1 FROM candidates c WHERE c.tenant_id = p.tenant_id AND c.phone_e164 = p.phone_e164 AND c.deleted_at IS NULL) AND NOT (p.stopped_at IS NOT NULL AND p.candidate_id IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM organization_memberships m JOIN users u ON u.id = m.user_id WHERE m.tenant_id = p.tenant_id AND u.phone_e164 = p.phone_e164)`));
 
-  // Copilot chats follow the same retention period as everything else.
+  // Messages, alerts, jobs and Copilot chats follow the same retention period as everything else.
+  for (const [table, since] of [['alerts', 'created_at'], ['notification_deliveries', 'created_at'], ['outbox_events', 'created_at'], ['background_jobs', 'created_at'], ['job_dead_letters', 'failed_at']]) {
+    await withSystem((tx) => tx.q(`DELETE FROM ${table} x USING tenant_settings s WHERE s.tenant_id = x.tenant_id AND x.${since} < NOW() - s.retention_days * INTERVAL '1 day'`));
+  }
   await withSystem((tx) => tx.q(`DELETE FROM copilot_sessions c USING tenant_settings s WHERE s.tenant_id = c.tenant_id AND c.last_active_at < NOW() - s.retention_days * INTERVAL '1 day'`));
   await withSystem((tx) => tx.q(`DELETE FROM copilot_actions a USING tenant_settings s WHERE s.tenant_id = a.tenant_id AND a.candidate_id IS NOT NULL AND a.created_at < NOW() - s.retention_days * INTERVAL '1 day'`));
 }

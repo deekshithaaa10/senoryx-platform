@@ -3,9 +3,9 @@ import { FileUp, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { CandidateForm, StagePick } from '@/components/candidate-form';
-import { Button, Card, Empty, Field, Filters, Load, Modal, PageHead, Pick, RowLink, Score, SearchBox, Skills, Status, useAction, useParam } from '@/components/ui';
-import { post, useApi } from '@/lib/api';
+import { CandidateForm, MatchScore, StagePick } from '@/components/candidate-form';
+import { Button, Card, Empty, Field, Filters, Load, Modal, PageHead, Pick, RowLink, SearchBox, Skills, Status, useAction, useParam } from '@/components/ui';
+import { api, post, useApi } from '@/lib/api';
 import { label, STAGES } from '@/lib/format';
 
 const BOARD = ['applied', 'shortlisted', 'screening', 'interview', 'reviewed', 'offer', 'hired'];
@@ -32,7 +32,7 @@ export default function Candidates() {
                 <RowLink key={p.id} href={`/candidates/${p.id}`}>
                   <td><Link href={`/candidates/${p.id}`} className="font-semibold">{p.full_name}</Link><div className="text-[.84rem] text-dim">{[p.current_location, p.total_experience_yrs != null && `${p.total_experience_yrs} yrs`].filter(Boolean).join(' · ')}</div></td>
                   <td className="max-w-72"><Skills list={p.skills} max={3} /></td><td>{a ? a.job : <span className="text-dim">No job yet</span>}{p.applications.length > 1 && <div className="text-[.84rem] text-dim">and {p.applications.length - 1} more</div>}</td>
-                  <td>{a && <Score v={a.match} />}</td><td>{a && <Status v={a.stage} />}</td>
+                  <td>{a && <MatchScore app={{ id: a.id, score: a.match, status: a.match_status }} />}</td><td>{a && <Status v={a.stage} />}</td>
                 </RowLink>
               );
             })}
@@ -55,7 +55,7 @@ function Board({ rows, job, reload }: { rows: any[]; job: string; reload: () => 
             <h2 className="mb-2 flex justify-between px-1">{label(s)}<span className="num text-dim">{here.length}</span></h2>
             <div className="min-h-24 space-y-2 rounded-xl bg-panel2 p-2">
               {here.map((a) => (
-                <article key={a.id} className="card p-3"><Link href={`/candidates/${a.person.id}`} className="font-semibold hover:text-link">{a.person.full_name}</Link><p className="mb-2.5 text-[.84rem] text-dim">{a.job}</p><div className="flex items-center justify-between gap-2"><StagePick app={a} onDone={reload} /><Score v={a.match} /></div></article>
+                <article key={a.id} className="card p-3"><Link href={`/candidates/${a.person.id}`} className="font-semibold hover:text-link">{a.person.full_name}</Link><p className="mb-2.5 text-[.84rem] text-dim">{a.job}</p><div className="flex items-center justify-between gap-2"><StagePick app={a} onDone={reload} /><MatchScore app={{ id: a.id, score: a.match, status: a.match_status }} /></div></article>
               ))}
             </div>
           </section>
@@ -68,19 +68,21 @@ function Board({ rows, job, reload }: { rows: any[]; job: string; reload: () => 
 function Import({ jobs, onClose, onDone }: { jobs: any[]; onClose: () => void; onDone: () => void }) {
   const [text, setText] = useState(''), [name, setName] = useState('pasted.csv'), [job, setJob] = useState(''), [out, setOut] = useState<any>(null), { busy, run } = useAction();
   const go = () => run(async () => { setOut(await post('/candidates/import-csv', { text, file_name: name, job_id: job || null })); onDone(); });
+  // If the answer was lost (a dropped connection, a closed tab), the import may still have finished (AC-11).
+  const last = () => run(async () => setOut(await api('/candidates/import-csv/latest')));
   if (out) return (
     <Modal wide title="Import finished" onClose={onClose} footer={<Button kind="primary" onClick={onClose}>Done</Button>}>
-      <p className="mb-4 text-muted"><b className="text-fg">{out.created}</b> new, <b className="text-fg">{out.reused}</b> already known and added to the job, <b className="text-fg">{out.duplicate_skipped + out.invalid_row}</b> skipped.</p>
-      <div className="overflow-x-auto"><table className="table"><thead><tr><th>Row</th><th>Name</th><th>Email</th><th>Result</th></tr></thead><tbody>{out.rows.map((r: any) => <tr key={r.row}><td className="num">{r.row}</td><td>{r.name}</td><td>{r.email}</td><td><Status v={r.outcome} />{r.error && <div className="mt-1 text-[.84rem] text-dim">{r.error}</div>}</td></tr>)}</tbody></table></div>
+      <p className="mb-4 text-muted"><b className="text-fg">{out.created_count}</b> new, <b className="text-fg">{out.reused_count}</b> already known, <b className="text-fg">{out.skipped_count}</b> skipped, out of {out.total_rows} rows.</p>
+      <div className="overflow-x-auto"><table className="table"><thead><tr><th>Row</th><th>Result</th><th>Candidate</th></tr></thead><tbody>{out.rows.map((r: any) => <tr key={r.row}><td className="num">{r.row}</td><td><Status v={r.outcome} />{r.error && <div className="mt-1 text-[.84rem] text-dim">{r.error}</div>}</td><td>{r.candidate_id ? <Link className="text-link" href={`/candidates/${r.candidate_id}`}>Open</Link> : null}</td></tr>)}</tbody></table></div>
     </Modal>
   );
   return (
-    <Modal wide title="Import a list" onClose={onClose} onSubmit={go} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy} disabled={!text.trim()}>Import</Button></>}>
+    <Modal wide title="Import a list" onClose={onClose} onSubmit={go} footer={<><Button onClick={last} disabled={busy}>See my last import</Button><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy} disabled={!text.trim()}>Import</Button></>}>
       <div className="space-y-4">
-        <p className="text-muted">Save your spreadsheet as CSV. It needs a name and an email column. Phone, experience, location and summary are used if they are there.</p>
+        <p className="text-muted">Save your spreadsheet as CSV (UTF-8), up to 2,000 rows. It needs a name and an email column. Phone, experience, location and summary are used if they are there.</p>
         <Field label="CSV file"><input className="input" type="file" accept=".csv,text/csv" onChange={async (e) => { const x = e.target.files?.[0]; if (x) { setName(x.name); setText(await x.text()); } }} /></Field>
         <Field label="Or paste the rows"><textarea className="input font-mono !text-[.78rem]" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder={'name,email,phone,experience,location,summary\nAsha Nair,asha@example.com,+919876543210,4,Kochi,React and Node.js'} /></Field>
-        <Field label="Add them to a job"><select className="input" value={job} onChange={(e) => setJob(e.target.value)}><option value="">No job yet</option>{jobs.filter((j) => ['open', 'draft'].includes(j.status)).map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select></Field>
+        <Field label="Add them to a job" hint="Only open jobs take new candidates."><select className="input" value={job} onChange={(e) => setJob(e.target.value)}><option value="">No job yet</option>{jobs.filter((j) => j.status === 'open').map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select></Field>
       </div>
     </Modal>
   );

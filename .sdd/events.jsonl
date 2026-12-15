@@ -63,3 +63,11 @@
 {"at": "2026-12-14T09:13:18+00:00", "item": "S2", "kind": "accepted_test_changes", "reason": "Suhas approved on 2026-12-14: s2-ai-questions.test.ts and s2-ai-description.test.ts use the names of the values and pass mark in Akhil's prompts (five lines), and the pretend router in support-ai.ts plugs into Akhil's aiComplete() and refuses missing or extra values. What the tests check is unchanged.", "target": null, "type": "exception"}
 {"at": "2026-12-14T09:14:35+00:00", "attempt": 3, "coverage": 1.0, "item": "S2", "item_type": "story", "result": "failed", "stage": "build", "type": "gate"}
 {"at": "2026-12-14T18:24:45+00:00", "attempt": 4, "coverage": 1.0, "item": "S2", "item_type": "story", "result": "passed", "stage": "build", "type": "gate"}
+{"at": "2026-12-15T05:52:54+00:00", "item": "S3", "reason": "Match the spec to Deekshitha's Senoryx app, the team's base since 14 Dec: addresses, uploads through the app, CSV import in the request, merge refused when interviews or scorecards exist, AI match score with rules until it answers (Suhas's decisions, 15 Dec)", "stage": "spec", "type": "rework"}
+{"at": "2026-12-15T06:03:49+00:00", "attempt": 2, "item": "S3", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-15T06:34:36+00:00", "attempt": 3, "item": "S3", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-15T06:51:25+00:00", "attempt": 1, "item": "S3", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-15T06:51:25+00:00", "by": "Suhasvarma2003", "gate": "spec", "item": "S3", "type": "approval"}
+{"at": "2026-12-15T06:55:24+00:00", "attempt": 1, "item": "S3", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-15T07:28:26+00:00", "attempt": 1, "coverage": 1.0, "item": "S3", "item_type": "story", "result": "failed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-15T07:30:37+00:00", "attempt": 2, "coverage": 1.0, "item": "S3", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}

@@ -13,41 +13,89 @@
   "stages": {
     "spec": {
       "status": "passed",
-      "attempts": 1,
-      "at": "2026-12-02T08:37:44+00:00",
+      "attempts": 2,
+      "at": "2026-12-15T06:03:49+00:00",
       "evidence": {
-        "acs": 4,
-        "requirements": 11,
-        "spec_hash": "a7ccb61c04f0cb13"
+        "acs": 25,
+        "requirements": 27,
+        "spec_hash": "b7704d0cad7fdc9e"
       },
       "errors": []
     },
     "critique": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-11T06:44:22+00:00",
+      "attempts": 3,
+      "at": "2026-12-15T06:34:36+00:00",
       "evidence": {
-        "acs": 26,
-        "requirements": 28,
-        "spec_hash": "8090a709498deb1f",
-        "findings": 27,
+        "acs": 29,
+        "requirements": 32,
+        "spec_hash": "4f18204ba3210969",
+        "findings": 59,
         "by_severity": {
           "critical": 1,
-          "high": 15,
-          "medium": 9,
-          "low": 2
+          "high": 25,
+          "medium": 25,
+          "low": 8
         }
       },
       "errors": []
     },
     "approve_spec": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-15T06:51:25+00:00",
+      "evidence": {},
+      "errors": []
     },
     "plan": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-15T06:55:24+00:00",
+      "evidence": {
+        "files_in_scope": [
+          "services/core-node/candidates-pipeline-service.ts",
+          "services/core-node/candidates-ai.ts",
+          "services/core-node/jobs-questions-service.ts",
+          "services/workers/index.ts",
+          "packages/shared-contracts/error-codes.json",
+          "packages/shared-contracts/events.json",
+          "db/migrations/201_s3_candidates.sql",
+          "db/rollback/201_s3_candidates.sql",
+          "apps/web/app/(app)/candidates/**",
+          "apps/web/components/candidate-form.tsx",
+          "apps/web/app/(app)/jobs/**",
+          "sdd/evals/innoclique-match-score-v1/**"
+        ]
+      },
+      "errors": []
     },
     "tests": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-15T07:30:37+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/S3/gates/tests-test-20261215T072918Z.log"
+        ],
+        "coverage": 1.0,
+        "tagged_test_files": [
+          "tests/s3-access.test.ts",
+          "tests/s3-ai-load.test.ts",
+          "tests/s3-ai-read.test.ts",
+          "tests/s3-ai-regions.test.ts",
+          "tests/s3-ai-retries.test.ts",
+          "tests/s3-ai-score.test.ts",
+          "tests/s3-candidates.test.ts",
+          "tests/s3-erase.test.ts",
+          "tests/s3-files.test.ts",
+          "tests/s3-import.test.ts",
+          "tests/s3-merge.test.ts",
+          "tests/s3-postgres.test.ts",
+          "tests/s3-search.test.ts",
+          "tests/s3-stages.test.ts"
+        ]
+      },
+      "errors": []
     },
     "build": {
       "status": "pending"
@@ -62,9 +110,31 @@
       "status": "pending"
     }
   },
-  "approvals": {},
+  "approvals": {
+    "spec": {
+      "by": "Suhasvarma2003",
+      "at": "2026-12-15T06:51:25+00:00",
+      "note": "Approved in chat on 2026-12-15 after the Senoryx alignment and critique F-28 to F-59",
+      "hash": "4f18204ba3210969"
+    }
+  },
   "allow_green": {},
   "accepted_scope": {},
-  "test_hashes": {},
-  "updated_at": "2026-12-11T06:44:22+00:00"
+  "test_hashes": {
+    "tests/s3-access.test.ts": "3076f938c903fb8b",
+    "tests/s3-ai-load.test.ts": "35140ca37fba3e1d",
+    "tests/s3-ai-read.test.ts": "b40f7fd78c53155d",
+    "tests/s3-ai-regions.test.ts": "1582be561c3c9786",
+    "tests/s3-ai-retries.test.ts": "ad4c90526133259c",
+    "tests/s3-ai-score.test.ts": "4cecef5a60efd548",
+    "tests/s3-candidates.test.ts": "a4c25198d7ce8da5",
+    "tests/s3-erase.test.ts": "ef48a5da6345ddbc",
+    "tests/s3-files.test.ts": "5a09eda3e279ce44",
+    "tests/s3-import.test.ts": "608b476fe6f94f4e",
+    "tests/s3-merge.test.ts": "d190600ed408fed4",
+    "tests/s3-postgres.test.ts": "3113a6924fe80437",
+    "tests/s3-search.test.ts": "1b3c6a8ed6f63932",
+    "tests/s3-stages.test.ts": "1434c10f19e7f143"
+  },
+  "updated_at": "2026-12-15T07:30:37+00:00"
 }

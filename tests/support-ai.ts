@@ -6,9 +6,10 @@ import { limits } from '../services/core-node/jobs-ai.ts';
 /** The values each of Akhil's prompts wants (db/migrations/401). The real router refuses a call that misses one. */
 const WANTED: Record<string, string> = {
   jd_parse: 'jd_text', jd_enhance: 'jd_text,job_title,skills', question_gen: 'jd_text,job_title,round_format,round_minutes,round_title,skills',
+  resume_parse: 'resume_text', match_score: 'jd_text,job_title,must_have_skills,nice_to_have_skills,profile',
 };
 type Answer = (prompt: string, variables: any, call: number) => unknown;
-export interface Router { calls: { prompt: string; variables: any }[]; use(a: Answer): void; close(): void }
+export interface Router { calls: { prompt: string; variables: any; at: number }[]; use(a: Answer): void; close(): void }
 
 /**
  * Stands in for llm-router-service behind Akhil's aiComplete(). An object is written out as JSON, and `undefined` means
@@ -19,7 +20,7 @@ export async function startRouter(): Promise<Router> {
   const use = (answer: Answer) => {
     calls.length = 0;
     connectAi(async ({ tenantId, prompt, variables }) => {
-      calls.push({ prompt, variables });
+      calls.push({ prompt, variables, at: performance.now() });
       const fits = tenantId && Object.keys(variables).sort().join() === WANTED[prompt] && Object.values(variables).every((v) => typeof v === 'string');
       const out = fits ? await answer(prompt, variables, calls.length) : undefined;
       if (out === undefined) throw new AppError('INC_AI_001');

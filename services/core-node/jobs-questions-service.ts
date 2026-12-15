@@ -4,8 +4,9 @@ import type { Tx } from '../../packages/server-kit/db.ts';
 import { AppError, notFound } from '../../packages/server-kit/errors.ts';
 import { readStored, send, store, textOf, upload, type Upload } from '../../packages/server-kit/files.ts';
 import { HIRING, actor, body, db, id, service, staff, type Actor } from '../../packages/server-kit/http.ts';
-import { matchScore, normalizeSkill, readJobDescription } from '../../packages/server-kit/matching.ts';
+import { normalizeSkill, readJobDescription } from '../../packages/server-kit/matching.ts';
 import { audit, emit } from '../../packages/server-kit/records.ts';
+import { rescoreJob } from './candidates-pipeline-service.ts';
 import { improveDescription, readDescription, suggestQuestions } from './jobs-ai.ts';
 
 export const jobs = service();
@@ -150,16 +151,8 @@ async function saveJob(tx: Tx, a: Actor, before: any, now: Record<string, any>, 
   await audit(tx, a, { type: 'job', id: j.id, action: 'updated', summary, before: earlier(before, now), after: now });
   if ('status' in now) await emit(tx, a.tenantId, 'job', j.id, 'job.status_changed', { tenant_id: a.tenantId, job_id: j.id, from: before.status, to: j.status });
   if ('jd_raw_text' in now) await emit(tx, a.tenantId, 'job', j.id, 'job.description_changed', { tenant_id: a.tenantId, job_id: j.id, version: j.version });
-  if (['must_have_skills', 'nice_to_have_skills', 'experience_min_yrs'].some((k) => k in now)) await rematch(tx, j);
+  if (['title', 'jd_raw_text', 'must_have_skills', 'nice_to_have_skills', 'experience_min_yrs'].some((k) => k in now)) await rescoreJob(tx, a, j.id);
   return j;
-}
-
-/** Match scores follow the job's skills, so they are recomputed when those change. */
-async function rematch(tx: Tx, job: any) {
-  for (const a of await tx.q('SELECT a.id, c.parsed_profile_json, c.total_experience_yrs FROM applications a JOIN candidates c ON c.id = a.candidate_id WHERE a.job_id = $1', [job.id])) {
-    const m = matchScore(job, { skills: a.parsed_profile_json?.skills ?? [], years: a.total_experience_yrs });
-    await tx.q('UPDATE applications SET ai_match_score = $2, ai_match_rationale = $3 WHERE id = $1', [a.id, m.score, m.why]);
-  }
 }
 
 /** What a file's text adds to a job without a description: the text, and the fields nobody has filled in yet. */

@@ -3,9 +3,15 @@ import assert from 'node:assert/strict';
 import { basename } from 'node:path';
 
 // Test files run side by side, so each keeps its uploads in its own folder.
-process.env.DB_IN_MEMORY = '1';
 process.env.DATA_DIR = `.data/test-${basename(process.argv[1] ?? 'support', '.test.ts')}`;
-delete process.env.DATABASE_URL;
+// Every file gets its own database in memory. tests/s3-postgres.test.ts alone asks for the PostgreSQL in TEST_DATABASE_URL.
+if (process.env.USE_TEST_DATABASE === '1' && process.env.TEST_DATABASE_URL) {
+  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+  delete process.env.DB_IN_MEMORY;
+} else {
+  process.env.DB_IN_MEMORY = '1';
+  delete process.env.DATABASE_URL;
+}
 
 export const { app } = await import('../services/gateway/app.ts');
 export const { dataDir } = await import('../packages/server-kit/config.ts');

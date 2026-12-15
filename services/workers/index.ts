@@ -9,6 +9,8 @@ import { SendError } from '../../packages/server-kit/senders.ts';
 import { alert, audit, notify, phoneBlocked, queueTask, when } from '../../packages/server-kit/records.ts';
 import { traceId, withTrace } from '../../packages/server-kit/trace.ts';
 import { EVENTS, assertPublicUrl } from '../core-node/ats-billing-service.ts';
+import { readResumeJob, scoreApplicationJob } from '../core-node/candidates-ai.ts';
+import { expireCopies } from '../core-node/candidates-pipeline-service.ts';
 import { messageFailed } from '../core-node/notification-service.ts';
 import { opsSweep, recoverDelivery } from '../intelligent/ops-agents-service.ts';
 import { indexSweep } from '../intelligent/search-index.ts';
@@ -25,7 +27,17 @@ export async function relayOutbox() {
         await add('send_notification', { ...e.payload_json, entity_type: e.aggregate_type, entity_id: e.aggregate_id }, `msg:${e.payload_json.key}`, String(e.payload_json.key).startsWith('fallback:') ? 3 : 5);
       } else if (e.event_name === 'comms.email_bounced' || e.event_name === 'comms.sms_failed') {
         await add('run_ops_agent', { delivery_id: e.payload_json.delivery_id, trigger: e.event_name, event_id: e.id }, `ops:${e.id}`);
-      } else if ((EVENTS as readonly string[]).includes(e.event_name) || e.event_name === 'ats.webhook_requested') {
+      } else if (S3_JOBS[e.event_name]) {
+        // S3: reading, scoring and file deletion run after messages and webhooks (lower priority). A newer score request replaces a waiting one.
+        const [type, max] = S3_JOBS[e.event_name]!;
+        if (type === 'score_application') {
+          await tx.q(`UPDATE background_jobs SET status = 'completed', completed_at = NOW(), last_error = 'Replaced by a newer request' WHERE job_type = 'score_application' AND status IN ('queued', 'retrying') AND payload_json->>'application_id' = $1`, [e.payload_json.application_id]);
+        }
+        const { not_before, ...payload } = e.payload_json;
+        await tx.q('INSERT INTO background_jobs (tenant_id, job_type, payload_json, idempotency_key, max_attempts, priority, run_after, traceparent) VALUES ($1,$2,$3,$4,$5,8,COALESCE($6::timestamptz, NOW()),$7) ON CONFLICT (idempotency_key) DO NOTHING',
+          [e.tenant_id, type, JSON.stringify(payload), `${type}:${e.id}`, max, not_before ?? null, e.traceparent]);
+      }
+      if ((EVENTS as readonly string[]).includes(e.event_name) || e.event_name === 'ats.webhook_requested') {
         const hooks = await tx.q('SELECT id FROM ats_webhooks WHERE tenant_id = $1 AND is_active AND ($2::uuid = id OR $3 = ANY(subscribed_events))', [e.tenant_id, e.payload_json.webhook_id ?? null, e.event_name]);
         for (const h of hooks) {
           const d = await tx.one('INSERT INTO ats_webhook_deliveries (tenant_id, webhook_id, event_type, payload_json, attempt_count) VALUES ($1,$2,$3,$4,0) RETURNING id',
@@ -39,6 +51,11 @@ export async function relayOutbox() {
     return events.length;
   });
 }
+
+/** S3's request events: the job each one becomes, and how many tries it gets. A file is deleted however long it takes (BR-12). */
+const S3_JOBS: Record<string, [string, number]> = {
+  'ai.resume_parse_requested': ['parse_resume', 5], 'ai.match_score_requested': ['score_application', 5], 'files.delete_requested': ['delete_file', 10_000],
+};
 
 // Waits before attempts 2 to 5. Short on your own machine, so you can watch it happen.
 const WAITS = isLocal ? [2, 4, 8, 16] : [60, 300, 1800, 7200];
@@ -100,6 +117,11 @@ const handlers: Record<string, (job: any) => Promise<void>> = {
 
   run_ops_agent: (job) => recoverDelivery(job.tenant_id, job.payload_json),
 
+  // S3 (candidates-ai.ts).
+  parse_resume: readResumeJob,
+  score_application: scoreApplicationJob,
+  async delete_file(job) { await deleteStored(job.payload_json.key); },
+
   async deliver_ats_webhook(job) {
     const d = await withTenant(job.tenant_id, (tx) => tx.one('SELECT d.*, w.target_url, w.signing_secret_enc, w.is_active FROM ats_webhook_deliveries d JOIN ats_webhooks w ON w.id = d.webhook_id WHERE d.id = $1', [job.payload_json.delivery_id]));
     if (!d || d.status === 'delivered' || !d.is_active) return;
@@ -151,17 +173,17 @@ export async function sweep() {
 
 /** Deletes resumes, recordings, transcripts and whiteboards once they are older than the organization allows. */
 export async function retention() {
+  await expireCopies(); // resumes and import rows, by S3's rules (BR-12)
   for (const t of await withSystem((tx) => tx.q('SELECT tenant_id, retention_days FROM tenant_settings'))) {
     const keys = await withTenant(t.tenant_id, async (tx) => {
-      const docs = await tx.q(`DELETE FROM candidate_documents WHERE created_at < NOW() - $1 * INTERVAL '1 day' RETURNING s3_key`, [t.retention_days]);
       const media = await tx.q('UPDATE room_media_assets SET deleted_at = NOW() WHERE deleted_at IS NULL AND retention_until < NOW() RETURNING s3_key');
       const old = `interview_id IN (SELECT id FROM interviews WHERE actual_ended_at < NOW() - $1 * INTERVAL '1 day')`;
       const words = await tx.q(`DELETE FROM interview_transcript_segments WHERE ${old} RETURNING 1 AS x`, [t.retention_days]);
       const boards = await tx.q(`DELETE FROM whiteboard_sessions WHERE ${old} RETURNING 1 AS x`, [t.retention_days]);
       await tx.q(`DELETE FROM otp_verifications WHERE tenant_id = $1 AND created_at < NOW() - INTERVAL '30 days'`, [t.tenant_id]);
-      const n = docs.length + media.length + words.length + boards.length;
+      const n = media.length + words.length + boards.length;
       if (n) await audit(tx, system(t.tenant_id), { type: 'compliance', id: t.tenant_id, action: 'retention_sweep', summary: `Deleted ${n} stored items older than ${t.retention_days} days` });
-      return [...docs, ...media].map((r) => r.s3_key);
+      return media.map((r) => r.s3_key);
     });
     await Promise.all(keys.map(deleteStored));
   }

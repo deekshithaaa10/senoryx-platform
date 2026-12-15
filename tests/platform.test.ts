@@ -445,7 +445,7 @@ test('old files are deleted after the retention period', async () => {
   await recruiter.call('POST', `/candidates/${x.cand.id}/documents`, f);
   await retention();
   assert.equal((await recruiter.get(`/candidates/${x.cand.id}`)).body.documents.length, 1);
-  await withTenant(north, (tx) => tx.q(`UPDATE candidate_documents SET created_at = NOW() - INTERVAL '91 days' WHERE candidate_id = $1`, [x.cand.id]));
+  await withTenant(north, (tx) => tx.q(`UPDATE candidate_documents SET expires_at = NOW() - INTERVAL '1 day' WHERE candidate_id = $1`, [x.cand.id]));
   await retention();
   assert.equal((await recruiter.get(`/candidates/${x.cand.id}`)).body.documents.length, 0);
 });

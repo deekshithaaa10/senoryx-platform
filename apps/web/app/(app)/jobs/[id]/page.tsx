@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Check as Tick, FileUp, Pencil, Plus, Sparkles, Tras
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { CandidateForm, StagePick } from '@/components/candidate-form';
+import { CandidateForm, MatchScore, StagePick } from '@/components/candidate-form';
 import { JobForm, MODES, Options, POOLS } from '@/components/job-form';
 import { QuestionForm } from '@/components/question-form';
 import { Badge, Button, Card, Check, Confirm, Empty, Facts, Field, Load, Modal, PageHead, RowLink, Score, SearchBox, Skills, Status, Tabs, Timeline, useAction, useTab } from '@/components/ui';
@@ -126,7 +126,7 @@ function Candidates({ id, onAdd }: { id: string; onAdd: () => void }) {
         {rows.map((a) => (
           <RowLink key={a.id} href={`/candidates/${a.candidate_id}`}>
             <td><Link href={`/candidates/${a.candidate_id}`} className="font-semibold">{a.full_name}</Link><div className="text-[.84rem] text-dim">{a.email}</div></td>
-            <td title={a.ai_match_rationale ?? ''}><Score v={a.ai_match_score} /></td><td><StagePick app={a} onDone={() => list.mutate()} /></td>
+            <td><MatchScore app={{ id: a.id, score: a.ai_match_score, status: a.ai_match_status, why: a.ai_match_rationale }} onDone={() => list.mutate()} /></td><td><StagePick app={a} onDone={() => list.mutate()} /></td>
             <td>{a.interview_id ? <Link className="text-link" href={`/interviews/${a.interview_id}`}>{a.round}</Link> : <span className="text-dim">None yet</span>}{a.interview_id && <div className="text-[.84rem] text-dim">{label(a.interview_status)}</div>}</td>
           </RowLink>
         ))}

@@ -19,7 +19,8 @@ notifications.get('/alerts', member, async (c) => c.json(await db(c, async (tx) 
   rows: await tx.q('SELECT * FROM alerts WHERE recipient_user_id = $1 ORDER BY (read_at IS NULL) DESC, created_at DESC LIMIT 100', [actor(c).id]),
 }))));
 notifications.patch('/alerts/:id/read', member, async (c) => {
-  await db(c, (tx) => tx.q('UPDATE alerts SET read_at = COALESCE(read_at, NOW()) WHERE id = $1 AND recipient_user_id = $2', [id(c), actor(c).id]));
+  const mine = await db(c, (tx) => tx.one('UPDATE alerts SET read_at = COALESCE(read_at, NOW()) WHERE id = $1 AND recipient_user_id = $2 RETURNING id', [id(c), actor(c).id]));
+  if (!mine) throw notFound('Alert');
   return c.json({ ok: true });
 });
 notifications.post('/alerts/read-all', member, async (c) => {
@@ -42,14 +43,29 @@ notifications.put('/notification-rules/:id', staff('org_admin'), async (c) => {
 notifications.get('/notification-deliveries', hiring, async (c) => c.json(await db(c, (tx) => tx.q(
   `SELECT d.id, d.trigger_event, d.channel, d.recipient_address, d.subject, d.status, d.error_detail, d.entity_type, d.entity_id, d.created_at, d.attempt_count FROM notification_deliveries d ORDER BY d.created_at DESC LIMIT 200`))));
 
+/**
+ * Whether another invitation to the same interview was asked for after this one, and arrived or is on its way. It reads
+ * the requests, because a delivery only exists once the worker has started on it. The other channels of the same
+ * invitation carry the same link, so they do not count.
+ */
+const newerInvitation = (tx: Tx, d: any) => tx.one(
+  `SELECT 1 AS x FROM outbox_events e LEFT JOIN notification_deliveries n ON n.idempotency_key = e.payload_json->>'key'
+    WHERE e.aggregate_id = $1 AND e.event_name = 'comms.message_requested' AND e.payload_json->>'trigger' = 'candidate_invite' AND NOT starts_with(e.payload_json->>'key', $2)
+      AND e.created_at > COALESCE((SELECT o.created_at FROM outbox_events o WHERE o.aggregate_id = $1 AND o.payload_json->>'key' = $3), (SELECT created_at FROM notification_deliveries WHERE id = $4))
+      AND (n.id IS NULL OR n.status IN ('queued', 'sent', 'delivered') OR EXISTS (SELECT 1 FROM background_jobs b WHERE b.idempotency_key = 'msg:' || n.idempotency_key AND b.status IN ('queued', 'running', 'retrying')))`,
+  [d.entity_id, d.idempotency_key.replace(/[^:]*$/, ''), d.idempotency_key, d.id]);
+
 /** Retrying an invitation makes a new private link, because the old one was never stored. */
 notifications.post('/notification-deliveries/:id/retry', hiring, async (c) => {
   const a = actor(c);
   await db(c, async (tx) => {
-    const d = await tx.one('SELECT * FROM notification_deliveries WHERE id = $1', [id(c)]);
+    const d = await tx.one('SELECT * FROM notification_deliveries WHERE id = $1 FOR UPDATE', [id(c)]); // two quick clicks wait for each other
     if (!d) throw notFound('Message');
     if (!['bounced', 'failed'].includes(d.status)) throw new AppError('INC_SYS_001', 'This message was already sent.', undefined, 409);
     if (d.trigger_event !== 'candidate_invite') throw new AppError('INC_SYS_001', 'Only interview invitations can be sent again from here.', undefined, 409);
+    const open = await tx.one(`SELECT 1 AS x FROM interviews WHERE id = $1 AND status IN ('invited', 'scheduled', 'reschedule_requested') AND scheduled_start_at > NOW() FOR UPDATE`, [d.entity_id]);
+    if (!open) throw new AppError('INC_SYS_001', 'This interview has started, ended or been cancelled, so there is no link to send.', undefined, 409);
+    if (await newerInvitation(tx, d)) throw new AppError('INC_SYS_001', 'A newer invitation has gone out since. To send one more, open the interview.', undefined, 409);
     await sendInvite(tx, a.tenantId, d.entity_id, 'resend');
     await audit(tx, a, { type: 'comms', id: d.id, action: 'retried', summary: `Sent the interview invitation again` });
   });

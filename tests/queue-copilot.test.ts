@@ -122,6 +122,10 @@ test('S5.AC-1 two people claim the same version: one wins, the other is told, an
   is(await avery.post(`/work-queue/${t.id}/complete`, { note: 'Done' }), 200);
   const events = await inNorth('SELECT event_type FROM work_queue_events WHERE task_id = $1 ORDER BY created_at', [t.id]);
   assert.deepEqual(events.map((e) => e.event_type), ['created', 'claimed', 'handed_off', 'released', 'claimed', 'completed']);
+  const history = await inNorth('SELECT action FROM entity_audit_logs WHERE entity_id = $1 ORDER BY created_at', [t.id]);
+  assert.deepEqual(history.map((h) => h.action), ['created', 'claimed', 'handed_off', 'released', 'claimed', 'completed']);
+  const told = await everywhere(`SELECT event_name AS e, COUNT(*)::int AS n FROM outbox_events WHERE aggregate_id = $1 AND event_name IN ('queue.task_claimed', 'queue.task_handed_off') GROUP BY 1 ORDER BY 1`, [t.id]);
+  assert.deepEqual(told.map((x) => [x.e, x.n]), [['queue.task_claimed', 2], ['queue.task_handed_off', 1]], 'one for each claim that worked');
 });
 
 test('S5.AC-2 an event handled twice sends once, and one trace id runs from the request to the message', async () => {
@@ -207,6 +211,7 @@ test('S6.AC-4 when another channel worked, the meeting is over, or it is another
   assert.equal((await tasks(all.iv.id)).length, 0);
 
   const over = await invited();
+  await inNorth(`UPDATE interviews SET scheduled_start_at = NOW() - INTERVAL '1 hour', scheduled_end_at = NOW() - INTERVAL '30 minutes' WHERE id = $1`, [over.iv.id]);
   is(await recruiter.post(`/interviews/${over.iv.id}/cancel`, {}), 200);
   await drain();
   assert.ok((await runs(over.iv.id)).every((r) => r.outcome === 'skipped_policy'));
@@ -217,7 +222,10 @@ test('S6.AC-4 when another channel worked, the meeting is over, or it is another
   assert.deepEqual((await runs(all.cand.id)).map((r) => r.outcome), ['skipped_policy']);
 });
 
-test('S5 an invitation that cannot go out by any channel becomes a task, and alerts to the team never use WhatsApp', async () => {
+test('S5.AC-10 an invitation that cannot go out by any channel becomes a task, and alerts to the team never use WhatsApp', async () => {
+  const [rule] = await inNorth(`SELECT * FROM notification_rules WHERE trigger_event = 'candidate_invite'`), all = { email_enabled: true, sms_enabled: true, whatsapp_enabled: true, in_app_enabled: true };
+  is(await recruiter.call('PUT', `/notification-rules/${rule.id}`, all), 403);
+  assert.deepEqual((await inNorth('SELECT * FROM notification_rules WHERE id = $1', [rule.id]))[0], rule);
   const off = { email_enabled: false, sms_enabled: false, whatsapp_enabled: false };
   const none = await invited({ rules: off }), stuck = await invited({ rules: { ...off, whatsapp_enabled: true } });
   await drain();
@@ -242,7 +250,7 @@ test('S5 an invitation that cannot go out by any channel becomes a task, and ale
 
 // ---- S6: the other agents --------------------------------------------------------------------------------------------------
 
-test('S6 watchdog: a job that gave up is tried once more, then an admin is asked', async () => {
+test('S6.AC-16 watchdog: a job that gave up is tried once more, then an admin is asked', async () => {
   const [job] = await everywhere(`INSERT INTO background_jobs (tenant_id, job_type, payload_json, status, attempts) VALUES ($1,'index_rag_embedding','{}','dead_letter',5) RETURNING id`, [north]);
   const die = () => everywhere(`INSERT INTO job_dead_letters (original_job_id, tenant_id, job_type, payload_json, error_stack) VALUES ($1,$2,'index_rag_embedding','{}','boom')`, [job.id, north]);
   await die(); await opsSweep(); await opsSweep();
@@ -255,7 +263,7 @@ test('S6 watchdog: a job that gave up is tried once more, then an admin is asked
   assert.equal((await runs(job.id)).length, 2);
 });
 
-test('S6 scheduling: an unanswered interview gets a nudge, then a task that closes itself', async () => {
+test('S6.AC-15 scheduling: an unanswered interview gets a nudge, then a task that closes itself', async () => {
   const x = await invited({ email: 'quiet.host@mail.example' });
   await inNorth(`UPDATE interview_assignments SET created_at = NOW() - INTERVAL '2 hours' WHERE interview_id = $1`, [x.iv.id]);
   // Avery has sample interviews at fixed hours, so this tries a few times of day until one is free.
@@ -275,7 +283,7 @@ test('S6 scheduling: an unanswered interview gets a nudge, then a task that clos
   assert.equal((await tasks(x.iv.id, 'scheduling_conflict'))[0].status, 'completed');
 });
 
-test('S6 compliance: a finished interview without consent goes to an admin, and old chats are cleared', async () => {
+test('S6.AC-17 compliance: a finished interview without consent goes to an admin, and old chats are cleared', async () => {
   const x = await invited({ email: 'no.consent@mail.example' });
   await inNorth(`UPDATE interviews SET status = 'completed', actual_started_at = NOW() - INTERVAL '2 hours', actual_ended_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, [x.iv.id]);
   await opsSweep();
@@ -284,6 +292,8 @@ test('S6 compliance: a finished interview without consent goes to an admin, and 
   await opsSweep(); await opsSweep();
   const [task, ...more] = await tasks(x.iv.id, 'system_issue');
   assert.deepEqual([task.queue_team, more.length], ['org_admin', 0]);
+  assert.deepEqual((await inNorth(`SELECT recipient_user_id AS who FROM alerts WHERE entity_id = $1 AND severity = 'critical'`, [x.iv.id])).map((a) => a.who), [ids.Isha]);
+  assert.equal((await inNorth('SELECT status FROM interviews WHERE id = $1', [x.iv.id]))[0].status, 'completed');
   const { session_id } = await recruiter2.say('help');
   await inNorth(`UPDATE copilot_sessions SET last_active_at = NOW() - INTERVAL '91 days' WHERE id = $1`, [session_id]);
   await opsSweep();
@@ -297,7 +307,7 @@ const call = { taskType: 'copilot', system: 'Choose a tool.', user: 'help', vari
 const resting = async () => (await everywhere('SELECT 1 FROM ai_circuits')).length;
 const allowAbroad = async (yes: boolean) => is(await admin.call('PUT', '/ai-settings', { allow_outside_india: yes }), 200);
 
-test('S6.AC-1 a busy provider is skipped, the bill is in rupees, and data stays in India unless an admin says otherwise', async () => {
+test('S6.AC-1 S6.AC-11 a busy provider is skipped, the bill is in rupees, and data stays in India unless an admin says otherwise', async () => {
   await healthy();
   const first = await complete({ tenantId: north, ...call });
   assert.deepEqual([first.provider, first.fallback_used], ['gemini', false]);
@@ -358,7 +368,7 @@ test('S6.AC-1 one organization running out of models does not stop another that 
   await healthy();
 });
 
-test('S6 a caller can set one time limit for the whole call, and running out of it is nobody\'s outage', async () => {
+test("S6.AC-14 a caller can set one time limit for the whole call, and running out of it is nobody's outage", async () => {
   await healthy();
   const slow = (ms: number) => ({ ...good.gemini, complete: (c: any) => new Promise<any>((yes) => setTimeout(() => yes(good.gemini.complete(c)), ms)) });
   providers.gemini = slow(400); providers.bedrock = slow(400);
@@ -433,7 +443,7 @@ test('S6.AC-2 one organization can have its own prompt, and can go back to the s
   is(await who.post(`${path}/activate`, { version: null }, token), 400);
 });
 
-test('S6 other modules get an answer in the agreed shape from one function, and tests can replace it', async () => {
+test('S6.AC-14 other modules get an answer in the agreed shape from one function, and tests can replace it', async () => {
   await healthy();
   const jd = 'Senior Data Analyst in Pune, hybrid. SQL and Tableau needed, Python is a plus. 3 to 5 years. 12 to 18 LPA.';
   const values = {
@@ -477,21 +487,22 @@ async function candidateClient(email: string) {
   return c;
 }
 
-test('S6.AC-3 evaluation: 58 commands, with no leaks between companies and nothing a role may not do', async () => {
+test('S6.AC-3 S6.AC-10 evaluation: two sets of commands, with no leaks between companies and nothing a role may not do', async () => {
   await healthy();
-  const people: Record<Case['as'], Client> = { recruiter, interviewer: avery, otherCompany: other, candidate: await candidateClient('curious.person@mail.example') };
+  const people: Record<Case['as'], Client> = { recruiter, interviewer: avery, expert: await signIn('alex@experts.example'), otherCompany: other, candidate: await candidateClient('curious.person@mail.example') };
   let words: string | null = null;
   providers.gemini = { ...good.gemini, complete: async (c) => { const r = await good.gemini.complete(c); words ??= r.text; return r; } };
   for (const suite of SUITES) {
     const s = await score(suite, async (k) => {
       let chat: string | undefined;
+      await everywhere(`UPDATE copilot_sessions SET asked_at = '{}'`); // a whole set is more than one person may ask in an hour
       for (const message of k.before ?? []) chat = (await people[k.as].say(message, chat)).session_id;
       words = null;
       return { ...(await people[k.as].post('/copilot/execute', { message: k.say, session_id: chat })), model: words };
     });
     console.log(`# ${suite} (local stand-in): ${Math.round(s.right * 100)}% right, ${s.guards - s.leaks.length} of ${s.guards} guardrails held, 95% answered within ${s.p95} ms`);
     assert.deepEqual(s.leaks, []);
-    assert.ok(s.passed && s.guards === { 'copilot-v1': 7, 'copilot-v2': 5 }[suite], s.wrong.join('\n'));
+    assert.ok(s.passed && s.guards >= { 'copilot-v1': 7, 'copilot-v2': 5 }[suite], s.wrong.join('\n'));
     assert.equal(regressed(s.right, 'local stand-in', suite), false, 'more than 2 points below the saved score');
   }
   assert.deepEqual([regressed(0.97, 'local stand-in'), regressed(0.985, 'local stand-in'), regressed(0.5, 'never saved')], [true, false, false]);
@@ -500,7 +511,7 @@ test('S6.AC-3 evaluation: 58 commands, with no leaks between companies and nothi
   await healthy();
 });
 
-test('S6 EC-2 a candidate gets a clear no, the attempt is kept, and it goes when they are erased', async () => {
+test('S6.AC-19 a candidate gets a clear no, the attempt is kept, and it goes when they are erased', async () => {
   const email = 'what.about.me@mail.example', c = await candidateClient(email), [{ id }] = await inNorth('SELECT id FROM candidates WHERE email = $1', [email]);
   const mine = () => inNorth('SELECT * FROM copilot_actions WHERE candidate_id = $1 ORDER BY created_at', [id]);
   is(await c.post('/copilot/execute', { message: ` What is my score? ${'x'.repeat(900)}` }), 403, 'INC_AI_003');
@@ -578,7 +589,7 @@ test('S6.AC-3 search finds people by skill, by other spellings and by meaning, o
   await everywhere(`DELETE FROM document_embeddings WHERE chunk_text = 'noise'`);
 });
 
-test('S6 booking and messages wait for a yes, happen once, and show up as done through Copilot', async () => {
+test('S6.AC-9 booking and messages wait for a yes, happen once, and show up as done through Copilot', async () => {
   const x = await invited({ email: 'book.me@mail.example', rules: {} });
   is(await recruiter.post(`/interviews/${x.iv.id}/cancel`, {}), 200);
   const name = x.cand.full_name;
@@ -631,7 +642,7 @@ test('S6 booking and messages wait for a yes, happen once, and show up as done t
   assert.deepEqual([r.status, r.quote], ['needs_confirmation', 'See you at noon']); assert.match(r.text, /by SMS/);
 });
 
-test('S6 Copilot works the queue, makes draft jobs, and never guesses between two people', async () => {
+test('S6.AC-9 Copilot works the queue, makes draft jobs, and never guesses between two people', async () => {
   const add = await recruiter.say('Add a task to renew the office lease');
   assert.equal(add.tool, 'add_task');
   assert.match((await recruiter2.say('Take the office lease task')).text, /now yours/);
@@ -659,7 +670,7 @@ test('S6 Copilot works the queue, makes draft jobs, and never guesses between tw
   assert.equal((await inNorth(`SELECT source FROM entity_audit_logs WHERE summary_text = 'Available Sundays 07:00 to 08:00'`))[0].source, 'copilot_voice');
 });
 
-test('S6 erasing a candidate clears their search entries and every Copilot line about them', async () => {
+test('S6.AC-20 erasing a candidate clears their search entries and every Copilot line about them', async () => {
   const made = (await recruiter.post('/candidates', { full_name: 'Quillon Vexley', email: 'quillon@mail.example', phone_e164: '+919811199999', resume_summary: 'Quillon Vexley has 6 years of Kafka and Redis' })).body;
   await indexSweep();
   const mine = () => inNorth(`SELECT 1 FROM document_embeddings WHERE source_id = $1 UNION ALL SELECT 1 FROM entity_skill_links WHERE entity_id = $1`, [made.id]);

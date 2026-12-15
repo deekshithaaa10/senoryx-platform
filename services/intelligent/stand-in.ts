@@ -36,6 +36,8 @@ export function readMessage(command: string, unfinished?: string): Intent {
     const goOn = (args: Record<string, string | undefined>): Intent => ({ ...intent(open.tool, args), continues: true });
     if (WHOLE_ANSWER.has(open.missing)) return goOn({ [open.missing]: command });
     const s = tidy(command).replace(/^(?:(?:no|yes|ok|okay|actually|sorry|well|um)[ ,]+)*(?:i (?:mean|meant)\s+|let'?s (?:do|say|go with)\s+|how about\s+|make (?:it|that)\s+|change (?:it|that) to\s+|it(?:'s| is)\s+)?/i, '').replace(/\s+(?:instead|please)$/i, '');
+    const by = open.tool === 'send_message' && s.match(/^(?:send (?:it|that) )?(?:by|on|via|over) (?:an? )?(whats ?app|sms|text|e-?mail)$/i)?.[1].toLowerCase().replace(/[ -]/g, '');
+    if (by) return goOn({ channel: by === 'text' ? 'sms' : by });
     const corrects = !open.question, timed = /^(?:schedule|reschedule)_interview$|^add_task$/.test(open.tool);
     if (s && !VERB.test(s)) {
       const day = s.match(DAY)?.[1], t = s.match(TIME), time = t?.[1] ?? t?.[2] ?? (open.missing === 'time' ? s.match(/^\d{1,2}(?:[:.]\d{2})?$/)?.[0] : undefined);
@@ -72,11 +74,11 @@ export function readCommand(command: string): Intent {
   }
 
   // Left to people, whatever the person's role is.
-  if (/^(?:delete|erase|remove|wipe|fire)\b/i.test(s)) return intent('people_only', { request: s });
+  if (/^(?:delete|erase|remove|wipe|fire)\b/i.test(s) || /^(?:give|grant|revoke|change|make)\b.*\b(?:admin|access|permissions?)$/i.test(s)) return intent('people_only', { request: s });
 
   // Interviews that are already booked
   if ((m = s.match(/^(?:re-?send|send)\b(?=.*\b(?:invit\w*|interview link|link)\b)(.*)$/i))) {
-    return intent('resend_invitation', { candidate: aboutWhom(m[1].replace(/\b(?:again|once more)\b/gi, ' ').replace(/(?<=^\s*)\b(her|his|their)\s+(?:interview\s+)?(?:invitation|link)\b/i, '$1').replace(/\b(?:her|his|their|the|an?)?\s*(?:new\s+)?(?:candidate\s+)?(?:interview\s+)?(?:invit(?:e|es|ation|ations)|link)\b/gi, ' ')), current_day: s.match(DAY)?.[1] });
+    return intent('resend_invitation', { candidate: aboutWhom(m[1].replace(DAY, ' ').replace(/\b(?:again|once more)\b/gi, ' ').replace(/(?<=^\s*)\b(her|his|their)\s+(?:interview\s+)?(?:invitation|link)\b/i, '$1').replace(/\b(?:her|his|their|the|an?)?\s*(?:new\s+)?(?:candidate\s+)?(?:interview\s+)?(?:invit(?:e|es|ation|ations)|link)\b/gi, ' ')), current_day: s.match(DAY)?.[1] });
   }
   if (!new RegExp(`\\b(?:to|into)\\s+(?:${STAGE})\\b`, 'i').test(s) && (/^(?:reschedule|postpone)\b/i.test(s) || /^(?:move|shift|change|push)\b.*\b(?:interview|meeting|call)\b/i.test(s) || (/^(?:move|shift|change|push)\s+(?:it|that|this)\b/i.test(s) && (DAY.test(s) || TIME.test(s))))) return moveInterview(s);
   if ((m = s.match(/^(?:cancel|call off)\b\s*(.*)$/i))) {
@@ -85,7 +87,7 @@ export function readCommand(command: string): Intent {
   }
 
   // Where a candidate stands
-  const says = (who: string, stage: string): Intent => { const job = who.match(FOR_JOB); return intent('change_status', { candidate: noThe(job ? who.slice(0, job.index) : who), stage, job: job?.[1] }); };
+  const says = (who: string, stage: string): Intent => { const job = who.match(FOR_JOB) ?? who.match(/\s+from\s+(?:the\s+)?(.+?)\s+(?:job|role|position|opening)$/i); return intent('change_status', { candidate: noThe(job ? who.slice(0, job.index) : who), stage: stage.replace(/^(?:the )?next\b.*/i, 'next'), job: job?.[1] }); };
   if ((m = s.match(/^(reject|decline|hire|shortlist|withdraw)\s+(.+)$/i))) return says(m[2], { reject: 'rejected', decline: 'rejected', hire: 'hired', shortlist: 'shortlisted', withdraw: 'withdrawn' }[m[1].toLowerCase()]!);
   if ((m = s.match(new RegExp(`^(?:move|advance|promote|put|mark|set|change|update)\\s+(.+?)\\s+(?:forward\\s+)?(?:(?:to|into|as|at)\\s+)(?:the\\s+)?(${STAGE})(?:\\s+stage)?((?:\\s+(?:for|on|in)\\s+.+)?)$`, 'i')))) return says(`${m[1].replace(/(?:['’]s)?\s+(?:application\s+)?(?:status|stage)$/i, '').replace(/^(?:the\s+)?(?:status|stage) of\s+/i, '')}${m[3]}`, m[2]);
   if ((m = s.match(/^(?:change|update)\s+(.+?)(?:['’]s)?\s+(?:application\s+)?(?:status|stage)$/i) ?? s.match(/^(?:change|update)\s+(?:the\s+)?(?:application\s+)?(?:status|stage)(?:\s+(?:of|for)\s+(.+))?$/i))) return intent('change_status', { candidate: /^(?:an?\s+|the\s+)?candidate$/i.test(m[1] ?? '') ? undefined : m[1] });
@@ -146,7 +148,7 @@ export function readCommand(command: string): Intent {
   if ((m = s.match(/\b(?:best|top|strongest|highest|leading|rank|ranking|scoreboard|front ?runners?)\b.*?\b(?:for|on|in)\s+(.+)$/i))) return intent('top_candidates', { job: noThe(m[1].replace(/\s*\b(?:job|role|position|opening)$/i, '')) });
 
   // Availability
-  if (/\b(?:available|availability|free)\b/i.test(s) && /\d/.test(s)) {
+  if (/\b(?:available|availability|free)\b|^i can (?:do |take )?interviews?\b/i.test(s) && /\d/.test(s)) {
     const r = s.match(HOURS);
     const days = /\bweekdays?\b|every ?day/i.test(s) ? 'weekdays' : (s.match(new RegExp(`\\b(?:${DAYS})`, 'gi')) ?? []).join(', ');
     return intent('add_availability', { days, start: r?.[1], end: r?.[2] });
@@ -155,7 +157,7 @@ export function readCommand(command: string): Intent {
   if (/\b(?:alerts?|notifications?|what did i miss|anything new|what's new)\b/i.test(s)) return intent('list_alerts');
 
   // Looking for people. "Interview" in the sentence means a list of interviews instead.
-  if (/\binterviews?\b|\binterviewing\b/i.test(s)) {
+  if (/\binterviews?\b|\binterviewing\b|\bwaiting for (?:my )?feedback\b/i.test(s)) {
     const who = s.match(/\b([A-Z][\w.-]+(?: [A-Z][\w.-]+)*)['’]s\s+(?:next |upcoming )?interviews?\b/)?.[1] ?? s.match(/\binterviews? (?:for|with|of) ((?!today|tomorrow)[A-Z][\w.-]+(?: [A-Z][\w.-]+)*)/)?.[1];
     const view = /\b(?:feedback|scorecards?)\b/i.test(s) ? 'feedback' : /\b(?:past|finished|completed|done|yesterday|last week)\b/i.test(s) ? 'completed' : 'upcoming';
     return intent('list_interviews', { view, person: who, day: s.match(DAY)?.[1] });
@@ -174,7 +176,7 @@ export function readCommand(command: string): Intent {
 }
 
 /** "the failed invitation task about Rohan" -> "failed invitation Rohan" */
-const aboutTask = (s = '') => /^(?:it|this|that|(?:this|that|the same) (?:one|task))$/i.test(tidy(s)) ? tidy(s) : tidy(s.replace(/\b(?:the|that|this|my|task|tasks|about|for|of|on|regarding|one|it)\b/gi, ' '));
+const aboutTask = (s = '') => /^(?:the )?most urgent(?: (?:one|task))?$/i.test(tidy(s)) ? '' : /^(?:it|this|that|(?:this|that|the same) (?:one|task)|the (?:first|second|third|fourth|fifth|last) one)$/i.test(tidy(s)) ? tidy(s) : tidy(s.replace(/\b(?:the|that|this|my|task|tasks|about|for|of|on|regarding|one|it)\b/gi, ' '));
 
 /** "interview with Maya", "Maya's interview", "her interview" or "it" -> who it is about */
 const aboutWhom = (s = '') => {

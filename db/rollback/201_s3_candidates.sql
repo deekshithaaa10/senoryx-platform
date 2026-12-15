@@ -7,6 +7,12 @@ DROP INDEX idx_candidates_tenant_newest;
 DROP INDEX idx_applications_candidate;
 DROP INDEX idx_applications_job;
 
+-- The company rules as 001 wrote them.
+DROP POLICY tenant_isolation_candidates ON candidates;
+CREATE POLICY tenant_isolation_candidates ON candidates USING (app_is_superadmin() OR tenant_id = app_current_tenant_id());
+DROP POLICY tenant_isolation_applications ON applications;
+CREATE POLICY tenant_isolation_applications ON applications USING (app_is_superadmin() OR tenant_id = app_current_tenant_id());
+
 -- redact_candidate as 003 left it: merge logs that name the kept candidate are deleted.
 CREATE OR REPLACE FUNCTION redact_candidate(p_candidate UUID, p_name TEXT, p_email TEXT, p_phone TEXT) RETURNS VOID AS $$
 DECLARE t UUID := (SELECT tenant_id FROM candidates WHERE id = p_candidate);

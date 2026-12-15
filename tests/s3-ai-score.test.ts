@@ -26,6 +26,7 @@ test('S3.AC-5 the rules score comes at once, AI scores in the background, and th
   await set(w.north, 'applications', a2.id, { stage: 'rejected' });
   const a2Before = await application(w.north, a2.id);
   ai.calls.length = 0;
+  const base = await scored(c.id); // the j2 application was scored by AI above, against the same candidate
 
   const t = performance.now(), r = is(await w.jordan.post('/applications', { candidate_id: c.id, job_id: j1.id }), 201);
   assert.ok(performance.now() - t < 5000 && ai.calls.length === 0, 'answered without waiting for AI');
@@ -34,19 +35,19 @@ test('S3.AC-5 the rules score comes at once, AI scores in the background, and th
   const ai1 = async () => (await application(w.north, r.id)).ai_match_status === 'ai';
   await work(ai1);
   const a = await application(w.north, r.id);
-  assert.deepEqual([a.ai_match_score, a.ai_match_rationale, a.stage, await scored(c.id)], [77, 'Has Node.js and PostgreSQL; scored 77.', 'applied', 1]);
+  assert.deepEqual([a.ai_match_score, a.ai_match_rationale, a.stage, (await scored(c.id)) - base], [77, 'Has Node.js and PostgreSQL; scored 77.', 'applied', 1]);
 
   next = 64;
   is(await w.jordan.send(`/candidates/${c.id}/documents`, file('new.txt', 'Payments engineer. Node.js, PostgreSQL and Kafka for 7 years.')), 201);
   await work(async () => (await application(w.north, r.id)).ai_match_score === 64);
   const docs = await documentsOf(w.north, c.id);
   assert.deepEqual(docs.filter((d) => d.is_primary).map((d) => d.file_name), ['new.txt'], 'the new resume is the only primary one');
-  assert.deepEqual([(await application(w.north, r.id)).stage, (await application(w.north, r.id)).ai_match_status, await scored(c.id)], ['applied', 'ai', 2]);
+  assert.deepEqual([(await application(w.north, r.id)).stage, (await application(w.north, r.id)).ai_match_status, (await scored(c.id)) - base], ['applied', 'ai', 2]);
 
   next = 58;
   is(await save(w.jordan, j1.id, { jd_raw_text: 'Build the payment services that move money for our customers, with Node.js and PostgreSQL.' }), 200);
   await work(async () => (await application(w.north, r.id)).ai_match_score === 58);
-  assert.deepEqual([(await application(w.north, r.id)).stage, await scored(c.id)], ['applied', 3]);
+  assert.deepEqual([(await application(w.north, r.id)).stage, (await scored(c.id)) - base], ['applied', 3]);
 
   await drain();
   assert.equal(scoreCalls(j2.title), 0, 'the rejected application is never rescored');

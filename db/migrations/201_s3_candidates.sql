@@ -97,4 +97,12 @@ CREATE INDEX idx_candidates_tenant_newest ON candidates (tenant_id, created_at D
 CREATE INDEX idx_applications_candidate ON applications (candidate_id);
 CREATE INDEX idx_applications_job ON applications (tenant_id, job_id);
 
+-- The same company rule as 001, with the company read once per query instead of once per row.
+-- A search reads every candidate of the company, and the rule's two current_setting() calls on each of 50,000 rows
+-- took most of the 250 ms that NFR-1 allows. Who may see a row is unchanged.
+DROP POLICY tenant_isolation_candidates ON candidates;
+CREATE POLICY tenant_isolation_candidates ON candidates USING ((SELECT app_is_superadmin()) OR tenant_id = (SELECT app_current_tenant_id()));
+DROP POLICY tenant_isolation_applications ON applications;
+CREATE POLICY tenant_isolation_applications ON applications USING ((SELECT app_is_superadmin()) OR tenant_id = (SELECT app_current_tenant_id()));
+
 COMMIT;

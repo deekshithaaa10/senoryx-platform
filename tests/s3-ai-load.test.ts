@@ -43,7 +43,7 @@ test('S3.AC-26 "Score with AI" starts again; an import is scored at most 5 at a 
   let queued: number | null = null;
   const all = async () => {
     if (queued === null && inFlight > 0) { // a message is queued while the import is being scored, the way the relay queues messages
-      await sys(`INSERT INTO background_jobs (tenant_id, job_type, payload_json, idempotency_key) VALUES ($1, 's3_test_message', '{}', 's3-test-message')`, [w.north]);
+      await sys(`INSERT INTO background_jobs (tenant_id, job_type, payload_json, idempotency_key) VALUES ($1, 'send_notification', '{}', 's3-test-message')`, [w.north]);
       queued = Date.now();
     }
     const apps = await sys(`SELECT ai_match_status FROM applications WHERE job_id = $1 AND candidate_id = ANY($2)`, [j1.id, people.map((p) => p.id)]);

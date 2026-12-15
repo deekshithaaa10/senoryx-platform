@@ -210,11 +210,12 @@ test('importing 50 rows: 40 new, 8 already known, 2 skipped', async () => {
   for (let i = 0; i < 8; i++) await recruiter.post('/candidates', { full_name: `Known ${i}`, email: `known${i}@mail.example` });
   const rows = ['Email,Full Name,Mobile,Experience', ...Array.from({ length: 40 }, (_, i) => `new${i}@mail.example,"Person, ${i}",,${i % 10}`), ...Array.from({ length: 8 }, (_, i) => `known${i}@mail.example,Known ${i},,`), 'new0@mail.example,Again,,', 'not-an-email,Broken,,'];
   const r = (await recruiter.post('/candidates/import-csv', { text: rows.join('\r\n'), job_id: job.id })).body;
-  assert.deepEqual([r.created, r.reused, r.duplicate_skipped, r.invalid_row], [40, 8, 1, 1]);
-  assert.equal(r.rows[0].name, 'Person, 0');
+  const outcome = (o: string) => r.rows.filter((x: any) => x.outcome === o).length;
+  assert.deepEqual([r.created_count, r.reused_count, r.skipped_count, outcome('duplicate_skipped'), outcome('invalid_row')], [40, 8, 2, 1, 1]);
+  assert.equal((await recruiter.get(`/candidates/${r.rows[0].candidate_id}`)).body.full_name, 'Person, 0');
   assert.equal((await recruiter.get(`/applications?job_id=${job.id}`)).body.length, 49);
   const twice = (await recruiter.post('/candidates/import-csv', { text: rows.join('\n'), job_id: job.id })).body;
-  assert.equal(twice.created + twice.reused, 0);
+  assert.equal(twice.created_count + twice.reused_count, 0);
 });
 
 test('scheduling: overlaps are refused, repeats do not double-book, back-to-back is fine', async () => {

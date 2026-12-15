@@ -178,17 +178,19 @@ export async function apply(tx: Tx, a: Actor, cand: any, jobId: string, src: 'ma
 candidates.get('/candidates', hiring, async (c) => {
   const { search = '', stage = '', job_id = '' } = c.req.query();
   const q = search.trim(), phone = /\d{7}/.test(q.replace(/\D/g, '')) ? cleanPhone(q) : null;
+  // The matching people are found first, and only their applications are read (NFR-1: 50,000 candidates within 250 ms).
   return c.json(await db(c, (tx) => tx.q(
     `SELECT c.id, c.full_name, c.email, c.phone_e164, c.current_location, c.total_experience_yrs, c.resume_summary, c.created_at, c.parsed_profile_json->'skills' AS skills,
-            COALESCE(json_agg(json_build_object('id', a.id, 'job_id', j.id, 'job', j.title, 'stage', a.stage, 'match', a.ai_match_score, 'match_status', a.ai_match_status, 'version', a.version)
-                     ORDER BY a.updated_at DESC) FILTER (WHERE a.id IS NOT NULL), '[]') AS applications
-       FROM candidates c LEFT JOIN applications a ON a.candidate_id = c.id LEFT JOIN jobs j ON j.id = a.job_id
+            COALESCE((SELECT json_agg(json_build_object('id', a.id, 'job_id', j.id, 'job', j.title, 'stage', a.stage, 'match', a.ai_match_score, 'match_status', a.ai_match_status, 'version', a.version)
+                                      ORDER BY a.updated_at DESC)
+                        FROM applications a JOIN jobs j ON j.id = a.job_id WHERE a.candidate_id = c.id), '[]') AS applications
+       FROM candidates c
       WHERE c.deleted_at IS NULL AND c.erased_at IS NULL
         AND ($1 = '' OR c.full_name ILIKE '%' || $1 || '%' OR c.email::text ILIKE '%' || $1 || '%' OR c.resume_summary ILIKE '%' || $1 || '%'
              OR (c.parsed_profile_json->>'skills') ILIKE '%' || $1 || '%' OR c.phone_e164 = $4::text
-             OR EXISTS (SELECT 1 FROM candidate_aliases x WHERE x.candidate_id = c.id AND x.kind = 'phone' AND x.value = $4::text))
-      GROUP BY c.id
-     HAVING ($2 = '' OR bool_or(a.stage = $2 AND ($3 = '' OR a.job_id::text = $3))) AND ($3 = '' OR bool_or(a.job_id::text = $3))
+             OR c.id IN (SELECT x.candidate_id FROM candidate_aliases x WHERE x.kind = 'phone' AND x.value = $4::text))
+        AND ($2 = '' OR EXISTS (SELECT 1 FROM applications a WHERE a.candidate_id = c.id AND a.stage = $2 AND ($3 = '' OR a.job_id::text = $3)))
+        AND ($3 = '' OR EXISTS (SELECT 1 FROM applications a WHERE a.candidate_id = c.id AND a.job_id::text = $3))
       ORDER BY c.created_at DESC, c.id LIMIT 500`, [q, stage, job_id, phone])));
 });
 

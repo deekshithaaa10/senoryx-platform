@@ -15,3 +15,7 @@ sdd/evals/*/runs/*/results.jsonl
 .sdd/sdd
 .sdd/active
 __pycache__/
+
+# C1: function bundles and CDK output
+infra/cdk/dist/
+infra/cdk/cdk.out/

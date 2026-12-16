@@ -23,13 +23,50 @@
       "errors": []
     },
     "plan": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-15T18:35:07+00:00",
+      "evidence": {
+        "files_in_scope": [
+          "infra/cdk/**",
+          ".github/workflows/ci.yml",
+          "package.json",
+          ".gitignore"
+        ]
+      },
+      "errors": []
     },
     "tests": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-15T18:40:50+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/C1/gates/tests-test-20261215T183848Z.log"
+        ],
+        "coverage": 1.0,
+        "tagged_test_files": [
+          "tests/c1-infra.test.ts",
+          "tests/c1-release.test.ts"
+        ]
+      },
+      "errors": []
     },
     "build": {
-      "status": "pending"
+      "status": "failed",
+      "attempts": 1,
+      "at": "2026-12-15T19:00:02+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/C1/gates/build-typecheck-20261215T185736Z.log",
+          "sdd/work/C1/gates/build-test-20261215T185755Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 28
+      },
+      "errors": [
+        "C1.AC-1: tagged tests not found in the JUnit report"
+      ]
     },
     "review": {
       "status": "pending"
@@ -41,6 +78,9 @@
   "approvals": {},
   "allow_green": {},
   "accepted_scope": {},
-  "test_hashes": {},
-  "updated_at": "2026-12-02T09:21:56+00:00"
+  "test_hashes": {
+    "tests/c1-infra.test.ts": "2234631a8a4c372d",
+    "tests/c1-release.test.ts": "5f1892a03b5b0411"
+  },
+  "updated_at": "2026-12-15T19:00:02+00:00"
 }

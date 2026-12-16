@@ -17,11 +17,14 @@
     "start": "node scripts/dev.mjs --prod",
     "db:reset": "node scripts/reset.mjs",
     "test": "tsx --test --test-force-exit --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml tests/*.test.ts",
-    "typecheck": "tsc --noEmit && npm run typecheck -w apps/web"
+    "typecheck": "tsc --noEmit && npm run typecheck -w apps/web",
+    "c1:build": "node infra/cdk/scripts/build.mjs",
+    "c1:rehearse": "node infra/cdk/scripts/rehearse-recovery.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
     "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
+    "@aws-sdk/client-secrets-manager": "^3.1190.0",
     "@aws-sdk/client-sesv2": "^3.1189.0",
     "@electric-sql/pglite": "^0.6.1",
     "@electric-sql/pglite-pgvector": "^0.1.1",
@@ -37,8 +40,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/aws-lambda": "^8.10.165",
     "@types/node": "^22.20.7",
     "@types/pg": "^8.23.1",
+    "aws-cdk": "^2.1150.0",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
   },
   "overrides": {

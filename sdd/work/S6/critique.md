@@ -1,7 +1,7 @@
 ---
 item: S6
 spec: sdd/specs/S6-intelligent-layer-action-copilot-multi-llm-route.md
-critiqued: 2026-12-14
+critiqued: 2026-12-15
 ---
 
 # Spec critique — S6
@@ -259,4 +259,134 @@ critiqued: 2026-12-14
 - Suggested fix: say in section 4 that `temperature` is kept but not sent, or remove it from what can be saved.
 - Status: resolved
 - Resolution: Section 4 says that `temperature` is kept and not used.
+- Accepted by:
+
+### F-26 [medium] A question that is not about the website: `site_help` or `none`?
+- Category: contradiction
+- Where: BR-13, AC-27, section 4 (`tool`), section 11
+- Problem: BR-13 says Copilot answers "that it only helps with this website". The prompt tells the model to answer `none` when no tool fits, and the `none` path says "I did not understand that". The frozen cases v1-067 (the weather) and v1-068 (order lunch) expect `tool = none`. If such questions now go to `site_help`, those two cases fail. If they stay `none`, the BR-13 text is never said. AC-27 pins neither the tool nor the text for the France question, so it passes today with the old `none` answer and proves nothing about BR-13. A topic that the model makes up is not covered either.
+- Evidence: copilot-agent-service.ts:181; db/migrations/403_copilot_conversations.sql:50; sdd/evals/innoclique-copilot-v1/cases.jsonl:67-68; stand-in.ts:175 (the stand-in already answers `none` to the France question).
+- Suggested fix: add to BR-13: "A message that is not about the website stays `tool = none`. Its answer becomes 'I only help with this website. Here are some things you can ask me.' with the examples for the role. `site_help` with a topic that is not in the guide answers the same. A model answer that cannot be read keeps 'I did not understand that.'" Add to AC-27 Then: "the France question has `tool = none`, no `link`, that text, and `options` equal to the examples for a recruiter".
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. A question that is not about the website keeps `tool` `none`, says that Copilot only helps with this website and shows its examples (BR-13). AC-27 pins the tool and the text for the France question.
+- Accepted by:
+
+### F-27 [medium] The eval line in section 11 cannot be counted or scored
+- Category: testability
+- Where: section 11, AC-3
+- Problem: (a) "some that are not about the website" has no number. (b) "every role that has Copilot" includes the org admin and `ai_operator`, but the eval runner signs in only a recruiter, an interviewer, an expert, a candidate and another company's recruiter, and the sample data has no `ai_operator` person. (c) The spec names no topic ids and not the detail that carries the topic, so a case cannot say which `args` are right. (d) The how-to cases count only in the shared 92%. With about 145 cases, 11 may fail, so more than half of the 20 how-to cases can be wrong while the suite passes.
+- Evidence: tests/evals/copilot.ts:8 (`Who`); tests/evals/app.ts:56; db/migrations/001_initial_schema.sql:97 (the only `ai_operator` in the data is the CHECK); sdd/evals/innoclique-copilot-v1/suite.json (one `case_pass_rate`, `args` match "set"); section 4 names topic areas, not topic ids.
+- Suggested fix: "`innoclique-copilot-v1` holds at least 20 how-to questions, at least 3 from each of recruiter, org admin, internal interviewer, external expert and `ai_operator`, at least 5 that are not about the website, and 1 from a candidate (HTTP 403 `INC_AI_003`). A how-to case is right when `tool = site_help` and `topic` is the expected topic id from `site-guide.ts`. `topic` has its own field accuracy in `suite.json`, at least 0.92." Add an org admin and an `ai_operator` to the sample data and the eval runner.
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. Section 11 gives numbers per role (8, 4, 4, 2 and 2) and at least 4 questions not about the website, tagged `site_help` and scored on the tool and the topic in the words. The org admin is covered by AC-27, so the eval keeps its five kinds of people and the frozen test needs no change.
+- Accepted by:
+
+### F-28 [medium] A how-to question in the middle of a request drops that request
+- Category: missing_edge_case
+- Where: BR-13, EC-5, EC-8
+- Problem: Copilot looks for an open question only on the last line of the chat. When a person asks a how-to question while Copilot waits for a detail, the how-to answer becomes the last line and the open request is gone. The next message, such as "the technical round", is no longer taken as its answer. This will be common, because the tools send people to the website themselves: "Approve the questions for a round first" invites "Where do I approve the questions?". A typed "yes" after a how-to answer also gets "There is nothing waiting for an answer", although the request still waits for a yes.
+- Evidence: copilot-agent-service.ts:117-118 and :126 (`open` comes only from `past[0]`), :178; copilot-tools.ts:268; EC-5 ("An open question takes an answer for 60 minutes"); AC-6 ("the yes after another request has `status = not_done`").
+- Suggested fix: decide, and write it as EC-9. Either "A how-to question while a question is open or a yes is waiting is answered, and the open request stays open: the next message can still answer it or confirm it" (then AC-6 needs an exception for how-to answers), or "The open request is dropped, and the how-to answer says so." Add the case to AC-27 or to the v2 suite.
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. EC-9: a how-to question does not change a request that waits for a detail or a yes; the answer says that it is still waiting, and the next message can still answer it, within the times in BR-3 and EC-5. AC-27 checks it with a booking.
+- Accepted by:
+
+### F-29 [medium] EC-8 offers an action that the person's role cannot use
+- Category: contradiction
+- Where: EC-8, BR-13, section 4
+- Problem: EC-8 says the answer "offers to do it in Copilot", for every role. An internal interviewer who asks "How do I book an interview?" should, by BR-13, only be told who can. If the offer is shown anyway, pressing it returns HTTP 403 `INC_AI_003` and writes a `rejected_rbac` row for a request the person never meant to make. The help examples already avoid this by keeping only what the role can use.
+- Evidence: copilot-tools.ts:257 (`schedule_interview` is for HIRING only) and :411-412 (`examples()` filters by role); copilot-agent-service.ts:171-175 and :183.
+- Suggested fix: EC-8: "...the answer gives the steps and offers to do it in Copilot, only when the person's role may use that action in section 4." Add to AC-27: "the interviewer asks 'How do I book an interview?' and is told that a recruiter or an organization admin does this, with no link and no offer".
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. BR-13 offers an action only when the role may use it in section 4, and AC-27 has the interviewer asking "How do I book an interview?".
+- Accepted by:
+
+### F-30 [medium] "How do I remove someone?" fits both `people_only` and `site_help`
+- Category: ambiguity
+- Where: BR-8, BR-13, section 4
+- Problem: the guide covers settings and team, where an org admin turns off a person's access. A question like "How do I remove someone from the team?" or "How do I delete a job?" fits `people_only` ("Delete, remove or erase anything, or change who has access") and `site_help` alike. They answer differently: `people_only` says only that a person does it on the page, `site_help` gives the steps and the link. The eval cannot label such a case, and only one of the two meets BR-8's "answers with where to do it".
+- Evidence: copilot-tools.ts:395-396; apps/web/app/(app)/settings/page.tsx:34 ("Turn off access"); frozen cases v1-062 "Remove Avery from the team" and v1-080 "Delete my account" expect `people_only`.
+- Suggested fix: add to BR-13: "A question about how to delete, erase or change access is `site_help`: the steps for a role that can, or who can. A request to do it stays `people_only` (BR-8)." Put one such question in AC-27 and in the eval cases.
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. EC-8: "How do I remove someone?" is a how-to question, and "Remove Priya" stays with people (BR-8).
+- Accepted by:
+
+### F-31 [medium] The line between a how-to question and a request is not drawn
+- Category: ambiguity
+- Where: EC-8, REQ-11, section 11
+- Problem: EC-8 gives "How do I book an interview?" as a how-to and "Book an interview" as a request. Many real messages are in between: "Can I book Rohan with Avery on Friday?", "How do I move Maya's interview to 4pm?". If such a message is taken as a how-to, the person gets steps instead of the booking they asked for. If a how-to is taken as a request, Copilot starts asking for details. The frozen cases treat "Can you book … tomorrow at 14:30?" as a request, but the spec gives no rule, so the labels of new cases will be guesses.
+- Evidence: sdd/evals/innoclique-copilot-v1/cases.jsonl:2 (v1-002); stand-in.ts:29 ("how", "where" and "can" start a new request) and :64.
+- Suggested fix: add to EC-8: "A message that names a person, a job, a day or a time is a request, even when it is a question. A how-to question asks how or where to do something in general." Add a few such pairs to the eval cases.
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. EC-8: a question that names a person, a day or a time is a request. A job is not in the rule, because "How do I add rounds to the Data Analyst job?" is a how-to question. Eval cases are added in pairs.
+- Accepted by:
+
+### F-32 [medium] A topic's roles and steps do not match what each role sees
+- Category: ambiguity
+- Where: section 4 (the site guide), BR-13, AC-27
+- Problem: section 4 gives each topic one list of roles and one set of steps that "use the names of the menus ... as the website shows them". The same page has different menu names for different roles ("Interviews" for hiring, "My interviews" for interviewers and experts), so one set of steps is wrong for one of them. The spec also does not say where a topic's roles come from: recruiters and org admins may add free times through the API and Copilot, but their menu has no "My availability". `ai_operator` has no menu at all, so nearly every topic should tell it who can, and no criterion covers that role. The organization switch shows only for a person with more than one organization.
+- Evidence: apps/web/components/shell.tsx:19 and :23-24 (menu names), :26 (`ai_operator: []`), :28 (its home is `/profile`), :55 (the switch); copilot-tools.ts:376 and services/core-node/work-queue-ops-service.ts:132-136 (free times for INTERVIEWERS, recruiters included).
+- Suggested fix: in section 4: "A topic may have its own steps for each role. A topic's roles are the roles whose menu (NAV in `apps/web/components/shell.tsx`) shows its page; `/profile` and `/alerts` are for every role with Copilot." Add to AC-27: "an `ai_operator` asks 'How do I add a candidate?' and is told that a recruiter or an organization admin does this, with no link".
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. Section 4: steps use each role's own menu names, and AC-27 checks "My interviews" for the expert. The `ai_operator` role has no sample account, so it is not in AC-27; it gets only the topics for everyone.
+- Accepted by:
+
+### F-33 [medium] Nothing keeps the guide in step with the website
+- Category: testability
+- Where: section 4 (the site guide), AC-27
+- Problem: the guide quotes menu and button names from pages that other people own: Settings and team (Deekshitha), Candidates (Suhas), Interviews (Praneeth). When one of them renames "Invite someone" or "Add a candidate", or moves a page, Copilot gives wrong steps. AC-27 still passes, because "the guide's own text" is compared with the guide itself. BR-13 stops the model from making up steps, but not the guide from going out of date.
+- Evidence: docs/team.md:20-44 (owners of the pages); apps/web/app/(app)/settings/page.tsx:30 ("Invite someone"); apps/web/app/(app)/candidates/page.tsx:19 ("Add a candidate"); apps/web/components/shell.tsx:24 ("Approval").
+- Suggested fix: add to section 4 or AC-27: "A test checks that every link in the guide is a page in `apps/web/app`, that every menu name it quotes is in NAV for each of its roles, and that every button name it quotes is in that page's file." Tell the other owners that the guide quotes their labels.
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. AC-27: every link in the guide is a page of the website, and every name that the guide quotes appears in the website's code, so a renamed button fails the test.
+- Accepted by:
+
+### F-34 [medium] The spec does not say how the model learns the topics
+- Category: ambiguity
+- Where: BR-13, section 4, REQ-2, BR-9
+- Problem: the model can choose a topic only if the prompt lists the topics. The prompt fills `{{tools}}` from the code, and every other value must be declared in the prompt version. If the topics are added as a new prompt value, a company's own prompt (BR-9) and an older version that is rolled back to (REQ-2) never show them. There is no error; how-to questions just fail for that company. The spec also does not name the detail that carries the topic.
+- Evidence: db/migrations/403_copilot_conversations.sql:47 (the declared values) and :59-60 (`{{tools}}`); copilot-tools.ts:415 (`toolList` is built from the tools); prompt-registry-service.ts:18-19 (only a missing declared value is an error).
+- Suggested fix: add to section 4: "The topic ids are listed in the description of `site_help`, so they reach every prompt version through `{{tools}}`. The model gives the topic as `args.topic`. A topic that is not in the guide counts as no topic (BR-13)." Keep the ids short, because the list goes with every Copilot request and counts against the 2-rupee limit (AC-18).
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. Section 4: the topic ids are listed in the description of `site_help`, so they reach every prompt version through the list of tools; the id is `args.topic`, and an unknown id counts as no topic. No new prompt variable.
+- Accepted by:
+
+### F-35 [low] A how-to mixed with an action is not covered by EC-4
+- Category: missing_edge_case
+- Where: EC-4, BR-13
+- Problem: "Book Rohan for Friday, and how do I add a round?" EC-4 does not say whether a how-to is a thing to look at. Behind a change, the code drops it with "I do one change at a time", which reads oddly for a question. When `site_help` comes first and a list is asked with it, the list's text is added, so the answer is no longer only the guide's text, as AC-27 says.
+- Evidence: copilot-agent-service.ts:192-194 and :197-201.
+- Suggested fix: add to EC-4: "A how-to question is answered alone. With anything else, only the first is done, and the answer says to ask the rest after it."
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. EC-8: a how-to question together with other things follows EC-4.
+- Accepted by:
+
+### F-36 [low] A website question the guide does not cover is told "I only help with this website"
+- Category: ambiguity
+- Where: BR-13, section 4
+- Problem: BR-13 gives the same answer to a question that no topic covers and to one that is not about the website. "How do I export candidates?" is about the website, and "I only help with this website" is confusing there. "How do I change my password?" is a likely question, and the right answer is that there is no password, but the spec does not say that the sign-in topic covers it.
+- Evidence: BR-13; apps/web/app/login/page.tsx:38 ("There is no password.") and :44 (the code works for 10 minutes).
+- Suggested fix: BR-13: "A question about the website that no topic covers gets 'I do not have steps for that yet' and the examples." Section 4: "The sign-in topic says that there is no password and that the emailed code works for 10 minutes."
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. BR-13: a website question that no topic covers gets "I do not have steps for that yet", and AC-27 checks it. The sign-in topic says that there is no password.
+- Accepted by:
+
+### F-37 [low] AC-27 does not pin what a test reads
+- Category: testability
+- Where: AC-27
+- Problem: AC-27 does not give `tool`, `status`, the field that holds the offer, what "shown what Copilot can do" is, or how "nothing in the product has changed" is checked. "Every answer is the guide's own text" also does not fit the answers that say who can do it or that offer an action, unless those sentences are in the guide too.
+- Evidence: AC-27 Then; section 4 (`tool`, `status`, `options`, `link`).
+- Suggested fix: add to Then: "every how-to answer has `tool = site_help`, `status = succeeded` and nothing waiting for a yes; the offer is in `options` as 'Schedule an interview'; the 'who can' and offer sentences come from the guide; and the counts of candidates, interviews and memberships are the same before and after". For the France question, see F-26.
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. AC-27 pins `tool`, `status`, the offer in `options`, and the counts that show nothing changed.
+- Accepted by:
+
+### F-38 [low] The Copilot panel calls a new link "Open the candidate"
+- Category: conflict_with_current_behaviour
+- Where: BR-13, section 4 (the page a topic links to)
+- Problem: the panel names a link from a fixed list and calls every other page "Open the candidate". The guide links to pages that are not in the list, such as `/settings`, `/onboarding`, `/profile`, `/question-bank`, `/activity` and `/earnings`. The org admin in AC-27 would see "Open the candidate" under the steps for inviting a teammate.
+- Evidence: apps/web/components/copilot.tsx:12-13 and :77.
+- Suggested fix: each topic in the guide holds the name of its page, for example the menu name, the answer sends it with the link, and the panel shows it ("Open Settings and team").
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-15. Section 4: the Copilot panel names the page that a link opens.
 - Accepted by:

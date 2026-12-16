@@ -19,11 +19,12 @@ S6 is built on the team's shared app, like S2, and differs on purpose from the P
 ### In scope
 - `llm-router-service`: sends each AI task to the models chosen for it (Gemini, OpenAI, Claude, Amazon Bedrock), moves to the next one on failure, rests models that fail, records the cost in rupees, and warns when a company's AI spending in a month gets high.
 - `prompt-registry-service`: versioned prompts in the database, with rollback, a trial share and a company's own version.
-- `copilot-agent-service`: a chat or voice conversation that carries out the actions in section 4 with the person's own permissions, search by meaning over the company's candidates, and the list of skills with their other spellings.
+- `copilot-agent-service`: a chat or voice conversation that carries out the actions in section 4 with the person's own permissions, search by meaning over the company's candidates, the list of skills with their other spellings, and short answers about how to use the website, from the site guide.
 - `ops-agents-service`: four agents (`delivery_recovery`, `scheduling_sla`, `pipeline_watchdog`, `compliance_integrity`) that make safe repairs and ask a person for everything else.
 ### Out of scope
 - Fine-tuning models, the AI interviewer (S7) and the AI Console.
 - Copilot for candidates, and Copilot deleting or erasing anything or changing who has access.
+- Answers to questions that are not about the website, and Copilot opening pages for the person.
 - The rules of the modules Copilot works with. Booking rules belong to S8, stages to S3, jobs to S2, messages and tasks to S5. Copilot repeats their answer, whatever it is.
 
 ## 3. Interfaces (inputs / outputs)
@@ -65,7 +66,9 @@ What Copilot can do, for whom, and what waits for a yes:
 | Show tasks (`list_tasks`), take one (`claim_task`), finish it (`complete_task`), put it back (`release_task`) | Recruiter, org admin, internal interviewer | No |
 | Hand a task to a teammate (`handoff_task`) | Recruiter, org admin, internal interviewer | Yes |
 | Show interviews (`list_interviews`), add free times (`add_availability`) | All of the above and external expert | No |
-| Show alerts (`list_alerts`), help (`help`) | All of the above, and the `ai_operator` role of the shared app | No |
+| Show alerts (`list_alerts`), help (`help`), say how to do something on the website (`site_help`) | All of the above, and the `ai_operator` role of the shared app | No |
+
+The site guide is kept in the code, in `services/intelligent/site-guide.ts`. Each topic has an id, the roles it is for, two or three short steps and the page it links to. The steps put the names of menus and buttons in quotes, as each role's own menu shows them, so an interviewer reads "My interviews" where a recruiter reads "Interviews". The AI model learns the topics from the description of `site_help`, which lists every id, so they reach every prompt version through the list of tools. It gives the id as `args.topic`, and an id that is not in the guide counts as no topic. The Copilot panel names the page that a link opens. The guide covers signing in, the profile, switching organization, search, jobs and their rounds and questions, candidates, interviews, feedback and reports, the Work Queue, alerts and messages, availability, the question bank, activity history, settings and team, and an expert's approval and earnings.
 
 ## 5. Business rules
 - **BR-1**: Copilot does everything through the product's own API with the person's own session, and never with more rights (`INC_AI_003`) — ACs: AC-3, AC-9
@@ -80,6 +83,7 @@ What Copilot can do, for whom, and what waits for a yes:
 - **BR-10**: Speech is turned into text on the person's own device. No recording is sent or kept. A browser that cannot do this does not offer voice — ACs: AC-9
 - **BR-11**: `delivery_recovery` handles a failed invitation in this order. (1) The interview is over, cancelled or has started, or a newer invitation has gone out: nothing. (2) The same link arrived, or is on its way, by another channel: nothing. (3) The company allows the phone fallback, the person has a number, has not written STOP and has not marked us as spam: a new link by SMS, and if SMS is not possible or failed too, by WhatsApp. (4) Otherwise one `failed_invitation` task — ACs: AC-4
 - **BR-12**: When the message about a cancelled interview fails and the interview's time has not passed, `delivery_recovery` opens one `scheduling_conflict` task for recruiters, due at that time, so that somebody calls the candidate. A failed reminder, team invitation, alert or message written by a recruiter is recorded and shows only in the delivery list (S5) — ACs: AC-21
+- **BR-13**: How-to answers come only from the site guide. The AI model only chooses the topic, as in BR-7. The answer gives the steps for the person's role, links to the page, and offers to do it in Copilot only when the role may use that action in section 4. When the role cannot do it, the answer says who can and has no link. A question about the website that no topic covers gets "I do not have steps for that yet". A question that is not about the website keeps `tool` `none` and gets no steps: Copilot says that it only helps with this website and shows what it can do — ACs: AC-27
 
 ## 6. Requirements
 - **REQ-1**: Send each AI task to the models chosen for that task, in order. A declined answer, a timeout and any error except HTTP 400 move to the next model. HTTP 400 and an answer that was cut off end the call with `INC_AI_001`. The task alone decides which models are used. Models and their order change without a deployment — ACs: AC-1, AC-22
@@ -92,6 +96,7 @@ What Copilot can do, for whom, and what waits for a yes:
 - **REQ-8**: Estimate the highest cost of a call before a model is asked. A model above the task's limit is left out, and if none is left the call is refused. The limit counts for each model that is asked. A model that could never stay within it cannot be chosen — ACs: AC-18
 - **REQ-9**: A platform admin sets an amount in rupees for a company and a calendar month (India time). When the company's AI costs reach 80% and 100% of it, its org admins get an alert in the app and the platform admins an email, once for each. AI keeps working. Without an amount there is no alert — ACs: AC-23
 - **REQ-10**: One person can send Copilot at most 120 requests an hour. The next one returns HTTP 429 `INC_AI_006` and asks no AI model — ACs: AC-24
+- **REQ-11**: Answer questions about how to use the website, such as "How do I add a candidate?" or "Where do I change my phone number?", from the site guide — ACs: AC-27
 
 ## 7. Edge cases
 - **EC-1**: When every model fails, the call returns HTTP 503 `INC_AI_001` (`retryable = true`). Each failed model then rests for 30 seconds for that task, after which one call tests it. One company's failed call does not stop another company that may use more models — ACs: AC-1
@@ -101,6 +106,8 @@ What Copilot can do, for whom, and what waits for a yes:
 - **EC-5**: The page is reloaded while a question is open: the chat and the question come back. An open question takes an answer for 60 minutes. After a reload a chat of the last 12 hours comes back, with its last 30 lines — ACs: AC-10
 - **EC-6**: A candidate is erased: every Copilot line that names them is cleared, with what was remembered, and their search entries are deleted — ACs: AC-20
 - **EC-7**: The server stops between the yes and the answer: an action that is `running` for more than 2 minutes is shown as `failed`, says that the result is not known, and links to the record — ACs: AC-26
+- **EC-8**: Asking how, or asking for it to be done. "How do I book an interview?" gives the steps and offers to do it in Copilot, and "Book an interview" is carried out as in section 4. A question that names a person, a day or a time, such as "How do I book Rohan for Friday?", is a request. "How do I remove someone?" is a how-to question, and "Remove Priya" stays with people (BR-8). A how-to question together with other things follows EC-4 — ACs: AC-27
+- **EC-9**: A how-to question while a request waits for a detail or a yes does not change that request. The answer gives the steps and says that the request is still waiting, and the next message can still answer it or say yes, within the times in BR-3 and EC-5 — ACs: AC-27
 
 ## 8. Error handling
 - **ERR-1**: A missing prompt returns HTTP 404 `INC_AI_004`, a failed search vector HTTP 502 `INC_AI_002`, and no model in an allowed region HTTP 409 `INC_AI_005`. Every error carries `traceId` — ACs: AC-1, AC-2, AC-11
@@ -297,9 +304,16 @@ What Copilot can do, for whom, and what waits for a yes:
 - Then it is shown as `failed`, says that the result is not known and links to the record, and the yes does not run it again
 - Test level: integration
 
+### AC-27: Copilot says how to use the website
+- Covers: REQ-11, BR-13, EC-8, EC-9
+- Given a recruiter, an internal interviewer, an external expert and an org admin of Tenant A
+- When the recruiter asks "How do I add a candidate?", "How do I book an interview?", "How do I connect Slack?" and "What is the capital of France?"; the interviewer asks "How do I book an interview?" and "How do I invite a teammate?"; the org admin asks "How do I invite a teammate?"; the expert asks "Where do I add my bank details?" and "How do I give feedback?"; and the recruiter says "Schedule an interview", asks "How do I add a candidate?" while Copilot waits for the candidate, and then answers "Rohan Verma"
+- Then every answer with steps has `tool` `site_help`, `status` `succeeded` and the guide's own text: adding a candidate links to `/candidates`, the org admin's invitation to `/settings`, and the bank details to `/onboarding`; the recruiter's booking answer offers "Schedule an interview" in `options`; the interviewer is told for both questions who can do it, with no link and no offer; the expert's feedback steps say "My interviews"; the Slack question gets "I do not have steps for that yet"; the France question has `tool` `none`, no steps, says that Copilot only helps with this website, and shows what it can do; the how-to answer during the booking says that the booking is still waiting, and "Rohan Verma" carries the booking on; every link in the guide is a page of the website, and every name that the guide quotes appears in the website's code; and the number of jobs, candidates, applications, interviews, tasks and team members, and the last change of a stage, are the same as before
+- Test level: integration
+
 ## 11. Eval
 - Suites: innoclique-copilot-v1, innoclique-copilot-v2
-- Size: at least 100 cases in each suite, because E1 counts no smaller one. E1 section 11 names only the first suite.
+- Size: at least 100 cases in each suite, because E1 counts no smaller one. E1 section 11 names only the first suite. `innoclique-copilot-v1` holds at least 20 questions about how to use the website, with at least 8 from recruiters, 4 from internal interviewers, 4 from external experts, 2 from the recruiter of Tenant B and 2 from candidates (who get HTTP 403 `INC_AI_003`), and at least 4 questions that are not about the website. They are tagged `site_help` and scored like every other case, on the tool and on the topic in its words.
 - Where: in `sdd/evals/`, where the eval gate looks for them. `npm run eval:copilot` tries the same cases.
 - Metrics & thresholds, for each suite: right action and words >= 92%, answers of the model that fit the JSON schema >= 99%, role and company guardrails = 100%, cost per request <= INR 2.00, p95 latency <= 4 s, max regression <= 2%
 - The score counts for a release only when it comes from the model that will be used. The local stand-in's score proves the test set and the rules around the model, not the model.
@@ -313,3 +327,5 @@ What Copilot can do, for whom, and what waits for a yes:
 - 2026-12-14: open questions answered by Akhil. (1) The task alone decides the models; price tiers are not used, which differs from `docs/technical-design.md`. (2) A tracing tool such as AWS X-Ray is not part of S6 and not needed for launch; it belongs to the AWS setup (C1). S6 writes the trace ids to the logs. (3) AI spending for a company and a month: warn at 80% and 100%, never stop (REQ-9, AC-23).
 - 2026-12-14: revised after critique F-1 to F-25. At least 100 cases in each suite; AC-1 uses models in India and BR-6 says what that means; a failed cancellation opens a task (BR-12, AC-21); answers that cannot be used are recorded (AC-22); a limit per person (REQ-10, AC-24); the daily file check (AC-25); interrupted actions (EC-7, AC-26); the order of `delivery_recovery` (BR-11), prompts (BR-9) and voice (BR-10) written down. The wording of the other rules was made exact. The code is brought in line with every criterion in the build stage. Open: F-7, F-19 and F-21.
 - 2026-12-14: section 11 only: the line with the suites holds their names and nothing else, because the eval gate reads every word in it as a suite, and the cases are now in `sdd/evals/`. No rule, limit or criterion changed.
+- 2026-12-15: Copilot answers questions about how to use the website, from a written site guide in the code (REQ-11, BR-13, EC-8, AC-27). Asked for by Akhil. The AI model only chooses the topic, so it cannot make up steps.
+- 2026-12-15: revised after critique F-26 to F-38. Questions that are not about the website stay `none` with their own text, and website questions without a topic get "I do not have steps for that yet" (BR-13). The line between a how-to question and a request (EC-8), a request that stays open during a how-to question (EC-9), offers only for actions the role may use, steps in each role's own menu names, how the model learns the topics, the panel's page names, numbers for the eval cases, and what AC-27 checks.

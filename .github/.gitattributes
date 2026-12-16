@@ -1,0 +1,2 @@
+# GitHub Actions files are read by tests that expect Linux line endings; keep them LF on every computer.
+* text eol=lf

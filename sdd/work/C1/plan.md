@@ -68,6 +68,7 @@ prints the measured data loss and time to serve.
 ## Files in scope
 - `infra/cdk/**`
 - `.github/workflows/ci.yml`
+- `.github/.gitattributes` (keeps the pipeline file in Linux line endings, which the AC-2 test reads)
 - `package.json`
 - `.gitignore`
 

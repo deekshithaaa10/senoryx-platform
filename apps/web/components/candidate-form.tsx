@@ -53,14 +53,14 @@ export function StagePick({ app, onDone }: { app: { id: string; stage: string; v
 
 /** The match score and where it came from (EC-3, ERR-2). "Score with AI" asks AI again after it gave up. */
 export function MatchScore({ app, onDone }: { app: { id: string; score: number | null; status: string; why?: string | null }; onDone?: () => void }) {
-  const { busy, run } = useAction();
+  const { busy, run } = useAction(), ai = useApi<{ candidates: boolean }>('/hiring-ai').data?.candidates; // hidden while AI is off (BR-13)
   const again = () => run(async () => { await post(`/applications/${app.id}/score`); onDone?.(); }, 'AI is scoring it again.');
   if (app.status === 'none') return <span className="text-dim" title="No resume text or skills to score yet">Not scored</span>;
   if (app.status === 'pending') return <span className="inline-flex items-center gap-1.5" title={app.why ?? ''}>{app.score != null && <Score v={app.score} />}<span className="text-[.84rem] text-dim">Being scored</span></span>;
   if (app.status === 'rules') return (
     <span className="inline-flex flex-wrap items-center gap-1.5" title={app.why ?? ''}>
       {app.score != null ? <><Score v={app.score} /><span className="text-[.84rem] text-dim">Skill rules</span></> : <span className="text-dim">Not scored</span>}
-      {onDone && <Button size="sm" busy={busy} onClick={again}>Score with AI</Button>}
+      {onDone && ai && <Button size="sm" busy={busy} onClick={again}>Score with AI</Button>}
     </span>
   );
   return <span title={app.why ?? ''}><Score v={app.score} /></span>;

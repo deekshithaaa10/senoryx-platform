@@ -1,0 +1,33 @@
+SANA SETHI
+Bhubaneswar | sana.sethi129@example.com | +91 00000 00129
+Age: 54 years | Languages: English, Hindi
+
+PROFESSIONAL SUMMARY
+Backend Engineer with 4 years of experience in backend development. Comfortable owning work end to end.
+
+SKILLS
+Java, MySQL, Kafka, AWS, Docker, Go
+
+WORK EXPERIENCE
+Backend Engineer | Firefly Freight, Bengaluru
+Feb 2025 - Present
+- Built Java services for the payments platform that handle about 42 lakh requests a day.
+- Added Kafka event streams so payments teams could react to order changes within seconds.
+- Packaged the payments services with Docker and moved them off hand-built servers.
+- Took part in the on-call rota and led 7 incident reviews.
+
+Junior Backend Developer | Fennel Finance, Gurugram
+Jan 2023 - Feb 2025
+- Designed the MySQL schema for healthcare records and wrote safe, reversible migrations.
+- Ran the healthcare services on AWS, keeping the monthly bill flat while traffic doubled.
+- Wrote the healthcare billing service in Go, with tests for every money path.
+- Mentored 9 junior engineers and ran the weekly code review.
+
+EDUCATION
+B.Tech in Computer Science, Chambal Valley University, Gwalior (2022)
+
+CERTIFICATIONS
+- AWS Certified Developer - Associate
+
+LANGUAGES
+English, Hindi

@@ -1,0 +1,37 @@
+Job description
+Roles and Responsibilities
+- Build responsive, accessible screens for our web app from Figma designs
+- Turn product requirements into small, well-tested components
+- Work closely with designers to get spacing, states and details right
+- Keep page load times low on slow mobile networks
+- Take part in code reviews and share what you learn
+- Set the frontend architecture and coding standards for the team
+- Mentor developers and review complex changes
+- Plan the move of older screens to the new design system
+
+Desired Candidate Profile
+- At least 6 years of experience in frontend development
+- TypeScript
+- HTML5 and modern CSS (Flexbox, Grid)
+- State management (Redux Toolkit or Zustand)
+- Working with REST and GraphQL APIs
+- Browser developer tools and performance profiling
+- Degree in Computer Science, Engineering or a related field, or a strong portfolio of shipped work
+
+Perks and Benefits
+Free counselling sessions through our wellness partner, Relocation support if you move cities to join us, Subsidised lunch at the office cafeteria
+
+Role: Senior Frontend Engineer
+Industry Type: E-Commerce / Retail
+Department: Engineering
+Employment Type: Contract (12 months, extendable)
+Role Category: Engineering
+Location: Bengaluru
+Salary: 21-38 LPA
+
+Education
+UG: Degree in Computer Science, Engineering or a related field, or a strong portfolio of shipped work
+PG: Any Postgraduate
+
+Key Skills
+TypeScript  HTML5 and modern CSS  State management  Working with REST and GraphQL APIs  Browser developer tools and performance profiling  Accessibility standards  Web performance budgets

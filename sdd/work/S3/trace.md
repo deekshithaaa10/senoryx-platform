@@ -22,7 +22,7 @@ AC→test coverage (automated ACs): **100%**
 | AC-19 | Only open jobs take new candidates | integration | `tests/s3-stages.test.ts:54` S3.AC-19 only open jobs take new candidates | (reviewer to fill) | PASS |
 | AC-20 | Resume uploads and downloads | integration | `tests/s3-files.test.ts:13` S3.AC-20 resumes are checked before they are stored, and downloaded only inside the company | (reviewer to fill) | PASS |
 | AC-22 | Resumes stay in allowed regions | integration | `tests/s3-ai-regions.test.ts:13` S3.AC-22 candidate data goes only to models in India unless the organization allows more | (reviewer to fill) | PASS |
-| AC-23 | What the scoring prompt receives | integration | `tests/s3-ai-read.test.ts:16` S3.AC-23 resumes are sent as data, and the scoring prompt never sees who the person is | (reviewer to fill) | PASS |
+| AC-23 | What the scoring prompt receives | integration | `tests/s3-ai-read.test.ts:16` S3.AC-23 resumes are sent as data, and the scoring prompt never sees who the person is<br>`tests/s3-experience.test.ts:15` S3.AC-23 years of experience come from the AI reading or a recruiter, never from an age or a hidden line | (reviewer to fill) | PASS |
 | AC-24 | Hidden instructions in a resume | eval | — | (reviewer to fill) | EVAL |
 | AC-25 | Score ignores name, gender, age and place of study | eval | — | (reviewer to fill) | EVAL |
 | AC-26 | Score with AI again, and import scoring limits | integration | `tests/s3-ai-load.test.ts:11` S3.AC-26 "Score with AI" starts again; an import is scored at most 5 at a time, and messages do not wait | (reviewer to fill) | PASS |
@@ -33,3 +33,5 @@ AC→test coverage (automated ACs): **100%**
 | AC-31 | Stage moves made by other modules | integration | `tests/s3-stages.test.ts:84` S3.AC-31 booking and decline move stages through moveStage, and are skipped quietly when refused | (reviewer to fill) | PASS |
 | AC-32 | Resume text limits | integration | `tests/s3-ai-read.test.ts:57` S3.AC-32 resume text limits, and errors that end a reading | (reviewer to fill) | PASS |
 | AC-33 | Resumes and import rows expire | integration | `tests/s3-erase.test.ts:66` S3.AC-33 resumes and import rows expire on time, and a failed upload leaves no file | (reviewer to fill) | PASS |
+| AC-34 | AI switched off until the eval passes | integration | `tests/s3-ai-switch.test.ts:13` S3.AC-34 AI reading and scoring stay switched off until the eval passes | (reviewer to fill) | PASS |
+| AC-35 | The screens while AI is off | manual | — | (reviewer to fill) | MANUAL |

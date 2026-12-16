@@ -1,0 +1,34 @@
+Job description
+Roles and Responsibilities
+- Run and improve our production infrastructure on AWS
+- Keep build and deployment pipelines fast and reliable
+- Respond to incidents and write blameless post-mortems
+- Help developers make their services easier to deploy and scale
+- Reduce cloud spend without hurting reliability
+
+Desired Candidate Profile
+- 1+ years of hands-on experience in DevOps or site reliability engineering
+- Terraform
+- CI/CD with GitHub Actions or Jenkins
+- Linux administration and shell scripting
+- Monitoring with Prometheus and Grafana
+- Networking basics (DNS, load balancers, TLS)
+- Be part of a 24x7 on-call rotation
+
+Perks and Benefits
+24 days of paid leave plus public holidays, A learning budget of Rs. 40,000 a year for courses and books, Subsidised lunch at the office cafeteria
+
+Role: DevOps Engineer
+Industry Type: Software Product
+Department: Engineering
+Employment Type: Full Time, Permanent
+Role Category: Engineering
+Location: Kochi
+Salary: 6.4-12 LPA
+
+Education
+UG: Any Graduate
+PG: Any Postgraduate
+
+Key Skills
+Terraform  CI/CD with GitHub Actions or Jenkins  Linux administration and shell scripting  Monitoring with Prometheus and Grafana  Networking basics  Python or Go scripting  Helm and Argo CD

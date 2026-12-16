@@ -1,0 +1,29 @@
+# Rohan Deshpande
+Email: rohan.deshpande105@example.com | Phone: +91 00000 00105 | Nagpur
+
+## Summary
+Mobile Engineer with 3 years of experience in mobile app development. Looking for a team with a strong learning culture.
+
+## Experience
+### Mobile Engineer, Juniper Ridge Retail (Jun 2025 - Present)
+* Worked with backend engineers on the REST APIs the retail app calls, adding offline caching.
+* Built the retail app's onboarding in Android, used by about 49 lakh people.
+* Built the retail iPhone app's payment screens in Swift.
+* Took part in the on-call rota and led 6 incident reviews.
+
+### Junior Mobile Developer, Basalt Engineering Services (Nov 2023 - Apr 2025)
+* Set up Firebase for push notifications and crash reporting in the e-commerce app.
+* Rewrote the e-commerce order screens in Jetpack Compose and halved crash reports.
+* Wrote the onboarding guide that new joiners on the e-commerce team still use.
+
+## Skills
+REST APIs, Firebase, Android, Jetpack Compose, Swift
+
+## Education
+* BCA, Western Ghats University, Kolhapur (2023)
+
+## Certifications
+* Associate Android Developer (Google)
+
+## Languages
+English, Hindi, Marathi

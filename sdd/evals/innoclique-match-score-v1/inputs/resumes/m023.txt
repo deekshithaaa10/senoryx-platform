@@ -1,0 +1,38 @@
+AISHA JOSHI
+Bengaluru | aisha.joshi70@example.com | +91 00000 00070
+
+PROFESSIONAL SUMMARY
+Senior Data Scientist with 8 years of experience in data science. Known for clear writing and steady delivery.
+
+SKILLS
+Python, NLP, PyTorch, Machine Learning, SQL, Forecasting, A/B Testing, XGBoost
+
+WORK EXPERIENCE
+Senior Data Scientist | Sage Meadow Clinics, Chandigarh
+Jul 2024 - Present
+- Used Python to clean and explore 59 million rows of manufacturing data.
+- Shipped a machine learning demand forecast used to plan manufacturing stock.
+- Applied A/B Testing to price manufacturing offers, adding about 35% to margin.
+- Worked with product and design to plan each quarter's manufacturing roadmap.
+
+Data Scientist | Firefly Freight, Mumbai
+Nov 2021 - Jul 2024
+- Trained a NLP model that ranks telecom support tickets by urgency.
+- Wrote SQL code to build features for the telecom risk model.
+- Built a churn model with XGBoost for telecom customers that lifted retention by 33%.
+- Mentored 9 junior engineers and ran the weekly code review.
+
+Junior Data Scientist | Yarrow Insurance Services, Mumbai
+Nov 2018 - Sep 2021
+- Built PyTorch models that read healthcare customer reviews in Hindi and English.
+- Owned forecasting for healthcare demand, cutting forecast error by 21%.
+- Wrote the onboarding guide that new joiners on the healthcare team still use.
+
+EDUCATION
+B.Tech in Computer Science, Mahanadi University, Sambalpur (2017)
+
+CERTIFICATIONS
+- TensorFlow Developer Certificate
+
+LANGUAGES
+English, Hindi, Malayalam

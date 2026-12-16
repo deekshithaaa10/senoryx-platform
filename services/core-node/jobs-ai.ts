@@ -3,6 +3,7 @@ import { aiComplete } from '../../packages/server-kit/ai.ts';
 import { AppError } from '../../packages/server-kit/errors.ts';
 import { log } from '../../packages/server-kit/log.ts';
 import { normalizeSkill, readJobDescription } from '../../packages/server-kit/matching.ts';
+import { needAi } from './hiring-ai.ts';
 
 // What the Jobs module asks AI for. The prompts are in Akhil's prompt registry (question_gen, jd_enhance and jd_parse,
 // see db/migrations/401). Every answer is checked here before it is used, whichever version of a prompt is live.
@@ -12,6 +13,7 @@ export const limits = { deadlineMs: 25_000 };
 
 /** Asks AI, and once more if the answer can't be used. Call it with no database transaction open. */
 async function ask<T>(tenantId: string, prompt: string, answer: z.ZodType<T>, variables: Record<string, string>): Promise<T> {
+  needAi('jobs'); // BR-11: off until the eval passes. Reading then falls back to the rules; the rest answer 503.
   const signal = AbortSignal.timeout(limits.deadlineMs);
   const late = new Promise<never>((_, no) => signal.addEventListener('abort', () => no(signal.reason), { once: true }));
   for (let attempt = 1; attempt <= 2 && !signal.aborted; attempt++) {

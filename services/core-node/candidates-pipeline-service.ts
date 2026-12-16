@@ -5,7 +5,8 @@ import { AppError, notFound } from '../../packages/server-kit/errors.ts';
 import { deleteStored, parseCsv, readStored, send, store, textOf, upload } from '../../packages/server-kit/files.ts';
 import { HIRING, INTERVIEWERS, actor, body, db, id, service, staff, type Actor, type Ctx } from '../../packages/server-kit/http.ts';
 import { log } from '../../packages/server-kit/log.ts';
-import { experienceIn, findSkills, matchScore, normalizeSkill } from '../../packages/server-kit/matching.ts';
+import { findSkills, matchScore, normalizeSkill } from '../../packages/server-kit/matching.ts';
+import { aiOn, needAi } from './hiring-ai.ts';
 import { audit, emit } from '../../packages/server-kit/records.ts';
 
 // S3, sdd/specs/S3-unique-candidate-pipeline-csv-import-and-overlap.md. AI reading and scoring are in candidates-ai.ts.
@@ -86,7 +87,7 @@ export async function createCandidate(tx: Tx, a: Actor, b: Fields, ats?: { sourc
   const p = (await tx.one(
     `INSERT INTO candidates (tenant_id, full_name, email, phone_e164, current_location, total_experience_yrs, resume_summary, parsed_profile_json, created_by, ats_source, external_ats_ref)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
-    [a.tenantId, b.full_name, b.email, b.phone_e164 ?? null, b.current_location ?? null, b.total_experience_yrs ?? experienceIn(text).min, b.resume_summary ?? null,
+    [a.tenantId, b.full_name, b.email, b.phone_e164 ?? null, b.current_location ?? null, b.total_experience_yrs ?? null, b.resume_summary ?? null,
       JSON.stringify({ skills }), a.kind === 'staff' ? a.id : null, src?.source ?? null, src?.ref ?? null]))!;
   if (!o.quiet) await audit(tx, a, { type: 'candidate', id: p.id, action: 'created', summary: `Added ${p.full_name}` });
   await emit(tx, a.tenantId, 'candidate', p.id, 'candidate.created', { tenant_id: a.tenantId, candidate_id: p.id, source: source(a, o.source ?? (ats ? 'ats_api' : undefined)) });
@@ -106,18 +107,18 @@ export const requestScore = (tx: Tx, tenantId: string, applicationId: string, o:
   emit(tx, tenantId, 'application', applicationId, 'ai.match_score_requested',
     { application_id: applicationId, ...(o.batchId ? { batch_id: o.batchId } : {}), ...(o.jobId ? { job_id: o.jobId } : {}), ...(o.notBefore ? { not_before: o.notBefore } : {}) });
 
-/** The rules score now, and AI in the background: an `ai` score stays until the new answer is saved. */
+/** The rules score now, and AI in the background: an `ai` score stays until the new answer is saved. With AI off, the rules score is final (BR-13). */
 async function rescoreOne(tx: Tx, app: any, job: any, cand: any, o: { jobId?: string; notBefore?: string } = {}) {
-  const e = await evidence(tx, cand);
+  const e = await evidence(tx, cand), ai = aiOn('candidates');
   if (!e.scorable) {
     await tx.q(`UPDATE applications SET ai_match_score = NULL, ai_match_rationale = NULL, ai_match_status = 'none' WHERE id = $1`, [app.id]);
     return;
   }
-  if (app.ai_match_status !== 'ai') {
+  if (app.ai_match_status !== 'ai' || !ai) {
     const m = matchScore(job, e);
-    await tx.q(`UPDATE applications SET ai_match_score = $2, ai_match_rationale = $3, ai_match_status = 'pending' WHERE id = $1`, [app.id, m.score, m.why]);
+    await tx.q(`UPDATE applications SET ai_match_score = $2, ai_match_rationale = $3, ai_match_status = $4 WHERE id = $1`, [app.id, m.score, m.why, ai ? 'pending' : 'rules']);
   }
-  await requestScore(tx, job.tenant_id, app.id, o);
+  if (ai) await requestScore(tx, job.tenant_id, app.id, o);
 }
 const OPEN_APPS = `a.stage <> ALL('{hired,rejected,withdrawn}') AND j.status <> ALL('{filled,closed}')`;
 
@@ -158,15 +159,15 @@ async function addApplication(tx: Tx, a: Actor, cand: any, jobId: string, src: '
   const had = await old();
   if (had) return { app: had, created: false };
   if (job.status !== 'open') throw new AppError('INC_CAND_008');
-  const e = await evidence(tx, cand), m = e.scorable ? matchScore(job, e) : { score: null, why: null };
+  const e = await evidence(tx, cand), m = e.scorable ? matchScore(job, e) : { score: null, why: null }, ai = aiOn('candidates');
   const app = await tx.one(
     `INSERT INTO applications (tenant_id, job_id, candidate_id, ai_match_score, ai_match_rationale, ai_match_status, source) VALUES ($1,$2,$3,$4,$5,$6,$7)
      ON CONFLICT (tenant_id, job_id, candidate_id) DO NOTHING RETURNING *`,
-    [a.tenantId, job.id, cand.id, m.score, m.why, e.scorable ? 'pending' : 'none', src]);
+    [a.tenantId, job.id, cand.id, m.score, m.why, !e.scorable ? 'none' : ai ? 'pending' : 'rules', src]);
   if (!app) return { app: (await old())!, created: false }; // added at the same moment by someone else
   if (!o.quiet) await audit(tx, a, { type: 'candidate', id: cand.id, action: 'applied', summary: `Added ${cand.full_name} to ${job.title}` });
   await emit(tx, a.tenantId, 'application', app.id, 'application.created', { tenant_id: a.tenantId, application_id: app.id, job_id: job.id, candidate_id: cand.id, source: src });
-  if (e.scorable) await requestScore(tx, a.tenantId, app.id, { batchId: o.batchId });
+  if (e.scorable && ai) await requestScore(tx, a.tenantId, app.id, { batchId: o.batchId });
   return { app, created: true };
 }
 /** For other modules (S10): adds a candidate to a job, or returns the application they already have, without an error. */
@@ -278,11 +279,13 @@ candidates.post('/candidates/:id/documents', hiring, async (c) => {
         [a.tenantId, p.id, f.name, f.mime, f.data.length, config.bucket, key, text, text ? 'pending' : 'failed']))!;
       const found = findSkills(text);
       const skills = [...new Set([...(p.parsed_profile_json?.skills ?? []), ...found])];
+      // Years come only from a recruiter or the AI reading (REQ-4). Guessing them here took an age or a hidden line as the years.
       const updated = (await tx.one(
-        `UPDATE candidates SET parsed_profile_json = $2, total_experience_yrs = COALESCE(total_experience_yrs, $3), resume_summary = COALESCE(resume_summary, $4), updated_at = NOW() WHERE id = $1 RETURNING *`,
-        [p.id, JSON.stringify({ ...p.parsed_profile_json, skills }), experienceIn(text).min, text ? text.replace(/\s+/g, ' ').slice(0, 280) : null]))!;
+        `UPDATE candidates SET parsed_profile_json = $2, resume_summary = COALESCE(resume_summary, $3), updated_at = NOW() WHERE id = $1 RETURNING *`,
+        [p.id, JSON.stringify({ ...p.parsed_profile_json, skills }), text ? text.replace(/\s+/g, ' ').slice(0, 280) : null]))!;
       // AI reads the resume first; scoring is asked once the reading is done (ERR-2). With no text there is nothing to read (EC-8).
-      if (text) await emit(tx, a.tenantId, 'candidate_document', doc.id, 'ai.resume_parse_requested', { document_id: doc.id });
+      // With AI off the resume stays unread, and the rules score at once (BR-13).
+      if (text && aiOn('candidates')) await emit(tx, a.tenantId, 'candidate_document', doc.id, 'ai.resume_parse_requested', { document_id: doc.id });
       else await rescoreCandidate(tx, updated);
       await audit(tx, a, { type: 'candidate', id: p.id, action: 'file_added', summary: `Uploaded the resume ${f.name}` });
       return { document_id: doc.id, skills_found: found.length, readable: text.length > 0 };
@@ -329,6 +332,7 @@ candidates.post('/applications/:id/score', hiring, async (c) => {
     const r = await tx.one(`SELECT a.*, to_jsonb(j) AS job, to_jsonb(c) AS cand FROM applications a JOIN jobs j ON j.id = a.job_id JOIN candidates c ON c.id = a.candidate_id
                              WHERE a.id = $1 AND c.deleted_at IS NULL AND c.erased_at IS NULL FOR UPDATE OF a`, [id(c)]);
     if (!r) throw new AppError('INC_CAND_002');
+    needAi('candidates'); // BR-13: off until the eval passes
     if (r.ai_match_status !== 'rules' || FINAL.includes(r.stage) || SHUT.includes(r.job.status) || !(await evidence(tx, r.cand)).scorable) return;
     await tx.q(`UPDATE applications SET ai_match_status = 'pending' WHERE id = $1`, [r.id]);
     await requestScore(tx, r.tenant_id, r.id);

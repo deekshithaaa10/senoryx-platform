@@ -142,12 +142,22 @@ Each is small and needs its owner's yes in the pull request.
    checking 20 verdicts · ACs: AC-4 · files: `sdd/evals/innoclique-jd-questions-v1/**` · done when:
    `sdd gate eval` passes the thresholds in section 11 of the spec
 
+10. **T10** — AI switched off until the eval passes (BR-11): `AI_JOBS` and S3's `AI_CANDIDATES`, read each time, in
+   a small module both stories use; `GET /hiring-ai`; with `AI_JOBS` off, JD reading uses the rules without calling
+   AI, Improve and Generate make their usual checks and then answer HTTP 503 `INC_AI_001`, and the job page hides both
+   buttons; the test run turns both settings on, as every other test expects, and the eval harness turns `AI_JOBS` on
+   itself · ACs: AC-22, AC-23 · files: `services/core-node/hiring-ai.ts`, `services/core-node/jobs-ai.ts`,
+   `services/core-node/jobs-questions-service.ts`, `apps/web/app/(app)/jobs/**`, `tests/support.ts`,
+   `tests/evals/jd-server.ts` · done when: the tagged test for AC-22 passes, and AC-23 is checked in the browser with
+   a screenshot in the review
+
 T1 to T5 need no AI and can be reviewed as a first pull request. T6 to T8 use the stand-in and make the
 second. T9 waits for the real router.
 
 ## Files in scope
 - `services/core-node/jobs-questions-service.ts`
 - `services/core-node/jobs-ai.ts`
+- `services/core-node/hiring-ai.ts` — the `AI_JOBS` and `AI_CANDIDATES` switches, shared with S3 (BR-11)
 - `services/core-node/candidates-pipeline-service.ts` — only to stop marking a job `filled` automatically
 - `services/core-node/interviews-room-service.ts` — only the question list and the "Reopen it" message
 - `packages/server-kit/files.ts` — only the upload limit and cut-off uploads

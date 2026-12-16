@@ -1,0 +1,20 @@
+Position: Embedded Systems Lead
+Company: Orbitwell Devices
+Location: Vadodara (On-site)
+Experience: 8-12 yrs
+Notice period: 30 days or less
+Mandatory skills: Embedded C, Microcontrollers (ARM Cortex-M, STM32), RTOS (FreeRTOS or Zephyr), Communication protocols (UART, SPI, I2C, CAN), Debugging with JTAG, oscilloscope and logic analyser
+Good to have: Automotive standards (AUTOSAR, ISO 26262), Python for test automation
+Other requirements: B.E./B.Tech or M.Tech in Electronics, Electrical or Computer Engineering
+
+Job Description:
+1. Write and test firmware for our battery management and telematics units
+2. Bring up new hardware boards with the hardware team
+3. Optimise code for memory and power use
+4. Debug issues on real hardware in the lab and in the field
+5. Document designs and test results
+6. Own the firmware architecture of a product line
+7. Review code and guide junior engineers
+8. Plan the firmware part of product releases
+
+Benefits: Flexible working hours; Meal vouchers; Free counselling sessions through our wellness partner

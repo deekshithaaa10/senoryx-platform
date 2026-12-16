@@ -13,48 +13,49 @@
   "stages": {
     "spec": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-15T06:03:49+00:00",
+      "attempts": 3,
+      "at": "2026-12-16T08:30:40+00:00",
       "evidence": {
-        "acs": 25,
-        "requirements": 27,
-        "spec_hash": "b7704d0cad7fdc9e"
+        "acs": 30,
+        "requirements": 33,
+        "spec_hash": "6452f2a56dc03421"
       },
       "errors": []
     },
     "critique": {
       "status": "passed",
-      "attempts": 3,
-      "at": "2026-12-15T06:34:36+00:00",
+      "attempts": 4,
+      "at": "2026-12-16T08:44:49+00:00",
       "evidence": {
-        "acs": 29,
-        "requirements": 32,
-        "spec_hash": "4f18204ba3210969",
-        "findings": 59,
+        "acs": 31,
+        "requirements": 33,
+        "spec_hash": "3e246f4cb488d399",
+        "findings": 69,
         "by_severity": {
           "critical": 1,
-          "high": 25,
-          "medium": 25,
-          "low": 8
+          "high": 28,
+          "medium": 30,
+          "low": 10
         }
       },
       "errors": []
     },
     "approve_spec": {
       "status": "passed",
-      "attempts": 1,
-      "at": "2026-12-15T06:51:25+00:00",
+      "attempts": 2,
+      "at": "2026-12-16T08:49:21+00:00",
       "evidence": {},
       "errors": []
     },
     "plan": {
       "status": "passed",
-      "attempts": 1,
-      "at": "2026-12-15T06:55:24+00:00",
+      "attempts": 2,
+      "at": "2026-12-16T08:49:22+00:00",
       "evidence": {
         "files_in_scope": [
           "services/core-node/candidates-pipeline-service.ts",
           "services/core-node/candidates-ai.ts",
+          "services/core-node/hiring-ai.ts",
           "services/core-node/jobs-questions-service.ts",
           "services/workers/index.ts",
           "packages/shared-contracts/error-codes.json",
@@ -71,11 +72,11 @@
     },
     "tests": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-15T07:30:37+00:00",
+      "attempts": 3,
+      "at": "2026-12-16T08:56:00+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S3/gates/tests-test-20261215T072918Z.log"
+          "sdd/work/S3/gates/tests-test-20261216T085323Z.log"
         ],
         "coverage": 1.0,
         "tagged_test_files": [
@@ -85,8 +86,10 @@
           "tests/s3-ai-regions.test.ts",
           "tests/s3-ai-retries.test.ts",
           "tests/s3-ai-score.test.ts",
+          "tests/s3-ai-switch.test.ts",
           "tests/s3-candidates.test.ts",
           "tests/s3-erase.test.ts",
+          "tests/s3-experience.test.ts",
           "tests/s3-files.test.ts",
           "tests/s3-import.test.ts",
           "tests/s3-merge.test.ts",
@@ -99,15 +102,15 @@
     },
     "build": {
       "status": "passed",
-      "attempts": 3,
-      "at": "2026-12-15T09:38:54+00:00",
+      "attempts": 5,
+      "at": "2026-12-16T09:06:24+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S3/gates/build-typecheck-20261215T093717Z.log",
-          "sdd/work/S3/gates/build-test-20261215T093733Z.log"
+          "sdd/work/S3/gates/build-typecheck-20261216T090456Z.log",
+          "sdd/work/S3/gates/build-test-20261216T090503Z.log"
         ],
         "coverage": 1.0,
-        "changed_files": 49
+        "changed_files": 558
       },
       "errors": []
     },
@@ -124,12 +127,42 @@
   "approvals": {
     "spec": {
       "by": "Suhasvarma2003",
-      "at": "2026-12-15T06:51:25+00:00",
-      "note": "Approved in chat on 2026-12-15 after the Senoryx alignment and critique F-28 to F-59",
-      "hash": "4f18204ba3210969"
+      "at": "2026-12-16T08:49:21+00:00",
+      "note": "Approved in chat on 2026-12-16: AI switched off until the eval passes, after critique of the change",
+      "hash": "3e246f4cb488d399"
     }
   },
-  "allow_green": {},
+  "allow_green": {
+    "AC-1": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-2": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-5": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-7": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-8": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-9": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-10": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-11": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-12": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-13": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-14": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-15": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-16": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-17": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-18": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-19": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-20": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-22": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-23": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-24": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-25": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-26": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-27": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-28": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-29": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-30": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-31": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-32": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-33": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass."
+  },
   "accepted_scope": {
     "apps/web/components/job-form.tsx": "Suhas agreed on 2026-12-15: this branch started from suhas/s2-ai, so S2's AI part (T6-T8, not yet on main) shows as changed. It is S2's work, not S3's.",
     "apps/web/components/question-form.tsx": "Suhas agreed on 2026-12-15: this branch started from suhas/s2-ai, so S2's AI part (T6-T8, not yet on main) shows as changed. It is S2's work, not S3's.",
@@ -139,13 +172,15 @@
   },
   "test_hashes": {
     "tests/s3-access.test.ts": "3076f938c903fb8b",
-    "tests/s3-ai-load.test.ts": "35140ca37fba3e1d",
+    "tests/s3-ai-load.test.ts": "ffef2393e0b5c60f",
     "tests/s3-ai-read.test.ts": "b40f7fd78c53155d",
     "tests/s3-ai-regions.test.ts": "1582be561c3c9786",
     "tests/s3-ai-retries.test.ts": "ad4c90526133259c",
-    "tests/s3-ai-score.test.ts": "4cecef5a60efd548",
+    "tests/s3-ai-score.test.ts": "97136e653142905c",
+    "tests/s3-ai-switch.test.ts": "c3a4637311bb10ad",
     "tests/s3-candidates.test.ts": "a4c25198d7ce8da5",
     "tests/s3-erase.test.ts": "ef48a5da6345ddbc",
+    "tests/s3-experience.test.ts": "12f1726e4068244c",
     "tests/s3-files.test.ts": "5a09eda3e279ce44",
     "tests/s3-import.test.ts": "608b476fe6f94f4e",
     "tests/s3-merge.test.ts": "d190600ed408fed4",
@@ -153,6 +188,5 @@
     "tests/s3-search.test.ts": "1b3c6a8ed6f63932",
     "tests/s3-stages.test.ts": "1434c10f19e7f143"
   },
-  "updated_at": "2026-12-15T09:38:54+00:00",
-  "accepted_test_changes": "Suhas agreed on 2026-12-15 to fix two mistakes in frozen tests; the code is unchanged and the checks stay as strict. AC-5: the 'scored' history rows are counted from after the j2 application's earlier AI score against the same candidate. AC-26: the message job uses the real type send_notification, since the database refuses the made-up s3_test_message."
+  "updated_at": "2026-12-16T09:06:24+00:00"
 }

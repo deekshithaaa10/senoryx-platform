@@ -452,3 +452,95 @@ critiqued: 2026-12-11
 - Status: resolved
 - Resolution: The constraint change is dropped and `GET /job-documents/:id` is listed. The wording of E1.AC-2 needs E1's own approval and goes to the lead
 - Accepted by:
+
+Re-run on 2026-12-16 for the change that ships S2's AI switched off until its eval passes (BR-11, AC-22, section 11); findings F-45 onward. Their line numbers are as of 2026-12-16.
+
+### F-45 [high] One switch serves two evals, so passing either eval turns on the other story's unevaluated AI
+- Category: contradiction
+- Where: BR-11, section 11; S3 BR-13
+- Problem: BR-11 keeps S2's AI off "until suite `innoclique-jd-questions-v1` passes", and S3's BR-13 keeps resume reading and candidate scoring off until `innoclique-match-score-v1` passes, but both follow the one setting `HIRING_AI`. Turning it on because this suite passed also starts scoring candidates with no passed eval, including S3's fairness and hidden-instruction cases; turning it on because S3's suite passed starts S2's AI with no passed eval. BR-11 doesn't say who turns it on, after which result, or where that is recorded: `sdd gate eval` changes no server setting.
+- Evidence: spec BR-11 (line 78: "which S3's AI also follows (S3 BR-13)"; `GET /hiring-ai` returns one value), section 11 (line 266); S3 spec BR-13 (line 93), AC-24, AC-25; S3 critique F-60.
+- Suggested fix: as in S3 F-60. In BR-11 and in S3's BR-13: "`HIRING_AI` is set to `on` only after the eval gates of both S2 (`innoclique-jd-questions-v1`) and S3 (`innoclique-match-score-v1`) have passed. Suhas sets it on each server and writes the date in both change logs." Or one setting per story, with `GET /hiring-ai` returning `{"jobs": true|false, "candidates": true|false}`.
+- Status: resolved
+- Resolution: Two settings: `AI_JOBS` for S2 (BR-11) and `AI_CANDIDATES` for S3 (S3 BR-13). Each is turned on only after its own eval gate passes, by Suhas, with the date in that spec's change log. `GET /hiring-ai` returns both.
+- Accepted by:
+
+### F-46 [high] AC-22 attaches the file to a job that already has a description, where it is never read, so that part can't fail
+- Category: testability
+- Where: AC-22, BR-11, BR-6
+- Problem: by BR-6 a file attached to a job that has a description changes no field, and the app reads the file with `jd_parse` only when the job has no description. AC-22's job has one, so AI isn't asked on that path whatever the setting, and "the attached file is read by the rules" can't be seen: the answer has no `read_by` and no field changes. Code that sends attached files to AI while the switch is off passes AC-22.
+- Evidence: jobs-questions-service.ts lines 176-177 (`needsText`: the file is read only when the job has no description) and 186; spec BR-6 (line 73: "Attaching a file to a job that has a description changes no field"), AC-22 (line 260: "an open job with a description").
+- Suggested fix: AC-22 Given: add "a draft job with no description". When: "attaches a JD file to the draft". Then: "the draft's description is the file's text and its fields are those the rule-based reader gives for it". Keep the open job for Improve and Generate.
+- Status: resolved
+- Resolution: AC-22 now attaches the file to a draft with no description and checks that the draft gets the rule-based reader's fields.
+- Accepted by:
+
+### F-47 [high] The ACs that need AI don't say so, so on the same server AC-15, AC-16, AC-20 and four others contradict AC-22
+- Category: contradiction
+- Where: REQ-3, REQ-5, AC-11, AC-13, AC-15, AC-16, AC-19, AC-20, AC-21, AC-22
+- Problem: AC-22 runs on a server "with `HIRING_AI` not set". No other AC names the setting, so that is their server too. There AC-15 expects HTTP 200 with D2, AC-11, AC-16 and AC-19 expect Generate to save suggestions, AC-20 expects `read_by: "ai"` from a working router, and AC-13 and AC-21 expect the router to be asked; AC-22 expects 503, `read_by: "rules"` and no call. They can't all pass. REQ-3 and REQ-5 still say reading, generating and improving go through the router. The tests for those ACs already exist and pass because AI is always on today; once BR-11 is built they fail unless each turns the setting on, which changes tests frozen at the red gate and needs a person's agreement. It's also not said whether the setting is read once when the server starts or each time it is checked, which decides whether one test file can hold both the off case and the on cases.
+- Evidence: spec AC-15 (line 213), AC-16 (line 220), AC-19 (line 241), AC-20 (line 248), AC-22 (lines 260-262); tests/s2-ai-description.test.ts lines 4-7, tests/s2-ai-questions.test.ts lines 4-7 and tests/s2-ai-router.test.ts lines 11-21 (a router, no setting); tests/support.ts lines 6-13; CLAUDE.md ("Do not weaken a test frozen at the red gate").
+- Suggested fix: add to BR-11: "`HIRING_AI` is read each time it is checked. Every AC except AC-22 runs with `HIRING_AI=on`." Add "with `HIRING_AI=on`" to the Given of AC-11, AC-13, AC-15, AC-16, AC-19, AC-20 and AC-21. Start REQ-3 and REQ-5 with "While `HIRING_AI` is on (BR-11)". Write the agreed change to those test files in the change log.
+- Status: resolved
+- Resolution: BR-11 now says the setting is read each time it is checked, and that REQ-3, REQ-5 and every AC other than AC-22 and AC-23 describe S2 with it on and are tested with it on. The test run turns both settings on in `tests/support.ts`, which is not a tagged test file, so no frozen test changes.
+- Accepted by:
+
+### F-48 [medium] BR-11 doesn't say whether the switch answers before or after the job and sign-in checks, and AC-14 depends on it
+- Category: ambiguity
+- Where: BR-11, BR-7, BR-10, EC-5, NFR-4, AC-14
+- Problem: AC-14 asks Generate on a `filled` and a `closed` job for HTTP 409 `INC_JOB_007`, on a server where the setting isn't set. If the 503 is answered first (for example at the top of the route), AC-14 fails; if the job's checks come first, it passes. The same holds for Improve on a draft with no description (EC-5, HTTP 400) and Generate on an approved round (BR-10, HTTP 409). NFR-4's answers (401, 403, and 404 for another company's job) should also stay as they are.
+- Evidence: tests/s2-jobs.test.ts lines 109-135 (Generate on filled and closed jobs expects 409 `INC_JOB_007`; no router or setting); jobs-questions-service.ts lines 192-195 and 346-351 (today the job and round are checked before AI is asked); spec AC-14 (lines 205-206).
+- Suggested fix: BR-11: "The setting is checked just before AI would be asked: sign-in, company, BR-7, BR-10 and EC-5 answer first, and only a request that would otherwise ask AI gets HTTP 503 `INC_AI_001`."
+- Status: resolved
+- Resolution: BR-11: Improve and Generate make every check they make today and only then answer 503. AC-22 checks that a filled job's Generate still gets HTTP 409 `INC_JOB_007`.
+- Accepted by:
+
+### F-49 [medium] `GET /hiring-ai` is missing from section 3, its answer to other callers isn't said, and its `on` answer is never tested
+- Category: missing_edge_case
+- Where: BR-11, section 3, NFR-4, AC-22
+- Problem: the new address appears only inside BR-11, so its path under `/v1` and its owner are left to guess. BR-11 says it answers recruiters and org admins, but not what an interviewer, a candidate pass or someone signed out gets. AC-22 checks only `{"on": false}`; a mistake in the `on` answer keeps every AI button hidden once the setting is turned on, which is exactly when "needs no other change" has to hold. The checklist rates missing access rules high; this is medium because the answer is one server-wide value with no company data.
+- Evidence: spec BR-11 (line 78), section 3 (lines 36-46), NFR-4 (line 107), AC-22 (line 262); packages/server-kit/http.ts line 34 (`HIRING`, the roles the Jobs addresses allow).
+- Suggested fix: section 3: "`GET /hiring-ai` (recruiters and org admins): `{"on": true|false}` (BR-11)." NFR-4 then covers it (interviewers 403 `INC_AUTH_002`, a candidate pass or no sign-in 401 `INC_AUTH_001`). AC-22: add "with `HIRING_AI=on`, `GET /hiring-ai` returns `{"on": true}`; an internal interviewer gets HTTP 403 `INC_AUTH_002`".
+- Status: resolved
+- Resolution: `GET /hiring-ai` is listed in section 3 for recruiters and org admins; BR-11 gives an internal interviewer HTTP 403 `INC_AUTH_002`; AC-22 checks the interviewer's 403 and the `true` answer after both settings are turned on.
+- Accepted by:
+
+### F-50 [medium] Hiding "Improve with AI" and "Generate with AI" has no check, and an integration test can't give one
+- Category: testability
+- Where: BR-11, AC-22
+- Problem: AC-22 is BR-11's only AC, and its Then says nothing about the job page; a test of the API can't see buttons anyway. AC-12 has the same gap ("the job editor offers only Human 1:1 Video"), and its test checks only the API. The job page's Candidates tab also draws S3's "Score with AI" (S3 BR-13).
+- Evidence: apps/web/app/(app)/jobs/[id]/page.tsx lines 63 ("Generate with AI"), 180 ("Improve with AI") and 129 ("Score with AI" through `MatchScore`); tests/s2-rounds.test.ts lines 40-60; package.json line 19 (only `tests/*.test.ts` run; there are no browser tests).
+- Suggested fix: put the screens in their own AC: "AC-23: Given an open job with a description and a round; When a recruiter opens the job's page with `HIRING_AI` not set, and again with it `on`; Then 'Improve with AI', 'Generate with AI' and the Candidates tab's 'Score with AI' appear only when it is on. Test level: manual" (checked in the browser at review, with a screenshot in review.md), or `e2e` once there are browser tests. Move AC-12's editor clause to a manual AC the same way.
+- Status: resolved
+- Resolution: New AC-23, Test level manual: checked in the browser at review, with a screenshot in the review. AC-12's editor clause is unchanged by this revision and stays as it was.
+- Accepted by:
+
+### F-51 [low] The JD eval harness doesn't set the switch it now needs
+- Category: testability
+- Where: section 11 ("run with `HIRING_AI=on`")
+- Problem: the harness drives S2 through its own addresses. With the setting off, every JD is read by the rules and Improve and Generate answer 503, so the run fails rather than passing wrongly, but it looks like a model failure. The harness sets its own environment but not `HIRING_AI`, and the eval server `predict-jd.mjs` reuses is matched only on the `JD_EVAL_*` settings.
+- Evidence: tests/evals/jd-questions.ts lines 6-9 (the harness's own settings) and 217-242 (`read_by` and the 503s scored as failures); tests/evals/jd-settings.mjs lines 14-15.
+- Suggested fix: section 11: "The eval harness sets `HIRING_AI=on` itself."
+- Status: resolved
+- Resolution: Section 11 says the eval harness sets `AI_JOBS=on` itself; the plan (T10) adds it to `tests/evals/jd-server.ts`.
+- Accepted by:
+
+### F-52 [low] The setting's exact value, and what happens to AI suggestions already saved, are not said
+- Category: ambiguity
+- Where: BR-11
+- Problem: (1) "on only when it is `on`": `HIRING_AI=true`, `ON` or `on ` quietly leave AI off, and the setting isn't listed in `.env.example`, where a server's settings are explained. (2) Suggestions saved while AI was on stay on the job page with their actions while the setting is off: questions marked "AI suggestion", "AI suggests passing at ...", and AI's version of the description. BR-11 doesn't say whether a person may still accept them.
+- Evidence: .env.example (no `HIRING_AI`); apps/web/app/(app)/jobs/[id]/page.tsx lines 52, 59 and 176.
+- Suggested fix: BR-11: "on only when it is exactly `on`", and add `HIRING_AI=` with a comment to `.env.example`; "Suggestions saved while it was on stay, and a person may still accept, edit or remove them."
+- Status: resolved
+- Resolution: BR-11 says exactly `on`, and that suggestions and pass marks saved while it was on stay and can still be accepted, edited or removed. `.env.example` is not Suhas's file; the settings are documented in the specs and the eval READMEs.
+- Accepted by:
+
+### F-53 [low] While off, Improve and Generate answer with a message and retry flag that say AI is busy
+- Category: ambiguity
+- Where: BR-11, ERR-4
+- Problem: `INC_AI_001` is `retryable: true`, with "All configured LLM providers timed out or rate-limited." in the shared file and "AI is not answering right now. Try again in a minute." from S2's own code. While the setting is off, trying again can't help until the server is restarted with it on. The code does match ERR-4, which uses it when no router is connected.
+- Evidence: packages/shared-contracts/error-codes.json lines 192-196; services/core-node/jobs-ai.ts line 25; packages/server-kit/http.ts line 59 (every error answer carries `retryable`).
+- Suggested fix: either keep `INC_AI_001` and give BR-11 its message ("AI is switched off on this server."), or ask Akhil for `INC_AI_007` (503, not retryable) for both S2 and S3, as in S3 F-69.
+- Status: resolved
+- Resolution: BR-11: `INC_AI_001` with the message "AI for jobs is switched off on this server". The contract's retryable flag stays as Akhil defined it; a dedicated code can be asked of Akhil later.
+- Accepted by:

@@ -1,0 +1,253 @@
+JASPREET THAKUR
+Gurugram | jaspreet.thakur1@example.com | +91 00000 00001
+
+PROFESSIONAL SUMMARY
+Lead Backend Engineer with 20 years of experience in backend development. Looking for a team with a strong learning culture.
+
+SKILLS
+Java, Spring Boot, Microservices, MySQL, Kafka, AWS, System Design, Redis, Docker, PostgreSQL, Go
+
+WORK EXPERIENCE
+Lead Backend Engineer | Vermilion Ads, Bengaluru
+Oct 2023 - Present
+- Wrote the real estate billing service in Java, with tests for every money path.
+- Ran the real estate services on Docker, keeping the monthly bill flat while traffic doubled.
+- Worked with product and design to plan each quarter's real estate roadmap.
+
+Lead Backend Engineer | Copperleaf Insurance, Chennai
+Jun 2021 - Sep 2023
+- Rebuilt the healthcare search API in Spring Boot and retired three older services.
+- Tuned slow PostgreSQL queries behind the healthcare reports, cutting page loads from 9 seconds to under 1.
+- Took part in the on-call rota and led 7 incident reviews.
+
+Lead Backend Engineer | Saltpan Agritech, Visakhapatnam
+Jul 2019 - Jun 2021
+- Led the move of the payments monolith to microservices, cutting release time from two weeks to two days.
+- Built Go services for the payments platform that handle about 7 lakh requests a day.
+- Wrote the onboarding guide that new joiners on the payments team still use.
+
+Lead Backend Engineer | Sage Meadow Clinics, Jaipur
+Nov 2016 - Jun 2019
+- Designed the MySQL schema for logistics records and wrote safe, reversible migrations.
+- Mentored 6 junior engineers and ran the weekly code review.
+
+Lead Backend Engineer | Juniper Ridge Retail, Pune
+Feb 2014 - Sep 2016
+- Added Kafka event streams so e-commerce teams could react to order changes within seconds.
+- Wrote the onboarding guide that new joiners on the e-commerce team still use.
+
+Senior Backend Engineer | Sandalwood Systems, Jaipur
+Jun 2011 - Dec 2013
+- Packaged the retail services with AWS and moved them off hand-built servers.
+- Mentored 7 junior engineers and ran the weekly code review.
+
+Backend Engineer | Cardamom Commerce, Bhubaneswar
+Jul 2009 - Jun 2011
+- Ran system design reviews for every new travel service before launch.
+- Mentored 3 junior engineers and ran the weekly code review.
+
+Backend Engineer | Nutmeg Networks, Chennai
+Aug 2006 - May 2009
+- Cut p95 API latency by 52% by adding Redis caching to the retail catalogue.
+- Took part in the on-call rota and led 9 incident reviews.
+
+EDUCATION
+B.Tech in Computer Science, Brahmaputra Valley University, Guwahati (2006)
+
+SELECTED PROJECTS
+- Billing Module for a agritech client (2007): planned and built the fraud check using Docker and Java, with a team of 8. It cut support calls by about a third. My part: the data model and migrations.
+- Partner Api for a real estate client (2008): planned and built the reporting pipeline using Docker and Go, with a team of 8. It replaced two older systems. My part: testing and rollout.
+- Warehouse Feed for a media client (2009): planned and built the notification system using GraphQL and Redis, with a team of 12. It replaced two older systems. My part: most of the core code.
+- Fraud Check for a insurance client (2010): planned and built the notification system using Java and GraphQL, with a team of 3. It replaced two older systems. My part: the data model and migrations.
+- Ledger for a retail client (2011): planned and built the pricing engine using microservices and MySQL, with a team of 4. It replaced two older systems. My part: planning and hiring.
+- Mobile Backend for a insurance client (2012): planned and built the billing module using Kafka and microservices, with a team of 4. It went live on time and is still in use. My part: the data model and migrations.
+- Billing Module for a telecom client (2013): planned and built the mobile backend using Spring Boot and Docker, with a team of 12. It went live on time and is still in use. My part: testing and rollout.
+- Warehouse Feed for a media client (2014): planned and built the data lake using MySQL and Kafka, with a team of 5. It handled the festive peak without an outage. My part: design and code reviews.
+- Billing Module for a edtech client (2015): planned and built the partner API using TypeScript and Java, with a team of 11. It replaced two older systems. My part: planning and hiring.
+- Customer Portal for a retail client (2016): planned and built the reporting pipeline using Node.js and microservices, with a team of 5. It replaced two older systems. My part: planning and hiring.
+- Partner Api for a insurance client (2017): planned and built the fraud check using Kafka and Go, with a team of 6. Customers rated it 4.5 out of 5. My part: design and code reviews.
+- Data Lake for a travel client (2018): planned and built the fraud check using Docker and REST APIs, with a team of 8. It handled the festive peak without an outage. My part: most of the core code.
+- Ledger for a insurance client (2019): planned and built the partner API using microservices and Kafka, with a team of 11. It cut support calls by about a third. My part: most of the core code.
+- Warehouse Feed for a retail client (2020): planned and built the billing module using Node.js and TypeScript, with a team of 3. It replaced two older systems. My part: design and code reviews.
+- Reporting Pipeline for a food delivery client (2021): planned and built the pricing engine using PostgreSQL and Go, with a team of 12. It handled the festive peak without an outage. My part: most of the core code.
+- Partner Api for a travel client (2022): planned and built the search service using Java and TypeScript, with a team of 4. It passed its first audit without findings. My part: planning and hiring.
+- Data Lake for a lending client (2023): planned and built the partner API using REST APIs and Go, with a team of 10. It passed its first audit without findings. My part: design and code reviews.
+- Reporting Pipeline for a real estate client (2024): planned and built the partner API using Kafka and AWS, with a team of 10. It handled the festive peak without an outage. My part: planning and hiring.
+- Search Service for a media client (2025): planned and built the notification system using TypeScript and AWS, with a team of 7. It replaced two older systems. My part: most of the core code.
+- Fraud Check for a food delivery client (2006): planned and built the warehouse feed using Java and PostgreSQL, with a team of 8. It replaced two older systems. My part: testing and rollout.
+- Pricing Engine for a e-commerce client (2007): planned and built the notification system using MySQL and PostgreSQL, with a team of 6. Customers rated it 4.5 out of 5. My part: planning and hiring.
+- Partner Api for a edtech client (2008): planned and built the customer portal using system design and AWS, with a team of 9. It cut support calls by about a third. My part: most of the core code.
+- Customer Portal for a retail client (2009): planned and built the billing module using Redis and microservices, with a team of 5. It passed its first audit without findings. My part: planning and hiring.
+- Search Service for a healthcare client (2010): planned and built the mobile backend using PostgreSQL and Docker, with a team of 10. It replaced two older systems. My part: most of the core code.
+- Mobile Backend for a e-commerce client (2011): planned and built the partner API using Kafka and GraphQL, with a team of 5. It handled the festive peak without an outage. My part: design and code reviews.
+- Customer Portal for a travel client (2012): planned and built the data lake using Go and AWS, with a team of 9. It passed its first audit without findings. My part: design and code reviews.
+- Partner Api for a retail client (2013): planned and built the fraud check using Kafka and microservices, with a team of 8. It went live on time and is still in use. My part: testing and rollout.
+- Data Lake for a real estate client (2014): planned and built the data lake using AWS and GraphQL, with a team of 11. It handled the festive peak without an outage. My part: most of the core code.
+- Data Lake for a healthcare client (2015): planned and built the ledger using MySQL and PostgreSQL, with a team of 9. Customers rated it 4.5 out of 5. My part: most of the core code.
+- Warehouse Feed for a manufacturing client (2016): planned and built the mobile backend using Node.js and Go, with a team of 5. It replaced two older systems. My part: the data model and migrations.
+- Fraud Check for a real estate client (2017): planned and built the notification system using GraphQL and REST APIs, with a team of 10. It replaced two older systems. My part: design and code reviews.
+- Reporting Pipeline for a retail client (2018): planned and built the search service using Node.js and system design, with a team of 7. It replaced two older systems. My part: design and code reviews.
+- Notification System for a food delivery client (2019): planned and built the mobile backend using system design and Spring Boot, with a team of 12. Customers rated it 4.5 out of 5. My part: planning and hiring.
+- Billing Module for a e-commerce client (2020): planned and built the warehouse feed using TypeScript and Kafka, with a team of 3. It went live on time and is still in use. My part: most of the core code.
+- Notification System for a e-commerce client (2021): planned and built the customer portal using PostgreSQL and Spring Boot, with a team of 5. Customers rated it 4.5 out of 5. My part: planning and hiring.
+- Fraud Check for a manufacturing client (2022): planned and built the warehouse feed using TypeScript and REST APIs, with a team of 12. It handled the festive peak without an outage. My part: most of the core code.
+- Mobile Backend for a edtech client (2023): planned and built the ledger using TypeScript and Node.js, with a team of 5. It handled the festive peak without an outage. My part: the data model and migrations.
+- Data Lake for a retail client (2024): planned and built the partner API using Spring Boot and Redis, with a team of 8. It replaced two older systems. My part: planning and hiring.
+- Mobile Backend for a travel client (2025): planned and built the partner API using REST APIs and Redis, with a team of 7. It went live on time and is still in use. My part: testing and rollout.
+- Notification System for a media client (2006): planned and built the partner API using Java and Node.js, with a team of 7. It passed its first audit without findings. My part: most of the core code.
+- Warehouse Feed for a real estate client (2007): planned and built the billing module using PostgreSQL and Go, with a team of 9. It replaced two older systems. My part: most of the core code.
+- Fraud Check for a real estate client (2008): planned and built the search service using REST APIs and Node.js, with a team of 11. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Mobile Backend for a travel client (2009): planned and built the customer portal using system design and Docker, with a team of 4. It handled the festive peak without an outage. My part: the data model and migrations.
+- Notification System for a healthcare client (2010): planned and built the data lake using REST APIs and PostgreSQL, with a team of 8. It replaced two older systems. My part: most of the core code.
+- Pricing Engine for a media client (2011): planned and built the mobile backend using TypeScript and Kafka, with a team of 11. It handled the festive peak without an outage. My part: testing and rollout.
+- Customer Portal for a e-commerce client (2012): planned and built the ledger using GraphQL and TypeScript, with a team of 10. It cut support calls by about a third. My part: most of the core code.
+- Warehouse Feed for a insurance client (2013): planned and built the warehouse feed using MySQL and Kafka, with a team of 6. It replaced two older systems. My part: testing and rollout.
+- Data Lake for a real estate client (2014): planned and built the partner API using Java and Kafka, with a team of 8. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Billing Module for a food delivery client (2015): planned and built the reporting pipeline using Kafka and REST APIs, with a team of 5. It handled the festive peak without an outage. My part: the data model and migrations.
+- Billing Module for a insurance client (2016): planned and built the pricing engine using microservices and Java, with a team of 12. It went live on time and is still in use. My part: design and code reviews.
+- Mobile Backend for a real estate client (2017): planned and built the pricing engine using Go and system design, with a team of 5. It replaced two older systems. My part: the data model and migrations.
+- Pricing Engine for a travel client (2018): planned and built the pricing engine using microservices and PostgreSQL, with a team of 5. Customers rated it 4.5 out of 5. My part: design and code reviews.
+- Data Lake for a insurance client (2019): planned and built the fraud check using system design and Java, with a team of 12. It passed its first audit without findings. My part: the data model and migrations.
+- Reporting Pipeline for a food delivery client (2020): planned and built the partner API using Node.js and Go, with a team of 11. It went live on time and is still in use. My part: testing and rollout.
+- Fraud Check for a insurance client (2021): planned and built the partner API using GraphQL and microservices, with a team of 5. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Ledger for a payments client (2022): planned and built the search service using Node.js and Redis, with a team of 8. It handled the festive peak without an outage. My part: planning and hiring.
+- Ledger for a insurance client (2023): planned and built the warehouse feed using PostgreSQL and system design, with a team of 6. It went live on time and is still in use. My part: testing and rollout.
+- Reporting Pipeline for a real estate client (2024): planned and built the pricing engine using GraphQL and MySQL, with a team of 6. It cut support calls by about a third. My part: testing and rollout.
+- Pricing Engine for a food delivery client (2025): planned and built the fraud check using Spring Boot and PostgreSQL, with a team of 9. It passed its first audit without findings. My part: planning and hiring.
+- Mobile Backend for a retail client (2006): planned and built the billing module using microservices and Spring Boot, with a team of 10. It handled the festive peak without an outage. My part: the data model and migrations.
+- Reporting Pipeline for a manufacturing client (2007): planned and built the reporting pipeline using Redis and TypeScript, with a team of 4. It went live on time and is still in use. My part: planning and hiring.
+- Customer Portal for a manufacturing client (2008): planned and built the pricing engine using microservices and GraphQL, with a team of 4. It cut support calls by about a third. My part: most of the core code.
+- Reporting Pipeline for a agritech client (2009): planned and built the fraud check using GraphQL and MySQL, with a team of 3. It handled the festive peak without an outage. My part: most of the core code.
+- Mobile Backend for a logistics client (2010): planned and built the billing module using GraphQL and AWS, with a team of 8. It passed its first audit without findings. My part: design and code reviews.
+- Notification System for a agritech client (2011): planned and built the mobile backend using Redis and Kafka, with a team of 8. It passed its first audit without findings. My part: most of the core code.
+- Pricing Engine for a food delivery client (2012): planned and built the reporting pipeline using TypeScript and system design, with a team of 8. It passed its first audit without findings. My part: testing and rollout.
+- Customer Portal for a payments client (2013): planned and built the billing module using REST APIs and GraphQL, with a team of 11. It replaced two older systems. My part: planning and hiring.
+- Notification System for a travel client (2014): planned and built the partner API using GraphQL and TypeScript, with a team of 11. It handled the festive peak without an outage. My part: the data model and migrations.
+- Mobile Backend for a logistics client (2015): planned and built the ledger using TypeScript and Docker, with a team of 4. It handled the festive peak without an outage. My part: design and code reviews.
+- Notification System for a telecom client (2016): planned and built the search service using TypeScript and Kafka, with a team of 9. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Notification System for a food delivery client (2017): planned and built the ledger using Redis and REST APIs, with a team of 5. It replaced two older systems. My part: most of the core code.
+- Fraud Check for a lending client (2018): planned and built the pricing engine using Node.js and TypeScript, with a team of 11. It replaced two older systems. My part: design and code reviews.
+- Search Service for a media client (2019): planned and built the customer portal using Node.js and microservices, with a team of 11. It went live on time and is still in use. My part: planning and hiring.
+- Mobile Backend for a travel client (2020): planned and built the reporting pipeline using microservices and Java, with a team of 8. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Fraud Check for a e-commerce client (2021): planned and built the warehouse feed using microservices and Spring Boot, with a team of 8. It passed its first audit without findings. My part: design and code reviews.
+- Customer Portal for a insurance client (2022): planned and built the notification system using Redis and Spring Boot, with a team of 6. It went live on time and is still in use. My part: the data model and migrations.
+- Fraud Check for a travel client (2023): planned and built the warehouse feed using Redis and REST APIs, with a team of 3. It passed its first audit without findings. My part: most of the core code.
+- Ledger for a food delivery client (2024): planned and built the notification system using MySQL and microservices, with a team of 5. It replaced two older systems. My part: most of the core code.
+- Partner Api for a logistics client (2025): planned and built the fraud check using Docker and Kafka, with a team of 12. It went live on time and is still in use. My part: planning and hiring.
+- Warehouse Feed for a insurance client (2006): planned and built the warehouse feed using REST APIs and Docker, with a team of 4. It handled the festive peak without an outage. My part: planning and hiring.
+- Customer Portal for a lending client (2007): planned and built the warehouse feed using system design and Spring Boot, with a team of 5. It passed its first audit without findings. My part: testing and rollout.
+- Search Service for a media client (2008): planned and built the fraud check using system design and TypeScript, with a team of 9. It went live on time and is still in use. My part: most of the core code.
+- Mobile Backend for a media client (2009): planned and built the pricing engine using Spring Boot and Node.js, with a team of 11. It replaced two older systems. My part: planning and hiring.
+- Pricing Engine for a agritech client (2010): planned and built the ledger using TypeScript and Go, with a team of 6. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Warehouse Feed for a retail client (2011): planned and built the ledger using TypeScript and Redis, with a team of 8. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Data Lake for a agritech client (2012): planned and built the ledger using Docker and Kafka, with a team of 6. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Search Service for a insurance client (2013): planned and built the data lake using Node.js and Go, with a team of 4. It replaced two older systems. My part: most of the core code.
+- Customer Portal for a retail client (2014): planned and built the ledger using Node.js and Go, with a team of 10. It replaced two older systems. My part: design and code reviews.
+- Billing Module for a food delivery client (2015): planned and built the pricing engine using AWS and microservices, with a team of 11. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Reporting Pipeline for a travel client (2016): planned and built the ledger using REST APIs and Kafka, with a team of 11. It replaced two older systems. My part: most of the core code.
+- Notification System for a lending client (2017): planned and built the reporting pipeline using Kafka and MySQL, with a team of 3. It went live on time and is still in use. My part: testing and rollout.
+- Search Service for a travel client (2018): planned and built the data lake using MySQL and Kafka, with a team of 12. It cut support calls by about a third. My part: most of the core code.
+- Warehouse Feed for a e-commerce client (2019): planned and built the warehouse feed using Spring Boot and Java, with a team of 8. It passed its first audit without findings. My part: planning and hiring.
+- Pricing Engine for a travel client (2020): planned and built the search service using GraphQL and AWS, with a team of 3. It replaced two older systems. My part: design and code reviews.
+- Pricing Engine for a telecom client (2021): planned and built the warehouse feed using microservices and system design, with a team of 6. It passed its first audit without findings. My part: most of the core code.
+- Partner Api for a insurance client (2022): planned and built the notification system using GraphQL and system design, with a team of 11. It went live on time and is still in use. My part: most of the core code.
+- Fraud Check for a lending client (2023): planned and built the billing module using Node.js and Docker, with a team of 10. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Partner Api for a food delivery client (2024): planned and built the partner API using GraphQL and REST APIs, with a team of 4. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Mobile Backend for a e-commerce client (2025): planned and built the search service using Node.js and GraphQL, with a team of 9. It cut support calls by about a third. My part: planning and hiring.
+- Customer Portal for a retail client (2006): planned and built the customer portal using REST APIs and GraphQL, with a team of 5. It replaced two older systems. My part: the data model and migrations.
+- Partner Api for a agritech client (2007): planned and built the billing module using Node.js and AWS, with a team of 5. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Reporting Pipeline for a retail client (2008): planned and built the notification system using REST APIs and TypeScript, with a team of 5. It handled the festive peak without an outage. My part: the data model and migrations.
+- Notification System for a lending client (2009): planned and built the search service using AWS and GraphQL, with a team of 5. It went live on time and is still in use. My part: the data model and migrations.
+- Pricing Engine for a edtech client (2010): planned and built the mobile backend using Kafka and Go, with a team of 3. It passed its first audit without findings. My part: the data model and migrations.
+- Fraud Check for a retail client (2011): planned and built the data lake using Go and Java, with a team of 3. It passed its first audit without findings. My part: the data model and migrations.
+- Reporting Pipeline for a real estate client (2012): planned and built the partner API using TypeScript and AWS, with a team of 10. It went live on time and is still in use. My part: testing and rollout.
+- Notification System for a manufacturing client (2013): planned and built the mobile backend using Go and Redis, with a team of 7. It passed its first audit without findings. My part: the data model and migrations.
+- Mobile Backend for a real estate client (2014): planned and built the partner API using MySQL and Redis, with a team of 5. It went live on time and is still in use. My part: the data model and migrations.
+- Reporting Pipeline for a e-commerce client (2015): planned and built the billing module using Kafka and Node.js, with a team of 7. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Billing Module for a retail client (2016): planned and built the partner API using Spring Boot and Docker, with a team of 5. It went live on time and is still in use. My part: most of the core code.
+- Customer Portal for a healthcare client (2017): planned and built the data lake using MySQL and Java, with a team of 11. It passed its first audit without findings. My part: most of the core code.
+- Mobile Backend for a agritech client (2018): planned and built the warehouse feed using REST APIs and Kafka, with a team of 11. It passed its first audit without findings. My part: planning and hiring.
+- Notification System for a e-commerce client (2019): planned and built the pricing engine using PostgreSQL and Docker, with a team of 11. It replaced two older systems. My part: design and code reviews.
+- Reporting Pipeline for a logistics client (2020): planned and built the pricing engine using microservices and REST APIs, with a team of 9. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Fraud Check for a retail client (2021): planned and built the notification system using Java and Redis, with a team of 3. It handled the festive peak without an outage. My part: planning and hiring.
+- Customer Portal for a food delivery client (2022): planned and built the partner API using microservices and Node.js, with a team of 11. It replaced two older systems. My part: testing and rollout.
+- Data Lake for a agritech client (2023): planned and built the warehouse feed using Spring Boot and microservices, with a team of 11. It replaced two older systems. My part: the data model and migrations.
+- Partner Api for a media client (2024): planned and built the fraud check using Kafka and PostgreSQL, with a team of 11. It cut support calls by about a third. My part: design and code reviews.
+- Fraud Check for a edtech client (2025): planned and built the customer portal using MySQL and Kafka, with a team of 8. It cut support calls by about a third. My part: the data model and migrations.
+- Partner Api for a real estate client (2006): planned and built the billing module using REST APIs and MySQL, with a team of 3. It went live on time and is still in use. My part: most of the core code.
+- Notification System for a telecom client (2007): planned and built the fraud check using Spring Boot and Java, with a team of 10. It cut support calls by about a third. My part: testing and rollout.
+- Partner Api for a payments client (2008): planned and built the warehouse feed using Kafka and Spring Boot, with a team of 4. It went live on time and is still in use. My part: design and code reviews.
+- Search Service for a travel client (2009): planned and built the customer portal using Spring Boot and MySQL, with a team of 8. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Search Service for a edtech client (2010): planned and built the reporting pipeline using AWS and GraphQL, with a team of 8. It replaced two older systems. My part: design and code reviews.
+- Partner Api for a retail client (2011): planned and built the pricing engine using TypeScript and AWS, with a team of 10. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Search Service for a real estate client (2012): planned and built the reporting pipeline using TypeScript and GraphQL, with a team of 11. It passed its first audit without findings. My part: planning and hiring.
+- Search Service for a lending client (2013): planned and built the partner API using REST APIs and Java, with a team of 6. It cut support calls by about a third. My part: testing and rollout.
+- Search Service for a agritech client (2014): planned and built the warehouse feed using Redis and Docker, with a team of 9. It cut support calls by about a third. My part: design and code reviews.
+- Notification System for a edtech client (2015): planned and built the search service using Node.js and GraphQL, with a team of 10. It passed its first audit without findings. My part: design and code reviews.
+- Partner Api for a manufacturing client (2016): planned and built the search service using Redis and AWS, with a team of 3. It passed its first audit without findings. My part: most of the core code.
+- Search Service for a logistics client (2017): planned and built the billing module using MySQL and GraphQL, with a team of 11. It handled the festive peak without an outage. My part: most of the core code.
+- Partner Api for a insurance client (2018): planned and built the ledger using MySQL and TypeScript, with a team of 5. It handled the festive peak without an outage. My part: the data model and migrations.
+- Mobile Backend for a media client (2019): planned and built the fraud check using system design and Go, with a team of 4. Customers rated it 4.5 out of 5. My part: most of the core code.
+- Search Service for a edtech client (2020): planned and built the data lake using PostgreSQL and system design, with a team of 4. It handled the festive peak without an outage. My part: the data model and migrations.
+- Fraud Check for a real estate client (2021): planned and built the customer portal using Go and PostgreSQL, with a team of 12. It replaced two older systems. My part: most of the core code.
+- Customer Portal for a food delivery client (2022): planned and built the pricing engine using microservices and Docker, with a team of 11. It passed its first audit without findings. My part: planning and hiring.
+- Customer Portal for a logistics client (2023): planned and built the warehouse feed using Node.js and Kafka, with a team of 10. It replaced two older systems. My part: testing and rollout.
+- Mobile Backend for a e-commerce client (2024): planned and built the billing module using microservices and Docker, with a team of 12. It passed its first audit without findings. My part: most of the core code.
+- Warehouse Feed for a logistics client (2025): planned and built the mobile backend using PostgreSQL and Docker, with a team of 7. It went live on time and is still in use. My part: the data model and migrations.
+- Reporting Pipeline for a telecom client (2006): planned and built the customer portal using Spring Boot and Node.js, with a team of 8. Customers rated it 4.5 out of 5. My part: planning and hiring.
+- Search Service for a retail client (2007): planned and built the partner API using microservices and GraphQL, with a team of 9. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Customer Portal for a edtech client (2008): planned and built the data lake using REST APIs and Redis, with a team of 4. It replaced two older systems. My part: testing and rollout.
+- Notification System for a telecom client (2009): planned and built the partner API using system design and GraphQL, with a team of 12. It passed its first audit without findings. My part: planning and hiring.
+- Partner Api for a edtech client (2010): planned and built the billing module using Node.js and system design, with a team of 8. It replaced two older systems. My part: testing and rollout.
+- Fraud Check for a travel client (2011): planned and built the ledger using Node.js and PostgreSQL, with a team of 12. It went live on time and is still in use. My part: planning and hiring.
+- Ledger for a lending client (2012): planned and built the partner API using Kafka and AWS, with a team of 9. It replaced two older systems. My part: testing and rollout.
+- Billing Module for a logistics client (2013): planned and built the ledger using Go and Docker, with a team of 6. It cut support calls by about a third. My part: design and code reviews.
+- Pricing Engine for a payments client (2014): planned and built the billing module using TypeScript and Spring Boot, with a team of 8. It handled the festive peak without an outage. My part: the data model and migrations.
+- Data Lake for a telecom client (2015): planned and built the warehouse feed using Redis and TypeScript, with a team of 11. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Pricing Engine for a lending client (2016): planned and built the fraud check using Node.js and Go, with a team of 6. It went live on time and is still in use. My part: design and code reviews.
+- Search Service for a telecom client (2017): planned and built the billing module using AWS and TypeScript, with a team of 9. It went live on time and is still in use. My part: most of the core code.
+- Warehouse Feed for a manufacturing client (2018): planned and built the ledger using Redis and Docker, with a team of 7. It passed its first audit without findings. My part: planning and hiring.
+- Notification System for a e-commerce client (2019): planned and built the ledger using Kafka and GraphQL, with a team of 9. It replaced two older systems. My part: most of the core code.
+- Warehouse Feed for a insurance client (2020): planned and built the customer portal using Go and GraphQL, with a team of 9. Customers rated it 4.5 out of 5. My part: design and code reviews.
+- Customer Portal for a edtech client (2021): planned and built the notification system using TypeScript and Redis, with a team of 10. Customers rated it 4.5 out of 5. My part: most of the core code.
+- Mobile Backend for a media client (2022): planned and built the search service using system design and Node.js, with a team of 5. It passed its first audit without findings. My part: most of the core code.
+- Notification System for a food delivery client (2023): planned and built the customer portal using Go and microservices, with a team of 5. It cut support calls by about a third. My part: planning and hiring.
+- Billing Module for a logistics client (2024): planned and built the ledger using Java and system design, with a team of 4. It cut support calls by about a third. My part: testing and rollout.
+- Partner Api for a edtech client (2025): planned and built the search service using MySQL and TypeScript, with a team of 3. It replaced two older systems. My part: the data model and migrations.
+- Mobile Backend for a food delivery client (2006): planned and built the reporting pipeline using GraphQL and TypeScript, with a team of 6. It replaced two older systems. My part: planning and hiring.
+- Warehouse Feed for a food delivery client (2007): planned and built the search service using TypeScript and Go, with a team of 11. It went live on time and is still in use. My part: most of the core code.
+- Partner Api for a media client (2008): planned and built the pricing engine using Redis and Kafka, with a team of 5. It cut support calls by about a third. My part: most of the core code.
+- Data Lake for a lending client (2009): planned and built the fraud check using Kafka and Go, with a team of 7. It handled the festive peak without an outage. My part: testing and rollout.
+- Reporting Pipeline for a media client (2010): planned and built the pricing engine using PostgreSQL and Spring Boot, with a team of 8. It passed its first audit without findings. My part: design and code reviews.
+- Customer Portal for a insurance client (2011): planned and built the customer portal using AWS and GraphQL, with a team of 7. It handled the festive peak without an outage. My part: design and code reviews.
+- Reporting Pipeline for a manufacturing client (2012): planned and built the mobile backend using Kafka and PostgreSQL, with a team of 10. Customers rated it 4.5 out of 5. My part: design and code reviews.
+- Pricing Engine for a logistics client (2013): planned and built the notification system using AWS and Go, with a team of 9. Customers rated it 4.5 out of 5. My part: design and code reviews.
+- Search Service for a logistics client (2014): planned and built the data lake using Spring Boot and Go, with a team of 9. It went live on time and is still in use. My part: testing and rollout.
+- Mobile Backend for a insurance client (2015): planned and built the billing module using PostgreSQL and Go, with a team of 3. It went live on time and is still in use. My part: planning and hiring.
+- Search Service for a agritech client (2016): planned and built the reporting pipeline using system design and MySQL, with a team of 6. It handled the festive peak without an outage. My part: design and code reviews.
+- Reporting Pipeline for a payments client (2017): planned and built the data lake using Node.js and PostgreSQL, with a team of 8. It went live on time and is still in use. My part: planning and hiring.
+- Fraud Check for a retail client (2018): planned and built the partner API using Redis and Kafka, with a team of 11. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Partner Api for a real estate client (2019): planned and built the data lake using Spring Boot and Node.js, with a team of 12. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Notification System for a manufacturing client (2020): planned and built the fraud check using AWS and GraphQL, with a team of 3. Customers rated it 4.5 out of 5. My part: planning and hiring.
+- Reporting Pipeline for a food delivery client (2021): planned and built the mobile backend using Docker and PostgreSQL, with a team of 11. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Fraud Check for a food delivery client (2022): planned and built the search service using PostgreSQL and system design, with a team of 3. It passed its first audit without findings. My part: testing and rollout.
+- Ledger for a retail client (2023): planned and built the customer portal using AWS and GraphQL, with a team of 3. It passed its first audit without findings. My part: most of the core code.
+- Notification System for a edtech client (2024): planned and built the search service using Docker and GraphQL, with a team of 8. It went live on time and is still in use. My part: planning and hiring.
+- Fraud Check for a e-commerce client (2025): planned and built the data lake using TypeScript and Spring Boot, with a team of 6. It replaced two older systems. My part: most of the core code.
+
+TALKS AND WRITING
+- Talk: 'Ten years of data lakes' at a Bengaluru meetup (2012)
+- Talk: 'Lessons from ledgers' at a Nagpur meetup (2013)
+- Talk: 'Ten years of partner APIs' at a Gurugram meetup (2014)
+- Talk: 'Ten years of data lakes' at a Mumbai meetup (2015)
+- Talk: 'Notes on billing modules' at a Kochi meetup (2016)
+- Talk: 'Notes on mobile backends' at a Lucknow meetup (2017)
+- Talk: 'Mistakes we made in fraud checks' at a Lucknow meetup (2018)
+- Talk: 'Ten years of reporting pipelines' at a Hyderabad meetup (2019)
+- Talk: 'Ten years of fraud checks' at a Indore meetup (2020)
+- Talk: 'Notes on customer portals' at a Visakhapatnam meetup (2021)
+- Talk: 'Ten years of mobile backends' at a Jaipur meetup (2022)
+- Talk: 'Notes on billing modules' at a Jaipur meetup (2023)
+
+LANGUAGES
+English, Hindi

@@ -1,0 +1,11 @@
+Automation Test Engineer
+
+Saffronbyte Software makes HR and payroll software for mid-sized companies in India and the Middle East. We are looking for an Automation Test Engineer to join our Quality Engineering team in Nagpur, working remotely.
+
+In this role you will understand new features and write clear test plans and cases, automate regression tests for the web and API layers, run exploratory tests before each release, keep the automation suite fast and free of flaky tests and report on test coverage and release quality.
+
+Here is what we need from you: 3+ years of hands-on experience in software testing; Writing test cases from requirements; Java or JavaScript for test scripts; API testing with Postman or REST Assured; SQL for checking test data; Agile/Scrum ways of working.
+
+It would be great if you also bring any of these, though none is required: Mobile app testing with Appium; Running test suites in CI.
+
+The pay for this role is ₹9.8–18 LPA. You will also get 24 days of paid leave plus public holidays, flexible working hours and subsidised lunch at the office cafeteria. To apply, send your CV to careers@saffronbyte.example.

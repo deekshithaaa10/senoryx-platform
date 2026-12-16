@@ -1,0 +1,42 @@
+KARTHIK MENON
+Chennai | karthik.menon6@example.com | +91 00000 00006
+
+PROFESSIONAL SUMMARY
+Group Product Manager with 15 years of experience in product management. Looking for a team with a strong learning culture.
+
+SKILLS
+Product Roadmaps, User Research, PRD Writing, Jira, SQL, Stakeholder Management, Pricing
+
+WORK EXPERIENCE
+Group Product Manager | Tulsi Textiles, Chandigarh
+Sep 2023 - Present
+- Owned the product roadmaps for the healthcare app and shipped 8 major releases in a year.
+- Handled stakeholder management across sales, support and engineering for the healthcare launch.
+- Launched a new healthcare plan that reached 75 thousand paying users in six months.
+
+Group Product Manager | Pinecrest Pharma Distribution, Chennai
+Jul 2020 - Jul 2023
+- Led user research with 60 edtech customers before every big feature.
+- Introduced pricing for the edtech product, raising conversion by 29%.
+- Presented product reviews to the leadership team every month.
+
+Senior Product Manager | Oakmoss Outsourcing, Jaipur
+Dec 2017 - Jul 2020
+- Known for clear PRD writing: wrote the documents for 7 logistics features.
+- Wrote the quarterly plan for the logistics product with engineering and design.
+
+Senior Product Manager | Kumquat Kitchens, Visakhapatnam
+Jan 2015 - Dec 2017
+- Ran the payments squad's sprints with Jira for a team of 4.
+- Wrote the quarterly plan for the payments product with engineering and design.
+
+Product Manager | Driftwood Travel Tech, Jaipur
+Dec 2011 - Jan 2015
+- Used SQL to find where retail users dropped off, then fixed the top three causes.
+- Wrote the quarterly plan for the retail product with engineering and design.
+
+EDUCATION
+BBA, Mahanadi University, Sambalpur (2010)
+
+LANGUAGES
+English, Hindi, Punjabi

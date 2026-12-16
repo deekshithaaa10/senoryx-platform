@@ -1,0 +1,17 @@
+Position: Senior Business Analyst
+Company: Coral Harbor Small Finance Bank
+Location: Noida (Hybrid)
+Experience: 3-6 yrs
+CTC: 10-18 LPA
+Notice period: 30 days or less
+Mandatory skills: Gathering and documenting business requirements, Process mapping (BPMN or flowcharts), SQL basics, Working with developers and testers, Clear presentation skills
+Good to have: Banking or insurance domain knowledge, Jira and Confluence
+
+Job Description:
+1. Run workshops with business users to understand their needs
+2. Write clear requirement documents and user stories
+3. Map current and future processes
+4. Answer developer questions during the build
+5. Manage changes to requirements
+
+Benefits: Provident fund and gratuity as per law; Annual performance bonus; 24 days of paid leave plus public holidays

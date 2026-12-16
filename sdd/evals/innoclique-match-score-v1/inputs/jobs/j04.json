@@ -1,0 +1,21 @@
+{
+  "id": "j04",
+  "family": "frontend",
+  "title": "Senior Frontend Engineer, Design Systems",
+  "level": "senior",
+  "experience_min_yrs": 6,
+  "experience_max_yrs": 10,
+  "must_have_skills": [
+    "React",
+    "TypeScript",
+    "Design Systems",
+    "Accessibility"
+  ],
+  "nice_to_have_skills": [
+    "Next.js",
+    "Figma"
+  ],
+  "location": "Noida",
+  "work_mode": "onsite",
+  "jd_raw_text": "Peepal Payments is hiring a Senior Frontend Engineer, Design Systems in Noida (onsite).\n\nAbout the team\nThe web team of 12 engineers builds every screen our customers use.\n\nWhat you will do\n- Build fast, accessible screens for our logistics customers.\n- Turn designs into reusable components.\n- Improve page speed and reliability.\n- Write tests and review code.\n\nWhat you need\n- 6+ years of experience in frontend development.\n- Solid, recent work with React.\n- Solid, recent work with TypeScript.\n- Solid, recent work with design systems.\n- Good working knowledge of accessibility.\n\nNice to have\n- Next.js\n- Figma\n\nWe judge applications on skills and experience only."
+}

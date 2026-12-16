@@ -1,0 +1,55 @@
+Job description
+Greetings from Orbitwell Devices!
+
+Roles and Responsibilities
+- Write and test firmware for our battery management and telematics units
+- Bring up new hardware boards with the hardware team
+- Write device drivers for sensors and peripherals
+- Optimise code for memory and power use
+- Debug issues on real hardware in the lab and in the field
+- Document designs and test results
+
+Desired Candidate Profile
+- At least 3 years of experience in embedded firmware development
+- Embedded C
+- Microcontrollers (ARM Cortex-M, STM32)
+- RTOS (FreeRTOS or Zephyr)
+- Communication protocols (UART, SPI, I2C, CAN)
+- Debugging with JTAG, oscilloscope and logic analyser
+- Reading schematics and datasheets
+- B.E./B.Tech or M.Tech in Electronics, Electrical or Computer Engineering
+
+Perks and Benefits
+Group health insurance for you, your spouse, children and parents, Provident fund and gratuity as per law, Annual performance bonus, 24 days of paid leave plus public holidays, Flexible working hours, Free counselling sessions through our wellness partner
+
+Role: Embedded Firmware Engineer
+Industry Type: Electronics / Automotive
+Department: Hardware Engineering
+Employment Type: Full Time, Permanent
+Role Category: Hardware Engineering
+Location: Gurugram
+
+Education
+UG: B.E./B.Tech or M.Tech in Electronics, Electrical or Computer Engineering
+PG: Any Postgraduate
+
+Key Skills
+Embedded C  Microcontrollers  RTOS  Communication protocols  Debugging with JTAG, oscilloscope and logic analyser  Reading schematics and datasheets  C++  Bluetooth Low Energy  Automotive standards  Python for test automation
+
+Health and wellbeing. Our health insurance covers you and your family, including parents, from your first day, with no waiting period for existing conditions. We offer free and confidential counselling through an independent partner. Teams are encouraged to protect focus time, and we do not expect replies to messages outside working hours except during agreed on-call or shift duties.
+
+Sustainability. We are working to cut the waste and energy our offices and operations use. Our main sites use rooftop solar, we have removed single-use plastic from our cafeterias, and we publish what we have achieved, and what we have not yet achieved, every year.
+
+Leave. You get 24 days of paid leave a year in addition to public holidays, plus sick leave when you need it. Parents get generous paid leave and a phased return to work. We also offer leave for bereavement, for your wedding, and for exams if you are studying. Unused leave can be carried forward within limits set by our policy.
+
+Referrals. If you know someone who would be a good fit for one of our open roles, you can refer them through our careers page. Referred candidates go through exactly the same process as everyone else. Employees receive a referral bonus once a referred colleague completes three months with us.
+
+Your privacy. When you apply, we collect the information in your application so that we can consider you for this role and similar roles. We keep it for twelve months unless you ask us to delete it sooner, and we use it only for hiring. You can ask to see, correct or delete your data at any time by writing to our privacy team. We follow the Digital Personal Data Protection Act, 2023.
+
+Working with us remotely. Remote and hybrid team members receive a laptop and an internet allowance. We meet in person at least once a quarter for planning and team days, and travel for these is paid by the company. Teams keep a written record of decisions so that nobody misses out because they were not in the room.
+
+Where you will work. Our office is close to public transport and has quiet rooms, a cafeteria, and spaces for team work. The building is accessible for wheelchair users and has a lactation room and a prayer room. Parking for two-wheelers is available. If the role allows hybrid work, teams agree their office days together, usually two or three days a week.
+
+Community. Each year every team member can take two paid days to volunteer with a cause they care about. We also run a scholarship programme for students from families who are the first to attend college, and our teams mentor students at nearby government schools.
+
+Background checks. Offers are subject to background verification, which includes checking your identity, education and previous employment. We ask for your consent before we start and tell you which agency we use. If something in the check needs explaining, we will speak to you before making any decision.

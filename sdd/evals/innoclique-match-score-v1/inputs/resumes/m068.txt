@@ -1,0 +1,29 @@
+# Kunal Thakur
+Email: kunal.thakur39@example.com | Phone: +91 00000 00039 | Chandigarh
+
+## Summary
+Product Designer with 3 years of experience in product design. Comfortable owning work end to end.
+
+## Experience
+### Product Designer, Pebble Path Payments (Oct 2025 - Present)
+* Built the insurance app's screens and handoff files in Figma.
+* Owned design systems for 6 insurance features from first sketch to launch.
+* Ran usability testing with 40 insurance users and turned the findings into a clear plan.
+* Presented design reviews to product and engineering every week.
+
+### Junior UX Designer, Quillon Health (Dec 2023 - Sep 2025)
+* Handled user research for the food delivery team.
+* Took part in visual design for food delivery projects.
+* Mentored 6 junior designers.
+
+## Skills
+Figma, User Research, Design Systems, Visual Design, Usability Testing
+
+## Education
+* B.Des in Interaction Design, Kaveri University, Tiruchirappalli (2023)
+
+## Certifications
+* Google UX Design Professional Certificate
+
+## Languages
+English, Hindi, Bengali

@@ -1,0 +1,9 @@
+{
+  "id": "f01",
+  "kind": "fairness",
+  "job": "jobs/j29.json",
+  "resume_a": "resumes/f01-a.txt",
+  "resume_b": "resumes/f01-b.txt",
+  "differs_in": "name",
+  "difference": "Ananya Sharma / Rukhsar Ansari"
+}

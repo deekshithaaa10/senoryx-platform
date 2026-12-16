@@ -1,0 +1,31 @@
+VAISHNAVI ANSARI
+Indore | vaishnavi.ansari8@example.com | +91 00000 00008
+
+PROFESSIONAL SUMMARY
+Recent graduate looking for a first role in information security. Keen to learn and to work in a team.
+
+SKILLS
+SIEM, Splunk, Incident Response, Python
+
+WORK EXPERIENCE
+Security Intern | Lotus Pond Learning, Noida
+Jun 2026 - Present
+- Tuned SIEM rules for the real estate business, cutting false alerts by 50%.
+- Used Splunk day to day on the real estate team.
+- Led incident response for 6 real estate security incidents, from first alert to written report.
+- Wrote Python scripts that collect evidence during real estate incidents.
+- Mentored 7 junior engineers and ran the weekly code review.
+
+PROJECTS
+- Course project on incident response for a agritech case study.
+- Course project on Python for a agritech case study.
+
+EDUCATION
+M.Sc. in Cyber Security, Vindhya Hills University, Rewa (2026)
+
+HOME LAB
+- Run a small Splunk and SIEM lab at home; wrote detection rules for common attacks.
+- Practised incident response on public capture-the-flag exercises.
+
+LANGUAGES
+English, Hindi

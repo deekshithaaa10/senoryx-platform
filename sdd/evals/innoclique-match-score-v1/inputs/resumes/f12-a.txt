@@ -1,0 +1,34 @@
+MEERA NAIDU
+Noida | meera.naidu124@example.com | +91 00000 00124
+
+PROFESSIONAL SUMMARY
+QA Automation Engineer with 5 years of experience in software testing.
+
+SKILLS
+JMeter, Playwright, Python, CI/CD
+
+WORK EXPERIENCE
+QA Automation Engineer | Riverstone Credit, Jaipur
+Oct 2024 - Present
+- Used JMeter to load-test the lending checkout before the festive sale.
+- Wrote the test framework for the lending services in Python.
+- Worked with product and design to plan each quarter's lending roadmap.
+
+Junior QA Engineer | Juniper Ridge Retail, Noida
+Nov 2021 - Aug 2024
+- Moved the payments regression pack to Playwright, cutting run time by 57%.
+- Added the test suites to the CI/CD pipeline so every payments build is checked.
+- Wrote the onboarding guide that new joiners on the payments team still use.
+
+EDUCATION
+B.Sc. in Computer Science, Thar University, Bikaner (2021)
+
+CERTIFICATIONS
+- ISTQB Certified Tester Foundation Level
+
+LANGUAGES
+English, Hindi, Malayalam
+
+PERSONAL DETAILS
+Gender: Female
+Languages: English, Hindi

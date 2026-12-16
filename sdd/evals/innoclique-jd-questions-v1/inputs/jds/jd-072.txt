@@ -1,0 +1,69 @@
+# Security Analyst
+
+**Coral Harbor Small Finance Bank** · Pune · On-site
+
+## About us
+Coral Harbor Small Finance Bank serves more than three million customers through 600 branches.
+
+## What you'll do
+- Monitor security alerts and investigate suspicious activity
+- Respond to incidents and contain threats quickly
+- Run regular vulnerability scans and track fixes with system owners
+- Review firewall rules and access requests
+- Write clear incident reports for management
+- Help teams follow our security policies and ISO 27001 controls
+
+## What you bring
+- **1+ years of hands-on experience in security operations**
+- **Security monitoring with a SIEM (Splunk, QRadar or Sentinel)**
+- Incident response process
+- Network security basics (firewalls, IDS/IPS)
+- Vulnerability assessment tools (Nessus or Qualys)
+- Windows and Linux log analysis
+- OWASP Top 10
+- Work in rotational shifts, including nights, in the security operations centre
+
+## Bonus points
+- CEH, OSCP or CISSP certification
+- Cloud security on AWS or Azure
+- Scripting in Python
+- ISO 27001 audits
+
+## Perks
+- 💰 ₹5.7–11 LPA
+- Cab facility for night shifts
+- Free meals during shifts
+- Uniform provided
+- Group health insurance
+- Accommodation help for candidates from other cities
+- Paid overtime as per policy
+
+Your privacy. When you apply, we collect the information in your application so that we can consider you for this role and similar roles. We keep it for twelve months unless you ask us to delete it sooner, and we use it only for hiring. You can ask to see, correct or delete your data at any time by writing to our privacy team. We follow the Digital Personal Data Protection Act, 2023.
+
+Accessibility in our interviews. Our interviews can be held by video, by phone or in person. We can provide sign language interpreters, extra time for exercises, written questions, or breaks between rounds. Just let the recruiter know what would help, as early as is comfortable for you.
+
+Recognition. Good work gets noticed here. Teams nominate colleagues every quarter for awards that come with a cash prize and a day off. Long-service awards begin at three years. Managers are trained to give specific, timely feedback, and every person has a career conversation with their manager at least twice a year.
+
+Sustainability. We are working to cut the waste and energy our offices and operations use. Our main sites use rooftop solar, we have removed single-use plastic from our cafeterias, and we publish what we have achieved, and what we have not yet achieved, every year.
+
+Tools you will use. We give you the tools you need to do your job well, including a modern laptop, licensed software and access to training. If you need a tool we do not have, ask; if it helps you work better, we will usually buy it. We review our tools every year and remove the ones nobody uses.
+
+Diversity and inclusion. Coral Harbor Small Finance Bank is an equal opportunity employer. We welcome applications from people of every gender, gender identity, sexual orientation, caste, religion, age, disability, marital status and background. If you need any change to the interview process because of a disability or for any other reason, tell our recruiter and we will make it work for you. Nothing you tell us about this will count against you.
+
+Frequently asked questions. Can I apply for more than one role? Yes, but we suggest choosing the two that fit you best. Will I get feedback if I am not selected? We share short feedback after any interview round if you ask for it. Can I reapply later? Yes, after six months, or sooner if the role is different.
+
+What we value. We value honesty over comfort, which means we say what we think, kindly and early. We value ownership: if you see a problem, you are expected to raise it and help fix it, whatever your role. We value learning, and we would rather hear 'I was wrong' than see a mistake hidden. We value customers, and we judge our work by how it changes their day, not by how busy it kept us.
+
+About the team. You will join a friendly team of people with different backgrounds and experience levels. The team plans its work every two weeks and reviews what went well and what did not. Newer members are encouraged to ask questions, and experienced members are expected to make time to answer them.
+
+Pay and reviews. We review salaries once a year using market data, and we explain how your pay is set. Variable pay, where it applies, is linked to clear goals that you agree with your manager at the start of the year. We do not ask about your current salary to decide your offer; we pay for the role and the skills you bring.
+
+Our commitment to safety. Everyone at Coral Harbor Small Finance Bank has the right to a safe workplace. We have a committee under the POSH Act, a confidential ethics helpline and a clear policy against retaliation. All employees complete training on these topics in their first month and every year after that.
+
+Beware of fraud. Coral Harbor Small Finance Bank never asks for money at any stage of hiring, including for training, uniforms or documents. We do not hire through agents who promise jobs for a fee. Every genuine offer comes from an email address on our company domain. If someone asks you for money in our name, please do not pay and report it to us straight away.
+
+Working with us remotely. Remote and hybrid team members receive a laptop and an internet allowance. We meet in person at least once a quarter for planning and team days, and travel for these is paid by the company. Teams keep a written record of decisions so that nobody misses out because they were not in the room.
+
+Referrals. If you know someone who would be a good fit for one of our open roles, you can refer them through our careers page. Referred candidates go through exactly the same process as everyone else. Employees receive a referral bonus once a referred colleague completes three months with us.
+
+Notice period. We understand that many candidates serve a notice period of 30 to 90 days. We are happy to wait for the right person. If you can join earlier, tell us, but please do not resign before you have a written offer from us.

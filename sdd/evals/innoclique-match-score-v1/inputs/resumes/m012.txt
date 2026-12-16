@@ -1,0 +1,30 @@
+# Meera Ghosh
+Email: meera.ghosh84@example.com | Phone: +91 00000 00084 | Chennai
+
+## Summary
+Senior Backend Engineer with 8 years of experience in backend development. Known for clear writing and steady delivery.
+
+## Experience
+### Senior Backend Engineer, Wildflower Edtech (May 2024 - Present)
+* Wrote the lending billing service in Spring Boot, with tests for every money path.
+* Took a short course in Linux and used it on a small lending project.
+* Worked with product and design to plan each quarter's lending roadmap.
+
+### Backend Engineer, Hibiscus Hotels (Sep 2021 - May 2024)
+* Rebuilt the healthcare search API in TypeScript and retired three older services.
+* Ran microservices reviews for every new healthcare service before launch.
+* Mentored 9 junior engineers and ran the weekly code review.
+
+### Junior Backend Developer, Granite Peak Manufacturing (Feb 2019 - Sep 2021)
+* Used Prometheus for internal retail reports.
+* Led the move of the retail monolith to system design, cutting release time from two weeks to two days.
+* Took part in the on-call rota and led 3 incident reviews.
+
+## Skills
+Spring Boot, TypeScript, Prometheus, Linux, Microservices, System Design
+
+## Education
+* B.E. in Information Technology, Nilgiri University, Ooty (2018)
+
+## Languages
+English, Hindi, Malayalam

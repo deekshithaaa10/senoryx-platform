@@ -1,0 +1,38 @@
+RAVI SAXENA
+Ahmedabad | ravi.saxena73@example.com | +91 00000 00073
+
+PROFESSIONAL SUMMARY
+Senior Product Designer with 6 years of experience in product design. Looking for a team with a strong learning culture.
+
+SKILLS
+Figma, Prototyping, User Research, Interaction Design, Accessibility, Design Systems, Wireframing, Visual Design
+
+WORK EXPERIENCE
+Senior Product Designer | Elderberry Health, Noida
+Dec 2024 - Present
+- Designed the healthcare onboarding flow in Figma, raising completion by 26%.
+- Led interaction design for the healthcare app's new booking flow.
+- Took part in wireframing for healthcare projects.
+- Mentored 9 junior designers.
+
+Product Designer | Larkspur Fintech, Kolkata
+Mar 2023 - Nov 2024
+- Handled prototyping for the agritech team.
+- Introduced accessibility checks that every agritech screen now passes.
+- Owned visual design for 5 agritech features from first sketch to launch.
+- Ran a design sprint for the agritech team.
+
+Junior UX Designer | Zephyr Cloudworks, Gurugram
+Nov 2020 - Jan 2023
+- Ran user research with 64 travel users and turned the findings into a clear plan.
+- Owned design systems for 3 travel features from first sketch to launch.
+- Presented design reviews to product and engineering every week.
+
+EDUCATION
+M.Des, Vindhya Hills University, Rewa (2019)
+
+CERTIFICATIONS
+- Google UX Design Professional Certificate
+
+LANGUAGES
+English, Hindi, Odia

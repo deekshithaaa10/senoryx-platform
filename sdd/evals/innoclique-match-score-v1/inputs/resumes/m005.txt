@@ -1,0 +1,32 @@
+# Shreya Joshi
+Email: shreya.joshi90@example.com | Phone: +91 00000 00090 | Chennai
+
+## Summary
+Mobile Engineer with 4 years of experience in mobile app development. Known for clear writing and steady delivery.
+
+## Experience
+### Mobile Engineer, Teakwood Telecom Services (Aug 2024 - Present)
+* Rewrote the e-commerce order screens in Kotlin and halved crash reports.
+* Built the e-commerce app's onboarding in Jetpack Compose, used by about 62 lakh people.
+* Worked with backend engineers on the REST APIs the e-commerce app calls, adding offline caching.
+* Shipped the e-commerce app for Android and iPhone from one Flutter codebase.
+* Took part in the on-call rota and led 9 incident reviews.
+
+### Junior Mobile Developer, Firefly Freight (Nov 2022 - Jun 2024)
+* Worked with Android on insurance projects.
+* Set up Firebase for push notifications and crash reporting in the insurance app.
+* Built the insurance iPhone app's payment screens in SwiftUI.
+* Cut the insurance app's start time by 58% after profiling the Swift code.
+* Mentored 5 junior engineers and ran the weekly code review.
+
+## Skills
+Kotlin, Android, Jetpack Compose, Firebase, REST APIs, SwiftUI, Flutter, Swift
+
+## Education
+* BCA, Konkan Coast University, Ratnagiri (2022)
+
+## Certifications
+* Associate Android Developer (Google)
+
+## Languages
+English, Hindi, Marathi

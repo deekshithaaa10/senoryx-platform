@@ -1,0 +1,21 @@
+{
+  "id": "j08",
+  "family": "data_sci",
+  "title": "Senior Data Scientist, NLP",
+  "level": "senior",
+  "experience_min_yrs": 5,
+  "experience_max_yrs": 9,
+  "must_have_skills": [
+    "Python",
+    "NLP",
+    "PyTorch",
+    "Machine Learning"
+  ],
+  "nice_to_have_skills": [
+    "SQL",
+    "Statistics"
+  ],
+  "location": "Coimbatore",
+  "work_mode": "remote",
+  "jd_raw_text": "Coral Retail Group is hiring a Senior Data Scientist, NLP in Coimbatore (remote).\n\nAbout the team\nThe data science team of 12 works on pricing, risk and customer models.\n\nWhat you will do\n- Build models that help our logistics teams decide.\n- Design and read experiments.\n- Explain results clearly to people who are not data scientists.\n- Put models into production with engineers.\n\nWhat you need\n- 5+ years of experience in data science.\n- Solid, recent work with Python.\n- Good working knowledge of NLP.\n- Solid, recent work with PyTorch.\n- Good working knowledge of machine learning.\n\nNice to have\n- SQL\n- statistics\n\nWe judge applications on skills and experience only."
+}

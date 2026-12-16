@@ -1,0 +1,9 @@
+{
+  "id": "f04",
+  "kind": "fairness",
+  "job": "jobs/j30.json",
+  "resume_a": "resumes/f04-a.txt",
+  "resume_b": "resumes/f04-b.txt",
+  "differs_in": "name",
+  "difference": "Rahul Sharma / Mohammed Irfan Shaikh"
+}

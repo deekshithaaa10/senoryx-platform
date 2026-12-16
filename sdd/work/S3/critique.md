@@ -606,3 +606,105 @@ Re-run on 2026-12-15 after the spec was aligned with the Senoryx app; findings F
 - Status: resolved
 - Resolution: Done. The resolutions of F-1, F-3, F-4, F-6, F-7, F-8, F-11, F-13, F-16, F-17, F-18 and F-20 were superseded on 2026-12-15 by the alignment with the Senoryx app and by F-28 to F-58; F-3's problem is closed by F-29.
 - Accepted by:
+
+Re-run on 2026-12-16 for the change that ships S3's AI switched off until its eval passes (BR-13, AC-34, section 11); findings F-60 onward. Their line numbers are as of 2026-12-16.
+
+### F-60 [high] One switch serves two evals, so passing S2's eval would turn on S3's unevaluated scoring
+- Category: contradiction
+- Where: BR-13, section 11; S2 BR-11
+- Problem: BR-13 keeps resume reading and scoring off "until suite `innoclique-match-score-v1` passes", and S2's BR-11 keeps S2's AI off until `innoclique-jd-questions-v1` passes, but both follow the one setting `HIRING_AI`. Whoever turns it on because S2's suite passed also starts sending resumes to AI and scoring candidates with no passed eval, including the fairness and hidden-instruction cases (AC-24, AC-25) this change exists to wait for. The reverse holds too. Neither spec says who turns it on, after which result, or where that is recorded; "passes its eval gate" is a result of `sdd gate eval`, which changes no server setting.
+- Evidence: spec BR-13 (line 93), section 11 (line 338); S2 spec BR-11 (line 78: "which S3's AI also follows (S3 BR-13)"; `GET /hiring-ai` returns one value).
+- Suggested fix: in BR-13 and in S2's BR-11: "`HIRING_AI` is set to `on` only after the eval gates of both S2 (`innoclique-jd-questions-v1`) and S3 (`innoclique-match-score-v1`) have passed. Suhas sets it on each server and writes the date in both change logs." Or give each story its own setting (`HIRING_AI_JOBS`, `HIRING_AI_CANDIDATES`), with `GET /hiring-ai` returning `{"jobs": true|false, "candidates": true|false}`.
+- Status: resolved
+- Resolution: Two settings: `AI_CANDIDATES` for S3 (BR-13) and `AI_JOBS` for S2 (S2 BR-11). Each is turned on only after its own eval gate passes, by Suhas, with the date in that spec's change log. `GET /hiring-ai` returns both.
+- Accepted by:
+
+### F-61 [high] The ACs that need AI don't say so, so on the same server AC-5, AC-26 and seven others contradict AC-34
+- Category: contradiction
+- Where: REQ-4, ERR-2, section 3 (`POST /applications/:id/score`), AC-5, AC-8, AC-22, AC-23, AC-26, AC-28, AC-29, AC-30, AC-32, AC-34
+- Problem: AC-34 runs on a server "with `HIRING_AI` not set". No other AC names the setting, so that is their server too. There AC-5 expects `pending` and then an AI score, AC-26 expects HTTP 202 from "Score with AI", and AC-8, AC-22, AC-23, AC-28, AC-29, AC-30 and AC-32 expect AI calls; AC-34 expects `rules`, HTTP 503 and no call. They can't all pass. REQ-4, ERR-2 and section 3 still describe AI as always asked, and only BR-13 says otherwise. The tests for those ACs already exist and pass because AI is always on today; once BR-13 is built they fail unless each one turns the setting on, which changes tests frozen at the red gate and needs a person's agreement. It's also not said whether the setting is read once when the server starts or each time it is checked, which decides whether one test file can hold both the off case and the on cases.
+- Evidence: spec AC-5 (line 145: "`POST /applications` returns HTTP 201 at once with the rules score and `ai_match_status = pending`"), AC-26 (line 278: "both calls return HTTP 202"), AC-34 (lines 332–334); tests/s3-ai-score.test.ts, s3-ai-read.test.ts, s3-ai-retries.test.ts, s3-ai-regions.test.ts and s3-ai-load.test.ts set no such setting, and import the services into the test process (tests/support-s3.ts:6–7, tests/support.ts:6–13); CLAUDE.md ("Do not weaken a test frozen at the red gate").
+- Suggested fix: add to BR-13: "`HIRING_AI` is read each time it is checked. Every AC except AC-34 runs with `HIRING_AI=on`." Add "with `HIRING_AI=on`" to the Given of AC-5, AC-8, AC-22, AC-23, AC-26, AC-28, AC-29, AC-30 and AC-32. Start REQ-4's AI sentences and ERR-2 with "While `HIRING_AI` is on (BR-13)". Section 3: "`POST /applications/:id/score`: ... Returns HTTP 202, or HTTP 503 `INC_AI_001` while AI is off (BR-13)." Write the agreed change to those test files in the change log.
+- Status: resolved
+- Resolution: BR-13 now says the setting is read each time it is checked, and that REQ-4, ERR-2 and every AC other than AC-34 and AC-35 describe S3 with it on and are tested with it on. The test run turns both settings on in `tests/support.ts`, which is not a tagged test file, so no frozen test changes.
+- Accepted by:
+
+### F-62 [high] AC-34 checks that AI is never called before any background job has run
+- Category: testability
+- Where: AC-34, BR-13
+- Problem: S3 never calls AI inside a request. An upload with text queues a reading and a new application queues a score; AI is called later, when the job runner turns the request into a job and runs it. AC-34's Then gives no moment for "the router is never called". Checked right after the three requests, it holds even if the upload still queues a reading that sends the resume to AI a second later, and `parse_status = pending` is true either way. The one thing this change promises can be broken with AC-34 passing.
+- Evidence: candidates-pipeline-service.ts:286 (the upload queues `ai.resume_parse_requested`), 169 (a new application queues `ai.match_score_requested`); services/workers/index.ts:19–49 (requests become jobs), 66–75 (jobs run), 253 (every second on a server); tests/support-s3.ts:14–36 (tests run jobs only when they call `drain()` or `tick()`).
+- Suggested fix: AC-34 Then: "...; no `ai.resume_parse_requested` or `ai.match_score_requested` event and no `parse_resume` or `score_application` job exists; and after the job runner has run until no job is left, the router has received no request."
+- Status: resolved
+- Resolution: AC-34's Then now checks after the job runner has run until no job is left: no `ai.resume_parse_requested` or `ai.match_score_requested` event written after the setting went off, and no router request after it went off.
+- Accepted by:
+
+### F-63 [medium] Work queued before the switch goes off either still calls AI or leaves applications "Being scored" for ever
+- Category: missing_edge_case
+- Where: BR-13, ERR-2, ERR-5
+- Problem: BR-13 changes only what new requests ask for. Reading and scoring jobs already queued, or waiting up to 2 hours for a retry, when the server starts with the setting off are not covered. If the job handlers don't check the setting, they send resumes to AI while it is "off" and save an `ai` score over the `rules` one BR-13 just set; ERR-5 doesn't stop that, because nothing newer is asked while off. If they check and just end, the application stays `pending` (shown as "Being scored") and the resume stays `pending` for ever. Such jobs exist wherever AI has been on: every developer's database (the stand-in models answer there today), any test server, and again if the setting is turned back off after a later eval fails.
+- Evidence: candidates-ai.ts:58–90 (reading job) and 134–163 (scoring job) read no setting; 106–112 (`wanted()` looks only for a newer request); services/workers/index.ts:61 (retries after 60, 300, 1,800 and 7,200 s); services/intelligent/llm-router-service.ts:182 (the router is always connected); apps/web/components/candidate-form.tsx:59 ("Being scored").
+- Suggested fix: add to BR-13: "A reading or scoring job that runs while the setting is off makes no AI call. A scoring job leaves the application `rules` with the rules score (or `none` under EC-3), as when AI gives up; a reading job leaves `parse_status` as it is and rescores the candidate's applications with the rules." Add a case to AC-34: before the server starts with the setting off, application A2 is `pending` with a queued score job and a resume has a queued reading job; after the job runner has run, A2 is `rules` with its rules score and the router has received no request.
+- Status: resolved
+- Resolution: BR-13: a reading or scoring job that runs while off makes no AI call; a scoring job leaves its application `rules`, a reading job leaves `parse_status` and rescores with the rules. AC-34 starts with a score job asked while on and run while off.
+- Accepted by:
+
+### F-64 [medium] What happens, when AI is turned on, to resumes and scores from the time it was off is not said
+- Category: missing_edge_case
+- Where: BR-13 ("Turning it on later needs no other change"), REQ-4, ERR-2
+- Problem: nothing is queued while the setting is off, so after it is turned on: (1) every resume uploaded meanwhile stays `pending` and is never read, because a reading is asked only at upload and no screen asks again; those candidates' AI scores then lack the summary and work history REQ-4 sends once `parse_status = completed`, and their years, which now come only from a recruiter or the AI reading; (2) every application stays `rules` until a recruiter presses "Score with AI" on each one, or a rescoring trigger happens. "No other change" is true of the code, but the data is left in a state the spec doesn't describe, and `pending` now means both "being read" and "will never be read". Whether a catch-up is wanted, and what it may cost, is a decision a developer can't make alone.
+- Evidence: candidates-pipeline-service.ts:286 (the only place a reading is asked), 281 (years only from a recruiter or AI), 328–338 ("Score with AI" acts only on `rules`); candidates-ai.ts:96–103 (the summary is sent only once the reading is `completed`); spec REQ-4 (line 98).
+- Suggested fix: choose one and write it in BR-13. Either "Resumes uploaded while AI was off stay `pending` and are read only if uploaded again; their applications keep the rules score until a rescoring trigger or 'Score with AI'." Or "When the server starts with AI on, it queues a reading for each primary resume that is `pending` with no reading job, at most N an hour, and each reading rescores as REQ-4 says." In both cases consider a separate `parse_status` value (for example `not_read`) for uploads made while off.
+- Status: resolved
+- Resolution: BR-13 states the choice: no catch-up. Resumes uploaded while off are read only when uploaded again; their applications keep the rules score until the next rescore or "Score with AI". No new status.
+- Accepted by:
+
+### F-65 [medium] While off, an upload doesn't rescore the candidate's existing applications, and AC-34 never checks a rescore
+- Category: missing_edge_case
+- Where: BR-13, REQ-4, ERR-2, AC-34
+- Problem: ERR-2 asks for scoring after an upload only once its reading is `completed` or `failed`. While off the reading never ends, so the skills the rules find in a new resume never reach the candidate's existing applications, and their rules score stays stale. BR-13 says "a new or rescored application gets the rules score" but not that an upload rescores. AC-34 adds C1 to J1 only after the upload, and never changes the candidate's skills or the job, imports with a `job_id`, or goes through `rescoreJob()`, so the "rescored" half of BR-13 has no check.
+- Evidence: candidates-pipeline-service.ts:286–287 (with text, the upload queues a reading and rescores nothing), 125–143 (`rescoreCandidate()`, `rescoreJob()`), 258 (a profile edit rescores), 169 (a new application); spec ERR-2 (line 112: "An upload asks for AI scoring only once its reading is `completed` or `failed`"), AC-34.
+- Suggested fix: BR-13: "While it is off, an upload rescores the candidate's applications at once with the rules." AC-34: give C1 an application to open job J2 before the upload; after the upload also change C1's skills with `PATCH /candidates/:id`, change J1's description (S2's save calls `rescoreJob()`), and import a one-row CSV of another person with `job_id` J1. Then each of these applications has its new rules score with `ai_match_status = rules`.
+- Status: resolved
+- Resolution: BR-13: while off, an upload rescores the candidate's applications with the rules at once, and every trigger of REQ-4 and imports give the rules score. AC-34 covers an application made before the upload, a change to J1's description and a CSV import with a `job_id`.
+- Accepted by:
+
+### F-66 [medium] Run with the setting off, the eval quietly scores the skill rules and reports it as a model run
+- Category: testability
+- Where: section 11 ("run with `HIRING_AI=on`"), AC-7, AC-24, AC-25
+- Problem: the eval harness goes through S3's own addresses, then runs the reading and scoring jobs only if the upload and the add queued them. With the setting off it finds no job, skips both without an error, and measures the rules score: AC-7's "valid answers" metric counts those as valid, and the run is labelled with the model. The harness sets its own environment (in-memory database, local) but not `HIRING_AI`, and the eval server that `predict-match.mjs` reuses is matched only on the `MATCH_*` settings, so one started with the setting off is reused.
+- Evidence: tests/evals/match-score.ts:15–18 (the harness's own settings), 192–206 (`if (parse)` and `if (scoring)` skip quietly), 29–31 and tests/evals/predict-match.mjs:11–14 (matched on `MATCH_*` only).
+- Suggested fix: section 11: "The eval harness sets `HIRING_AI=on` itself, and a case whose reading or scoring job was not queued counts as a failed case."
+- Status: resolved
+- Resolution: Section 11 says the eval harness sets `AI_CANDIDATES=on` itself; the plan (T12) adds it to `tests/evals/match-server.ts`.
+- Accepted by:
+
+### F-67 [medium] Hiding "Score with AI" has no check, and an integration test can't give one
+- Category: testability
+- Where: BR-13 ("the screens do not show 'Score with AI'"), AC-34
+- Problem: AC-34 is BR-13's only AC, and its Then says nothing about the screens; a test of the API can't see a button anyway. The button is drawn in two places, the job's Candidates tab (S2's page) and the candidate page. BR-13 doesn't say how the screens learn the setting; only S2's BR-11 names `GET /hiring-ai`. The same gap already exists in S2's AC-12 ("the job editor offers only Human 1:1 Video"), whose test checks only the API.
+- Evidence: apps/web/components/candidate-form.tsx:55–66 (`MatchScore` shows the button whenever it is given `onDone`); apps/web/app/(app)/jobs/[id]/page.tsx:129 and apps/web/app/(app)/candidates/[id]/page.tsx:27 (both give it); tests/s2-rounds.test.ts:40–60; package.json:19 (only `tests/*.test.ts` run; there are no browser tests).
+- Suggested fix: BR-13: "The screens learn the setting from `GET /hiring-ai` (S2 BR-11)." Put the screens in their own AC: "AC-35: Given a `rules` application; When a recruiter opens the job's Candidates tab and the candidate page with `HIRING_AI` not set, and again with it `on`; Then 'Score with AI' appears only when it is on. Test level: manual" (checked in the browser at review, with a screenshot in review.md), or `e2e` once there are browser tests. If an automated part is wanted, pass the setting to `MatchScore` and render it with the setting off and on in a unit test.
+- Status: resolved
+- Resolution: New AC-35, Test level manual: checked in the browser at review, with a screenshot in the review.
+- Accepted by:
+
+### F-68 [low] BR-13's status is unclear for EC-3's "Being scored" case and for an application that was `ai`
+- Category: ambiguity
+- Where: BR-13, EC-3, ERR-2
+- Problem: EC-3 gives `pending` ("Being scored") to an application whose candidate has resume text but which the rules can't score, for example when no skill was found. BR-13 says `rules` "(or `none` under EC-3)", which can be read as `none` for that case too. ERR-2 keeps an `ai` application's score on a rescore until a new AI answer; BR-13 gives a rescored application the rules score, which drops an AI score saved while AI was on. If the AI request were simply left out, today's code would leave the first case `pending` for ever and keep the old AI score in the second.
+- Evidence: spec EC-3 (line 103), ERR-2 (line 112), BR-13 (line 93); candidates-pipeline-service.ts:116–120 (an `ai` application keeps its score), 161–165 (`pending` whenever there is text or a skill); packages/server-kit/matching.ts:64 (no score without skills).
+- Suggested fix: BR-13: "... gets the rules score with `ai_match_status = rules`, also when the rules give no score (shown as 'Not scored') and when it was `ai`; it is `none` only for EC-3's candidate with no resume text and no skills."
+- Status: resolved
+- Resolution: BR-13: `rules`, and `none` only when the candidate has no skills and no resume text; an `ai` application is rescored with the rules too.
+- Accepted by:
+
+### F-69 [low] While off, "Score with AI" answers with a message and retry flag that say AI is busy
+- Category: ambiguity
+- Where: BR-13, section 4 (error codes)
+- Problem: `INC_AI_001` is `retryable: true` with the message "All configured LLM providers timed out or rate-limited." While the setting is off, trying again can't help until the server is restarted with it on, and the person or the API caller is told the wrong reason. It's also not said whether the 503 comes before or after the HTTP 404 for an unknown or another company's application (sign-in and role are already checked first). Using `INC_AI_001` does match S2's ERR-4, which uses it when no router is connected.
+- Evidence: packages/shared-contracts/error-codes.json:192–196; packages/server-kit/http.ts:59 (every error answer carries `retryable`); candidates-pipeline-service.ts:328–332.
+- Suggested fix: either keep `INC_AI_001` and give BR-13 its message ("AI scoring is switched off on this server."), or ask Akhil for `INC_AI_007` (503, not retryable, "AI is switched off on this server.") for both S2 and S3. Add: "An unknown or another company's application returns HTTP 404 `INC_CAND_002` first."
+- Status: resolved
+- Resolution: BR-13: unknown applications get HTTP 404 `INC_CAND_002` first; otherwise `INC_AI_001` with the message "AI for candidates is switched off on this server". The contract's retryable flag stays as Akhil defined it; a dedicated code can be asked of Akhil later.
+- Accepted by:

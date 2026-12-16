@@ -1,0 +1,26 @@
+# Suresh Sethi
+Email: suresh.sethi91@example.com | Phone: +91 00000 00091 | Bhubaneswar
+
+## Summary
+Product Manager with 4 years of experience in product management. Comfortable owning work end to end.
+
+## Experience
+### Product Manager, Tulsi Textiles (Aug 2024 - Present)
+* Introduced pricing for the lending product, raising conversion by 33%.
+* Known for clear PRD writing: wrote the documents for 8 lending features.
+* Ran the lending squad's sprints with Jira for a team of 8.
+* Presented product reviews to the leadership team every month.
+
+### Associate Product Manager, Zephyr Cloudworks (Jan 2023 - Aug 2024)
+* Handled agile for the agritech team.
+* Used SQL to find where agritech users dropped off, then fixed the top three causes.
+* Launched a new agritech plan that reached 78 thousand paying users in six months.
+
+## Skills
+Pricing, Agile, PRD Writing, SQL, Jira
+
+## Education
+* MBA, Vindhya Hills University, Rewa (2022)
+
+## Languages
+English, Hindi, Tamil

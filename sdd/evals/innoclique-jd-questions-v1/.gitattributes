@@ -1,0 +1,3 @@
+# scripts/make_inputs.py --check compares these byte for byte, so git must not change their line endings
+inputs/** -text
+*.xlsx binary

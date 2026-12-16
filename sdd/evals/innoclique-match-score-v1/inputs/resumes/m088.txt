@@ -1,0 +1,30 @@
+# Grace Kamble
+Email: grace.kamble59@example.com | Phone: +91 00000 00059 | Bhubaneswar
+
+## Summary
+Senior Business Analyst with 6 years of experience in business analysis. Looking for a team with a strong learning culture.
+
+## Experience
+### Senior Business Analyst, Lotus Pond Learning (Jan 2025 - Present)
+* Wrote Python queries to size agritech problems before projects were approved.
+* Took a short course in SAP MM and used it on a small agritech project.
+* Received the team's quarterly award twice.
+
+### Business Analyst, Quillon Health (Nov 2022 - Jan 2025)
+* Built Power BI reports that the retail leadership team reads every Monday.
+* Kept the retail backlog in Jira and ran fortnightly planning.
+* Trained 3 new joiners on the team's daily process.
+
+### Junior Business Analyst, Nutmeg Networks (Dec 2020 - Sep 2022)
+* Helped the manufacturing team with vendor management when they were short of people.
+* Planned and ran UAT with 3 manufacturing teams before go-live.
+* Prepared the weekly report for the manufacturing business head.
+
+## Skills
+Python, Power BI, Vendor Management, SAP MM, Jira, UAT
+
+## Education
+* B.Tech in Computer Science, Malwa University, Indore (2020)
+
+## Languages
+English, Hindi

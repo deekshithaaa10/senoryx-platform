@@ -1,0 +1,25 @@
+# Divya Rathod
+Email: divya.rathod64@example.com | Phone: +91 00000 00064 | Noida
+
+## Summary
+Frontend Engineer with 4 years of experience in frontend development. Looking for a team with a strong learning culture.
+
+## Experience
+### Frontend Engineer, Kumquat Kitchens (Jan 2025 - Present)
+* Built the travel checkout screens in React, used by about 34 thousand people a day.
+* Rebuilt the travel layouts in modern CSS so pages work well on low-cost phones.
+* Worked with product and design to plan each quarter's travel roadmap.
+
+### Junior Frontend Developer, Bluegill Logistics (Jan 2023 - Jan 2025)
+* Moved a large healthcare codebase to TypeScript without a feature freeze.
+* Moved the healthcare pages to GraphQL queries, cutting the data each page loads by half.
+* Wrote the onboarding guide that new joiners on the healthcare team still use.
+
+## Skills
+React, TypeScript, CSS, GraphQL
+
+## Education
+* B.E. in Electronics, Thar University, Bikaner (2021)
+
+## Languages
+English, Hindi

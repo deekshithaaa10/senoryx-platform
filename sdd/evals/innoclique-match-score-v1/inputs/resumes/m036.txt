@@ -1,0 +1,11 @@
+Mehak Qureshi
+Kochi | mehak.qureshi85@example.com | +91 00000 00085
+
+Career objective: Junior Frontend Developer with 2 years of experience in frontend development. Looking for a team with a strong learning culture.
+
+I have worked as Junior Frontend Developer at Jasper Lane Media in Ahmedabad since Dec 2024. Rebuilt the agritech account pages in React with the design team. Wrote the agritech booking widget in plain JavaScript so partners could embed it anywhere. Built the agritech checkout screens in Next.js, used by about 87 thousand people a day. Used Angular day to day on the agritech team. Mentored 9 junior engineers and ran the weekly code review.
+
+Skills: React, JavaScript, Next.js, Angular, Webpack
+
+Education: B.E. in Electronics, Periyar Lake University, Kumily (2024)
+Languages: English, Hindi

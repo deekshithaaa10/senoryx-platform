@@ -1,0 +1,23 @@
+DEEPA THOMAS
+Ahmedabad | deepa.thomas77@example.com | +91 00000 00077
+
+PROFESSIONAL SUMMARY
+Junior Business Analyst with 2 years of experience in business analysis. Enjoys working closely with customers and colleagues.
+
+SKILLS
+Power BI, Process Mapping, Excel, Python, Agile
+
+WORK EXPERIENCE
+Junior Business Analyst | Orchid Bay Hospitality, Chandigarh
+Dec 2024 - Present
+- Built Power BI reports that the food delivery leadership team reads every Monday.
+- Owned process mapping for the food delivery claims flow, removing 7 manual steps.
+- Used Excel day to day on the food delivery team.
+- Wrote Python queries to size food delivery problems before projects were approved.
+- Prepared the weekly report for the food delivery business head.
+
+EDUCATION
+B.Com, Tapti University, Surat (2024)
+
+LANGUAGES
+English, Hindi, Gujarati

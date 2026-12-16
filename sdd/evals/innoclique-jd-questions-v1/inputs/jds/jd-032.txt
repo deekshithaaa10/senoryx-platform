@@ -1,0 +1,78 @@
+# Senior Site Reliability Engineer
+
+**Kestrelbay Finserv** · Madurai · Remote (India)
+
+## About us
+Kestrelbay Finserv is a digital lender serving salaried professionals in tier-2 and tier-3 cities.
+
+## What you'll do
+- Run and improve our production infrastructure on AWS
+- Automate infrastructure changes with Terraform
+- Keep build and deployment pipelines fast and reliable
+- Set up alerts and dashboards so problems are caught early
+- Respond to incidents and write blameless post-mortems
+- Help developers make their services easier to deploy and scale
+- Reduce cloud spend without hurting reliability
+- Define service level objectives with product teams
+- Lead the design of our multi-region setup
+- Mentor engineers and own the on-call process
+
+## What you bring
+- **At least 6 years of experience in DevOps or site reliability engineering**
+- **AWS (EC2, VPC, IAM, RDS)**
+- Terraform
+- Kubernetes
+- CI/CD with GitHub Actions or Jenkins
+- Linux administration and shell scripting
+- Monitoring with Prometheus and Grafana
+- Networking basics (DNS, load balancers, TLS)
+- Be part of a 24x7 on-call rotation
+
+## Bonus points
+- Python or Go scripting
+- Helm and Argo CD
+- Security hardening (CIS benchmarks)
+- AWS certifications
+
+## Perks
+- 💰 USD 42,000 to 48,000 a year, paid as a contractor
+- Group health insurance for you, your spouse, children and parents
+- Provident fund and gratuity as per law
+- A learning budget of ₹40,000 a year for courses and books
+- Flexible working hours
+- Laptop and internet allowance for working from home
+- Relocation support if you move cities to join us
+
+Leave. You get 24 days of paid leave a year in addition to public holidays, plus sick leave when you need it. Parents get generous paid leave and a phased return to work. We also offer leave for bereavement, for your wedding, and for exams if you are studying. Unused leave can be carried forward within limits set by our policy.
+
+Frequently asked questions. Can I apply for more than one role? Yes, but we suggest choosing the two that fit you best. Will I get feedback if I am not selected? We share short feedback after any interview round if you ask for it. Can I reapply later? Yes, after six months, or sooner if the role is different.
+
+How we hire. After you apply, a recruiter reads every application. If your experience fits, we invite you to a short call to learn about you and answer your questions. Shortlisted candidates then meet the team in one or two interviews, which focus on real situations from the job rather than trick questions. We aim to tell you the outcome of each stage within seven working days.
+
+Background checks. Offers are subject to background verification, which includes checking your identity, education and previous employment. We ask for your consent before we start and tell you which agency we use. If something in the check needs explaining, we will speak to you before making any decision.
+
+About the team. You will join a friendly team of people with different backgrounds and experience levels. The team plans its work every two weeks and reviews what went well and what did not. Newer members are encouraged to ask questions, and experienced members are expected to make time to answer them.
+
+Referrals. If you know someone who would be a good fit for one of our open roles, you can refer them through our careers page. Referred candidates go through exactly the same process as everyone else. Employees receive a referral bonus once a referred colleague completes three months with us.
+
+Where you will work. Our office is close to public transport and has quiet rooms, a cafeteria, and spaces for team work. The building is accessible for wheelchair users and has a lactation room and a prayer room. Parking for two-wheelers is available. If the role allows hybrid work, teams agree their office days together, usually two or three days a week.
+
+More questions. Do I need to submit a cover letter? No, but a few lines about why this role interests you are always welcome. Is the salary negotiable? We share a range at the start so that there are no surprises, and the final offer depends on your experience and the interviews. How long does the process take? Usually two to three weeks from first call to offer.
+
+Notice period. We understand that many candidates serve a notice period of 30 to 90 days. We are happy to wait for the right person. If you can join earlier, tell us, but please do not resign before you have a written offer from us.
+
+A note to recruitment agencies. We do not accept unsolicited CVs from agencies. Any CV sent to our employees without a signed agreement will be treated as a direct application, and no fee will be paid for it.
+
+Health and wellbeing. Our health insurance covers you and your family, including parents, from your first day, with no waiting period for existing conditions. We offer free and confidential counselling through an independent partner. Teams are encouraged to protect focus time, and we do not expect replies to messages outside working hours except during agreed on-call or shift duties.
+
+Accessibility in our interviews. Our interviews can be held by video, by phone or in person. We can provide sign language interpreters, extra time for exercises, written questions, or breaks between rounds. Just let the recruiter know what would help, as early as is comfortable for you.
+
+Sustainability. We are working to cut the waste and energy our offices and operations use. Our main sites use rooftop solar, we have removed single-use plastic from our cafeterias, and we publish what we have achieved, and what we have not yet achieved, every year.
+
+Working with us remotely. Remote and hybrid team members receive a laptop and an internet allowance. We meet in person at least once a quarter for planning and team days, and travel for these is paid by the company. Teams keep a written record of decisions so that nobody misses out because they were not in the room.
+
+Documents to keep ready. If you receive an offer, please keep ready a government photo ID, proof of address, your education certificates, your last three salary slips or an offer letter from your current employer, and your relieving letter if you have one. Original documents are checked on your first day and returned to you at once.
+
+Your first ninety days. In your first month you will meet the people you will work with most, learn our tools and processes, and pair with a buddy who has been here at least a year. By the end of your second month you will own a small piece of work from start to finish. By the end of your third month you and your manager will agree goals for the next six months.
+
+Pay and reviews. We review salaries once a year using market data, and we explain how your pay is set. Variable pay, where it applies, is linked to clear goals that you agree with your manager at the start of the year. We do not ask about your current salary to decide your offer; we pay for the role and the skills you bring.

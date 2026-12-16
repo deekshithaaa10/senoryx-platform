@@ -4,6 +4,9 @@ import { basename } from 'node:path';
 
 // Test files run side by side, so each keeps its uploads in its own folder.
 process.env.DATA_DIR = `.data/test-${basename(process.argv[1] ?? 'support', '.test.ts')}`;
+// AI for jobs and candidates is off on a server until each eval passes (S2 BR-11, S3 BR-13). Tests run with it on, except the two that turn it off.
+process.env.AI_JOBS = 'on';
+process.env.AI_CANDIDATES = 'on';
 // Every file gets its own database in memory. tests/s3-postgres.test.ts alone asks for the PostgreSQL in TEST_DATABASE_URL.
 if (process.env.USE_TEST_DATABASE === '1' && process.env.TEST_DATABASE_URL) {
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;

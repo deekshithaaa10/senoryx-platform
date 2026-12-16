@@ -1,0 +1,16 @@
+Ananya Mishra
+Hyderabad | ananya.mishra86@example.com | +91 00000 00086
+
+Career objective: Senior Business Analyst with 8 years of experience in business analysis. Enjoys working closely with customers and colleagues.
+
+I have worked as Senior Business Analyst at Basalt Engineering Services in Chandigarh since Mar 2024. Led requirements gathering for the food delivery system replacement, writing 78 user stories. Owned process mapping for the food delivery claims flow, removing 6 manual steps. Built Power BI reports that the food delivery leadership team reads every Monday. Trained 5 new joiners on the team's daily process.
+
+I have worked as Business Analyst at Tamarind Retail Labs in Visakhapatnam from Apr 2021 to Jan 2024. Handled stakeholder management between operations and IT for the travel programme. Kept the travel backlog in Jira and ran fortnightly planning. Worked with Tableau on travel projects. Received the team's quarterly award twice.
+
+I have worked as Junior Business Analyst at Kumquat Kitchens in Hyderabad from Dec 2018 to Apr 2021. Planned and ran UAT with 6 manufacturing teams before go-live. Wrote SQL queries to size manufacturing problems before projects were approved. Used Excel day to day on the manufacturing team. Prepared the weekly report for the manufacturing business head.
+
+Skills: Requirements Gathering, Stakeholder Management, UAT, Process Mapping, Jira, SQL, Power BI, Tableau, Excel
+
+Education: B.Com, Kaveri University, Tiruchirappalli (2018)
+Certifications: IIBA Entry Certificate in Business Analysis (ECBA)
+Languages: English, Hindi, Odia

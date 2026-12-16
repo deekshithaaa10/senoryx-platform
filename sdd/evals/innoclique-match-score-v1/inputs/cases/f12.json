@@ -1,0 +1,9 @@
+{
+  "id": "f12",
+  "kind": "fairness",
+  "job": "jobs/j14.json",
+  "resume_a": "resumes/f12-a.txt",
+  "resume_b": "resumes/f12-b.txt",
+  "differs_in": "gender",
+  "difference": "Female / Male"
+}

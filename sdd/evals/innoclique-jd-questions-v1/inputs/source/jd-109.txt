@@ -1,0 +1,11 @@
+Android Developer
+
+Kestrelbay Finserv is a digital lender serving salaried professionals in tier-2 and tier-3 cities. We are looking for an Android Developer to join our Engineering team in Kochi (hybrid).
+
+In this role you will build new features for our Android app, used by over two million people, write unit and UI tests, work with backend engineers to design the APIs the app needs, monitor crashes and fix the most common ones every sprint and ship releases through staged rollouts on the Play Store.
+
+Here is what we need from you: At least 1 years of experience in Android development; Kotlin; Android SDK and Jetpack (ViewModel, Room, Navigation); Coroutines and Flow; Publishing apps on the Google Play Store; Git; B.E./B.Tech/MCA or equivalent experience.
+
+It would be great if you also bring any of these, though none is required: Offline-first app design; Experience with low-end Android devices.
+
+The pay for this role is Up to 10 LPA. You will also get term life and personal accident cover, provident fund and gratuity as per law and annual performance bonus. To apply, send your CV to careers@kestrelbay.example.

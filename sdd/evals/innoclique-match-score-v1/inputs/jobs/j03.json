@@ -1,0 +1,22 @@
+{
+  "id": "j03",
+  "family": "frontend",
+  "title": "Frontend Engineer (React)",
+  "level": "mid",
+  "experience_min_yrs": 2,
+  "experience_max_yrs": 5,
+  "must_have_skills": [
+    "React",
+    "TypeScript",
+    "CSS",
+    "JavaScript"
+  ],
+  "nice_to_have_skills": [
+    "Next.js",
+    "Accessibility",
+    "Jest"
+  ],
+  "location": "Hyderabad",
+  "work_mode": "hybrid",
+  "jd_raw_text": "Neem Tree Finance is hiring a Frontend Engineer (React) in Hyderabad (hybrid).\n\nAbout the team\nThe web team of 11 engineers builds every screen our customers use.\n\nWhat you will do\n- Build fast, accessible screens for our logistics customers.\n- Turn designs into reusable components.\n- Improve page speed and reliability.\n- Write tests and review code.\n\nWhat you need\n- 2+ years of experience in frontend development.\n- Hands-on experience with React.\n- Solid, recent work with TypeScript.\n- Hands-on experience with CSS.\n- Good working knowledge of JavaScript.\n\nNice to have\n- Next.js\n- accessibility\n- Jest\n\nWe judge applications on skills and experience only."
+}

@@ -1,0 +1,37 @@
+TANVI YADAV
+Mumbai | tanvi.yadav72@example.com | +91 00000 00072
+
+PROFESSIONAL SUMMARY
+Security Lead with 10 years of experience in information security. Looking for a team with a strong learning culture.
+
+SKILLS
+OWASP, Burp Suite, Threat Modeling, Python, Network Security, Vulnerability Management
+
+WORK EXPERIENCE
+Security Lead | Hibiscus Hotels, Mumbai
+May 2024 - Present
+- Trained insurance developers on the OWASP Top 10 and checked their fixes in review.
+- Owned network security for 4 insurance offices: firewalls, VPN and access rules.
+- Took part in the on-call rota and led 7 incident reviews.
+
+Senior Security Engineer | Velvetbean Software, Pune
+Feb 2022 - Apr 2024
+- Used Burp Suite to test 79 agritech web apps before release.
+- Owned vulnerability management for the agritech estate, closing 72 critical findings.
+- Worked with product and design to plan each quarter's agritech roadmap.
+
+Security Analyst | Marigold Mobility, Chandigarh
+Feb 2019 - Feb 2022
+- Ran threat modeling sessions with manufacturing developers before each major launch.
+- Wrote the onboarding guide that new joiners on the manufacturing team still use.
+
+Junior Security Analyst | Tamarind Retail Labs, Indore
+Nov 2016 - Dec 2018
+- Wrote Python scripts that collect evidence during insurance incidents.
+- Mentored 6 junior engineers and ran the weekly code review.
+
+EDUCATION
+B.Tech in Computer Science, Thar University, Bikaner (2015)
+
+LANGUAGES
+English, Hindi, Marathi

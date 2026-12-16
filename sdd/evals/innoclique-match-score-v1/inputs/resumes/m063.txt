@@ -1,0 +1,18 @@
+Kavya Fernandes
+Chennai | kavya.fernandes71@example.com | +91 00000 00071
+
+Career objective: Mobile Lead with 12 years of experience in mobile app development.
+
+I have worked as Mobile Lead at Cobalt Crest BPO in Jaipur since Mar 2024. Cut the logistics app's start time by 26% after profiling the SwiftUI code. Built the logistics app's onboarding in Kotlin, used by about 23 lakh people. Worked with product and design to plan each quarter's logistics roadmap.
+
+I have worked as Senior Mobile Engineer at Vermilion Ads in Chandigarh from Sep 2020 to Jan 2024. Built the travel iPhone app's payment screens in Swift. Worked with iOS on travel projects. Took part in the on-call rota and led 3 incident reviews.
+
+I have worked as Mobile Engineer at Quartzline Electronics in Jaipur from Apr 2018 to Sep 2020. Shipped the travel app for Android and iPhone from one Flutter codebase. Wrote the onboarding guide that new joiners on the travel team still use.
+
+I have worked as Mobile Engineer at Driftwood Travel Tech in Coimbatore from Oct 2014 to Feb 2018. Rewrote the healthcare order screens in Jetpack Compose and halved crash reports. Mentored 4 junior engineers and ran the weekly code review.
+
+Skills: SwiftUI, Swift, Flutter, Jetpack Compose, Kotlin, iOS
+
+Education: B.E. in Information Technology, Kaveri University, Tiruchirappalli (2014)
+Certifications: Associate Android Developer (Google)
+Languages: English, Hindi

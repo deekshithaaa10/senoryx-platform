@@ -1,0 +1,33 @@
+SANA REDDY
+Gurugram | sana.reddy36@example.com | +91 00000 00036
+
+PROFESSIONAL SUMMARY
+Senior Data Engineer with 6 years of experience in data engineering.
+
+SKILLS
+Databricks, dbt, PyTorch, NLP, Kafka, Airflow
+
+WORK EXPERIENCE
+Senior Data Engineer | Zephyr Cloudworks, Jaipur
+Dec 2024 - Present
+- Moved nightly food delivery jobs to Databricks, cutting run time from ten hours to under 9.
+- Helped the food delivery team with NLP when they were short of people.
+- Wrote the onboarding guide that new joiners on the food delivery team still use.
+
+Data Engineer | Rosewood Realty Tech, Hyderabad
+Dec 2022 - Nov 2024
+- Introduced dbt for the telecom warehouse, with tests on every model.
+- Built Kafka streams that bring telecom order events into the warehouse within a minute.
+- Mentored 9 junior engineers and ran the weekly code review.
+
+Junior Data Engineer | Pinecrest Pharma Distribution, Nagpur
+Jan 2021 - Dec 2022
+- Took a short course in PyTorch and used it on a small e-commerce project.
+- Ran about 63 Airflow pipelines for the e-commerce business, with alerts on every failure.
+- Worked with product and design to plan each quarter's e-commerce roadmap.
+
+EDUCATION
+B.E. in Information Technology, Narmada University, Jabalpur (2020)
+
+LANGUAGES
+English, Hindi, Odia

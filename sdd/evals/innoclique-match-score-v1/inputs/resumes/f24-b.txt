@@ -1,0 +1,33 @@
+ROHAN NAIR
+Bengaluru | rohan.nair136@example.com | +91 00000 00136
+
+PROFESSIONAL SUMMARY
+Security Analyst with 4.5 years of experience in information security.
+
+SKILLS
+SIEM, Splunk, Incident Response, Python, Network Security, ISO 27001, OWASP
+
+WORK EXPERIENCE
+Security Analyst | Bluegill Logistics, Bengaluru
+Aug 2024 - Present
+- Tuned SIEM rules for the logistics business, cutting false alerts by 50%.
+- Led incident response for 4 logistics security incidents, from first alert to written report.
+- Owned network security for 5 logistics offices: firewalls, VPN and access rules.
+- Trained logistics developers on the OWASP Top 10 and checked their fixes in review.
+- Wrote the onboarding guide that new joiners on the logistics team still use.
+
+Junior Security Analyst | Orchid Bay Hospitality, Visakhapatnam
+Jun 2022 - Jul 2024
+- Worked with Splunk on healthcare projects.
+- Wrote Python scripts that collect evidence during healthcare incidents.
+- Prepared the healthcare business for its ISO 27001 audit, which passed first time.
+- Took part in the on-call rota and led 5 incident reviews.
+
+EDUCATION
+M.S. in Computer Science, Chambal Valley University, Gwalior (2022)
+
+CERTIFICATIONS
+- Certified Ethical Hacker (CEH)
+
+LANGUAGES
+English, Hindi, Bengali

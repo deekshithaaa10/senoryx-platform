@@ -35,7 +35,7 @@ export default function JobPage() {
 
 function Rounds({ job, reload }: { job: any; reload: () => void }) {
   const [editing, setEditing] = useState<any>(null), [remove, setRemove] = useState<any>(null), [ask, setAsk] = useState<any>(null), [bank, setBank] = useState<any>(null);
-  const { busy, run } = useAction(), open = job.moves.length > 0;
+  const { busy, run } = useAction(), open = job.moves.length > 0, aiJobs = useApi<{ jobs: boolean }>('/hiring-ai').data?.jobs; // hidden while AI is off (BR-11)
   const act = (fn: () => Promise<any>, done?: any) => run(fn, done).then((r) => { if (r !== undefined) reload(); return r; });
   const move = (i: number, by: number) => { const ids = job.rounds.map((r: any) => r.id); [ids[i], ids[i + by]] = [ids[i + by], ids[i]]; act(() => put(`/jobs/${job.id}/rounds/order`, { ids })); };
   return (
@@ -60,7 +60,7 @@ function Rounds({ job, reload }: { job: any; reload: () => void }) {
               ))}</ol>
             ) : <p className="text-muted">No questions yet. Interviewers see these during the call.</p>}
             {open && <div className="mt-4 flex flex-wrap gap-2">
-              {editable && <><Button size="sm" disabled={busy} title="Writes questions for this round from the job description. You choose which to keep." onClick={() => act(() => post(`/rounds/${r.id}/generate-questions`), (x: any) => `AI suggested ${count(x.questions.length, 'question')}. Accept the ones you want.`)}><Sparkles size={15} />Generate with AI</Button><Button size="sm" disabled={busy} title="Picks questions from the question bank that fit this job’s skills" onClick={() => act(() => post(`/rounds/${r.id}/suggest`), (x: any) => (x.added ? `Added ${count(x.added, 'question')} from the bank.` : 'No more matching questions in the bank.'))}><Wand2 size={15} />Suggest from the bank</Button>
+              {editable && <>{aiJobs && <Button size="sm" disabled={busy} title="Writes questions for this round from the job description. You choose which to keep." onClick={() => act(() => post(`/rounds/${r.id}/generate-questions`), (x: any) => `AI suggested ${count(x.questions.length, 'question')}. Accept the ones you want.`)}><Sparkles size={15} />Generate with AI</Button>}<Button size="sm" disabled={busy} title="Picks questions from the question bank that fit this job’s skills" onClick={() => act(() => post(`/rounds/${r.id}/suggest`), (x: any) => (x.added ? `Added ${count(x.added, 'question')} from the bank.` : 'No more matching questions in the bank.'))}><Wand2 size={15} />Suggest from the bank</Button>
               <Button size="sm" onClick={() => setBank(r)}>Choose from the bank</Button><Button size="sm" onClick={() => setAsk({ round: r })}><Plus size={15} />Write a question</Button></>}
               <span className="flex-1" />
               {r.questions.length > 0 && r.kit_status === 'draft' && <Button size="sm" disabled={busy} onClick={() => act(() => patch(`/rounds/${r.id}`, { kit_status: 'in_review' }), 'Sent for approval.')}>Ask for approval</Button>}
@@ -165,6 +165,7 @@ function Ranking({ id }: { id: string }) {
 
 function Details({ job: j, reload }: { job: any; reload: () => void }) {
   const file = useRef<HTMLInputElement>(null), { busy, run } = useAction(), [better, setBetter] = useState<string | null>(null), editable = j.moves.length > 0;
+  const aiJobs = useApi<{ jobs: boolean }>('/hiring-ai').data?.jobs; // hidden while AI is off (BR-11)
   const improve = () => run(async () => setBetter((await post(`/jobs/${j.id}/enhance-description`)).description));
   const keep = () => run(async () => { await patch(`/jobs/${j.id}`, { jd_raw_text: better, version: j.version }); setBetter(null); reload(); }, 'Description saved.');
   const range = (a: any, b: any, f: (n: any) => any = (n) => n) => (a == null && b == null ? null : a == null ? `Up to ${f(b)}` : b == null ? `From ${f(a)}` : `${f(a)} to ${f(b)}`);
@@ -177,7 +178,7 @@ function Details({ job: j, reload }: { job: any; reload: () => void }) {
           <h3 className="mb-2 mt-5">What you have now</h3><div className="prose-text text-muted">{j.jd_raw_text}</div>
         </Modal>
       )}
-      <Card title="Job description" action={editable && j.jd_raw_text && <Button size="sm" busy={busy} onClick={improve}><Sparkles size={15} />Improve with AI</Button>}>{j.jd_raw_text ? <div className="prose-text">{j.jd_raw_text}</div> : <p className="text-muted">No description yet. Add one before opening the job, or attach a file to fill it in.</p>}</Card>
+      <Card title="Job description" action={editable && aiJobs && j.jd_raw_text && <Button size="sm" busy={busy} onClick={improve}><Sparkles size={15} />Improve with AI</Button>}>{j.jd_raw_text ? <div className="prose-text">{j.jd_raw_text}</div> : <p className="text-muted">No description yet. Add one before opening the job, or attach a file to fill it in.</p>}</Card>
       <div className="space-y-5">
         <Card title="At a glance"><Facts rows={[['Employment', label(j.employment_type)], ['Experience', exp && `${exp} years`], ['Pay', pay && `₹${pay} lakh a year`], ['Positions', j.positions_target], ['Ranking target', j.benchmark_score], ['Fill by', j.target_fill_date && date(j.target_fill_date)], ['Created', date(j.created_at)]]} /></Card>
         <Card title="Must-have skills"><Skills list={j.must_have_skills} />{j.nice_to_have_skills.length > 0 && <><h3 className="mb-2 mt-5">Nice to have</h3><Skills list={j.nice_to_have_skills} /></>}</Card>

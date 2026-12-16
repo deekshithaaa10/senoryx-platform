@@ -1,0 +1,33 @@
+LALREMRUATI REDDY
+Indore | lalremruati.reddy81@example.com | +91 00000 00081
+
+PROFESSIONAL SUMMARY
+Senior Data Scientist with 7 years of experience in data science. Enjoys working closely with customers and colleagues.
+
+SKILLS
+Machine Learning, NLP, PyTorch, XGBoost, scikit-learn, Statistics
+
+WORK EXPERIENCE
+Senior Data Scientist | Ironleaf Security, Kochi
+Oct 2024 - Present
+- Built a churn model with machine learning for travel customers that lifted retention by 53%.
+- Shipped a XGBoost demand forecast used to plan travel stock.
+- Worked with product and design to plan each quarter's travel roadmap.
+
+Data Scientist | Pebble Path Payments, Pune
+Jun 2022 - Oct 2024
+- Trained a NLP model that ranks insurance support tickets by urgency.
+- Worked with scikit-learn on insurance projects.
+- Wrote the onboarding guide that new joiners on the insurance team still use.
+
+Junior Data Scientist | Cobalt Crest BPO, Kochi
+Dec 2019 - Apr 2022
+- Built PyTorch models that read e-commerce customer reviews in Hindi and English.
+- Applied statistics to price e-commerce offers, adding about 31% to margin.
+- Mentored 6 junior engineers and ran the weekly code review.
+
+EDUCATION
+B.Tech in Computer Science, Nilgiri University, Ooty (2019)
+
+LANGUAGES
+English, Hindi

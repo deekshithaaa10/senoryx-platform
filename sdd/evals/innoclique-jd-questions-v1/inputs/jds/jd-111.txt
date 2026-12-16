@@ -1,0 +1,36 @@
+Job description
+Roles and Responsibilities
+- Build new features for our Android app, used by over two million people
+- Keep the app fast and stable on low-memory phones
+- Write unit and UI tests
+- Work with backend engineers to design the APIs the app needs
+- Monitor crashes and fix the most common ones every sprint
+- Own the app architecture and decide how modules are split
+- Coach junior developers through code reviews and pairing
+- Set up and improve the mobile CI/CD pipeline
+
+Desired Candidate Profile
+- At least 8 years of experience in Android development
+- Android SDK and Jetpack (ViewModel, Room, Navigation)
+- Jetpack Compose
+- Coroutines and Flow
+- REST APIs with Retrofit
+- Git
+- B.E./B.Tech/MCA or equivalent experience
+
+Perks and Benefits
+Meal vouchers, Free counselling sessions through our wellness partner, Subsidised lunch at the office cafeteria
+
+Role: Mobile Tech Lead
+Industry Type: FinTech / Payments
+Department: Engineering
+Employment Type: Full Time, Permanent
+Role Category: Engineering
+Location: Pune
+
+Education
+UG: B.E./B.Tech/MCA or equivalent experience
+PG: Any Postgraduate
+
+Key Skills
+Android SDK and Jetpack  Jetpack Compose  Coroutines and Flow  REST APIs with Retrofit  Git  Offline-first app design  Experience with low-end Android devices

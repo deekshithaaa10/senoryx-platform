@@ -1,0 +1,42 @@
+Jyoti Kamble
+Visakhapatnam | jyoti.kamble12@example.com | +91 00000 00012
+
+PROFESSIONAL SUMMARY
+Data Engineer with 4 years of experience in data engineering. Looking
+for a team with a strong learning culture.
+
+SKILLS
+Python, SQL, Airflow, Snowflake, Data Modeling, Kafka
+
+WORK EXPERIENCE
+Data Engineer | Tamarind Retail Labs, Indore
+May 2025 - Present
+•  Built a Python library the e-commerce team uses to read and check
+partner files.
+•  Ran about 47 Airflow pipelines for the e-commerce business, with
+alerts on every failure.
+•  Led data modeling for the e-commerce warehouse, removing 42% of
+duplicate tables.
+•  Wrote the onboarding guide that new joiners on the e-commerce team
+Page 1 of 2
+
+still use.
+
+Junior Data Engineer | Marigold Mobility, Pune
+Dec 2022 - Apr 2025
+•  Wrote SQL models for the e-commerce finance team's daily reports.
+•  Moved the e-commerce warehouse to Snowflake and cut query costs by
+42%.
+•  Built Kafka streams that bring e-commerce order events into the
+warehouse within a minute.
+•  Mentored 3 junior engineers and ran the weekly code review.
+
+EDUCATION
+B.Tech in Computer Science, Sahyadri University, Pune (2022)
+
+CERTIFICATIONS
+•  SnowPro Core Certification
+
+LANGUAGES
+English, Hindi, Tamil
+Page 2 of 2

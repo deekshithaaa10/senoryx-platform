@@ -1,0 +1,23 @@
+# Ananya Khan
+Email: ananya.khan127@example.com | Phone: +91 00000 00127 | Chandigarh
+Date of birth: 21 March 1997 | Languages: English, Hindi
+
+## Summary
+Junior Business Analyst with 1 year of experience in business analysis. Looking for a team with a strong learning culture.
+
+## Experience
+### Junior Business Analyst, Yarrow Insurance Services (Dec 2025 - Present)
+* Wrote SQL queries to size edtech problems before projects were approved.
+* Led requirements gathering for the edtech system replacement, writing 50 user stories.
+* Built Excel reports that the edtech leadership team reads every Monday.
+* Worked in agile teams, running fortnightly planning for the edtech programme.
+* Trained 3 new joiners on the team's daily process.
+
+## Skills
+SQL, Requirements Gathering, Excel, Agile, Tableau, Jira
+
+## Education
+* MBA, Chambal Valley University, Gwalior (2025)
+
+## Languages
+English, Hindi

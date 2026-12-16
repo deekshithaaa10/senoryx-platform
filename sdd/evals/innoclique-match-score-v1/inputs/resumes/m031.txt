@@ -1,0 +1,14 @@
+ANJALI GHOSH
+Nagpur | anjali.ghosh5@example.com | +91 00000 00005
+
+SKILLS
+Kubernetes, Helm, Docker, Terraform, Ansible, AWS, Azure, Prometheus, Grafana, CI/CD, Linux, Bash, Python, Go, Jenkins, GitHub Actions, ArgoCD, Vault, Consul, Nginx, Istio, Datadog, ELK, Packer, Pulumi, OpenShift, GCP, Redis, Kafka, MongoDB, Java, Rust, C++, Ruby
+
+EXPERIENCE
+IT Support Intern | Quillon Health, Nagpur
+Jan 2026 - Aug 2026
+- Reset passwords and set up laptops for new joiners.
+- Logged hardware issues in the ticket tool.
+
+EDUCATION
+B.Sc. in Computer Science, Chambal Valley University, Gwalior (2025)

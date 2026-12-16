@@ -1,0 +1,26 @@
+SALMAN JAIN
+Kochi | salman.jain87@example.com | +91 00000 00087
+
+PROFESSIONAL SUMMARY
+Junior Security Analyst with 2 years of experience in information security. Known for clear writing and steady delivery.
+
+SKILLS
+SIEM, Incident Response, Python, Vulnerability Management, Threat Modeling
+
+WORK EXPERIENCE
+Junior Security Analyst | Sage Meadow Clinics, Indore
+Dec 2024 - Present
+- Tuned SIEM rules for the food delivery business, cutting false alerts by 14%.
+- Led incident response for 5 food delivery security incidents, from first alert to written report.
+- Wrote Python scripts that collect evidence during food delivery incidents.
+- Owned vulnerability management for the food delivery estate, closing 21 critical findings.
+- Mentored 7 junior engineers and ran the weekly code review.
+
+EDUCATION
+M.Sc. in Cyber Security, Periyar Lake University, Kumily (2023)
+
+CERTIFICATIONS
+- OSCP
+
+LANGUAGES
+English, Hindi, Marathi

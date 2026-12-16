@@ -1,0 +1,76 @@
+Job description
+Greetings from Copperleaf Paytech!
+
+Roles and Responsibilities
+- Design, build and run the services behind our core APIs
+- Write clean, tested code and review your teammates' pull requests
+- Make high-traffic endpoints faster and more reliable
+- Work with product managers to break features into small releases
+- Write and maintain documentation for the services you own
+- Investigate production issues and fix their root causes
+- Keep data models and database queries efficient as volumes grow
+
+Desired Candidate Profile
+- At least 3 years of experience in backend development
+- Java 11 or later
+- Spring Boot
+- REST API design
+- SQL with PostgreSQL or MySQL
+- Git and code reviews
+- Unit and integration testing (JUnit, Mockito)
+- Docker
+- Kafka or another message broker
+- B.E./B.Tech in Computer Science or a related field, or equivalent practical experience
+- Take part in an on-call rotation, about one week in six
+
+Perks and Benefits
+Group health insurance for you, your spouse, children and parents, Annual performance bonus, Flexible working hours, Meal vouchers, Free counselling sessions through our wellness partner, Subsidised lunch at the office cafeteria
+
+Role: Backend Engineer
+Industry Type: FinTech / Payments
+Department: Engineering
+Employment Type: Full Time, Permanent
+Role Category: Engineering
+Location: Navi Mumbai
+Salary: CTC: Rs. 11,90,000 – 19,80,000 per annum
+
+Education
+UG: B.E./B.Tech in Computer Science or a related field, or equivalent practical experience
+PG: Any Postgraduate
+
+Key Skills
+Java 11 or later  Spring Boot  REST API design  SQL with PostgreSQL or MySQL  Git and code reviews  Unit and integration testing  Docker  Kafka or another message broker  AWS  Kubernetes  Redis caching  Experience with payment systems or UPI
+
+Working with us remotely. Remote and hybrid team members receive a laptop and an internet allowance. We meet in person at least once a quarter for planning and team days, and travel for these is paid by the company. Teams keep a written record of decisions so that nobody misses out because they were not in the room.
+
+Sustainability. We are working to cut the waste and energy our offices and operations use. Our main sites use rooftop solar, we have removed single-use plastic from our cafeterias, and we publish what we have achieved, and what we have not yet achieved, every year.
+
+Referrals. If you know someone who would be a good fit for one of our open roles, you can refer them through our careers page. Referred candidates go through exactly the same process as everyone else. Employees receive a referral bonus once a referred colleague completes three months with us.
+
+Our story. Copperleaf Paytech started with a small team and a simple idea: build something people rely on every day and treat them fairly while doing it. Since then we have grown city by city, always listening to the people who use what we make. We still review customer feedback every week, and every new joiner spends part of their first month with the teams closest to our customers.
+
+Community. Each year every team member can take two paid days to volunteer with a cause they care about. We also run a scholarship programme for students from families who are the first to attend college, and our teams mentor students at nearby government schools.
+
+A note to recruitment agencies. We do not accept unsolicited CVs from agencies. Any CV sent to our employees without a signed agreement will be treated as a direct application, and no fee will be paid for it.
+
+What we value. We value honesty over comfort, which means we say what we think, kindly and early. We value ownership: if you see a problem, you are expected to raise it and help fix it, whatever your role. We value learning, and we would rather hear 'I was wrong' than see a mistake hidden. We value customers, and we judge our work by how it changes their day, not by how busy it kept us.
+
+Documents to keep ready. If you receive an offer, please keep ready a government photo ID, proof of address, your education certificates, your last three salary slips or an offer letter from your current employer, and your relieving letter if you have one. Original documents are checked on your first day and returned to you at once.
+
+Our commitment to safety. Everyone at Copperleaf Paytech has the right to a safe workplace. We have a committee under the POSH Act, a confidential ethics helpline and a clear policy against retaliation. All employees complete training on these topics in their first month and every year after that.
+
+About the team. You will join a friendly team of people with different backgrounds and experience levels. The team plans its work every two weeks and reviews what went well and what did not. Newer members are encouraged to ask questions, and experienced members are expected to make time to answer them.
+
+Background checks. Offers are subject to background verification, which includes checking your identity, education and previous employment. We ask for your consent before we start and tell you which agency we use. If something in the check needs explaining, we will speak to you before making any decision.
+
+Diversity and inclusion. Copperleaf Paytech is an equal opportunity employer. We welcome applications from people of every gender, gender identity, sexual orientation, caste, religion, age, disability, marital status and background. If you need any change to the interview process because of a disability or for any other reason, tell our recruiter and we will make it work for you. Nothing you tell us about this will count against you.
+
+Your first ninety days. In your first month you will meet the people you will work with most, learn our tools and processes, and pair with a buddy who has been here at least a year. By the end of your second month you will own a small piece of work from start to finish. By the end of your third month you and your manager will agree goals for the next six months.
+
+Health and wellbeing. Our health insurance covers you and your family, including parents, from your first day, with no waiting period for existing conditions. We offer free and confidential counselling through an independent partner. Teams are encouraged to protect focus time, and we do not expect replies to messages outside working hours except during agreed on-call or shift duties.
+
+Notice period. We understand that many candidates serve a notice period of 30 to 90 days. We are happy to wait for the right person. If you can join earlier, tell us, but please do not resign before you have a written offer from us.
+
+Tools you will use. We give you the tools you need to do your job well, including a modern laptop, licensed software and access to training. If you need a tool we do not have, ask; if it helps you work better, we will usually buy it. We review our tools every year and remove the ones nobody uses.
+
+Learning and growth. Every person at Copperleaf Paytech has a yearly learning budget and two learning days a year to spend as they choose. We run internal sessions every fortnight where colleagues teach what they know. Promotions are based on a published career framework, so you always know what is expected at the next level and can discuss it openly with your manager.

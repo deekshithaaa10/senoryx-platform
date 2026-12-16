@@ -146,12 +146,23 @@ Each is small and needs its owner's yes in the pull request.
     `sdd/evals/innoclique-match-score-v1/**` · done when: `sdd gate eval` passes the thresholds in section 11 of the
     spec
 
+12. **T12** — AI switched off until the eval passes (BR-13): `AI_CANDIDATES`, read each time; with it off,
+    `requestScore()` asks for nothing, a new or rescored application gets the rules score with `ai_match_status = rules`,
+    an upload asks for no reading and rescores with the rules, a reading or scoring job that runs makes no AI call,
+    `POST /applications/:id/score` answers 404 first and then HTTP 503 `INC_AI_001`, and "Score with AI" is hidden when
+    `GET /hiring-ai` says off; the test run turns both settings on, as every other test expects, and the eval harness
+    turns `AI_CANDIDATES` on itself · ACs: AC-34, AC-35 · files: `services/core-node/hiring-ai.ts`,
+    `services/core-node/candidates-pipeline-service.ts`, `services/core-node/candidates-ai.ts`,
+    `apps/web/components/candidate-form.tsx`, `tests/support.ts`, `tests/evals/match-server.ts` · done when: the tagged
+    test for AC-34 passes, and AC-35 is checked in the browser with a screenshot in the review
+
 T1 to T7 and T10 need no AI and can be reviewed as a first pull request. T8 and T9 use Akhil's example answers
 on a developer's computer and make the second. T11 waits for the real router and the recruiters' scores.
 
 ## Files in scope
 - `services/core-node/candidates-pipeline-service.ts`
 - `services/core-node/candidates-ai.ts`
+- `services/core-node/hiring-ai.ts` — the `AI_JOBS` and `AI_CANDIDATES` switches, shared with S2 (BR-13)
 - `services/core-node/jobs-questions-service.ts` — only to call `rescoreJob()` in place of `rematch()`
 - `services/workers/index.ts` — only the relay for S3's request events, the three job handlers and the sweep's call to `expireCopies()`
 - `packages/shared-contracts/error-codes.json` — only the `INC_CAND_*` entries

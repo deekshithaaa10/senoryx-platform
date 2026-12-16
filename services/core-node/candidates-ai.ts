@@ -7,6 +7,7 @@ import { log } from '../../packages/server-kit/log.ts';
 import { matchScore, normalizeSkill } from '../../packages/server-kit/matching.ts';
 import { audit } from '../../packages/server-kit/records.ts';
 import { FINAL, SHUT, rescoreCandidate } from './candidates-pipeline-service.ts';
+import { aiOn } from './hiring-ai.ts';
 
 // What S3 asks AI for, as background jobs: reading a resume (resume_parse) and scoring an application (match_score).
 // The prompts are in Akhil's registry (db/migrations/401). Every answer is checked here before it is used.
@@ -63,6 +64,13 @@ export async function readResumeJob(job: { tenant_id: string; attempts: number; 
   if (!doc) return;
   const text = String(doc.extracted_text ?? '').trim();
   if (!text) return readingFailed(job.tenant_id, doc.id);
+  if (!aiOn('candidates')) { // BR-13: a reading asked before AI was switched off stays unread, and the rules score the candidate
+    await withTenant(job.tenant_id, async (tx) => {
+      const c = await tx.one('SELECT * FROM candidates WHERE id = $1 AND deleted_at IS NULL AND erased_at IS NULL', [doc.candidate_id]);
+      if (c) await rescoreCandidate(tx, c);
+    });
+    return;
+  }
   let r: z.infer<typeof reading>;
   try {
     r = await ask(job.tenant_id, 'resume_parse', reading, { resume_text: text.slice(0, 30_000) }, ids);
@@ -142,6 +150,7 @@ export async function scoreApplicationJob(job: any) {
     };
   });
   if (!input) return;
+  if (!aiOn('candidates')) return gaveUp(job); // BR-13: a scoring asked before AI was switched off keeps the rules score
   if (job.payload_json.batch_id) await waitTurn(job);
   let s: z.infer<typeof score>;
   try {

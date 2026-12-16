@@ -1,0 +1,36 @@
+LALREMRUATI CHATTERJEE
+Chandigarh | lalremruati.chatterjee89@example.com | +91 00000 00089
+
+PROFESSIONAL SUMMARY
+Frontend Lead with 10 years of experience in frontend development.
+
+SKILLS
+Vue, TypeScript, Redux, Design Systems, Next.js
+
+WORK EXPERIENCE
+Frontend Lead | Cardamom Commerce, Ahmedabad
+Mar 2024 - Present
+- Rebuilt the logistics account pages in Vue with the design team.
+- Built the logistics checkout screens in Next.js, used by about 84 thousand people a day.
+- Mentored 4 junior engineers and ran the weekly code review.
+
+Senior Frontend Engineer | Mangrove Marine Logistics, Indore
+Nov 2021 - Jan 2024
+- Moved a large logistics codebase to TypeScript without a feature freeze.
+- Took part in the on-call rota and led 8 incident reviews.
+
+Frontend Engineer | Marigold Mobility, Chandigarh
+Mar 2019 - Nov 2021
+- Simplified state handling in the manufacturing app with Redux, removing a whole class of stale-data bugs.
+- Wrote the onboarding guide that new joiners on the manufacturing team still use.
+
+Junior Frontend Developer | Gulmohar Grocers, Mumbai
+Dec 2016 - Mar 2019
+- Led design systems work for the manufacturing web app: 24 shared components used by 6 teams.
+- Worked with product and design to plan each quarter's manufacturing roadmap.
+
+EDUCATION
+BCA, Western Ghats University, Kolhapur (2015)
+
+LANGUAGES
+English, Hindi, Kannada

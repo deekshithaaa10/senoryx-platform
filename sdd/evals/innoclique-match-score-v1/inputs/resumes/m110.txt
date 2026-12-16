@@ -1,0 +1,26 @@
+FATIMA BOSE
+Visakhapatnam | fatima.bose21@example.com | +91 00000 00021
+
+PROFESSIONAL SUMMARY
+Junior DevOps Engineer with 2 years of experience in DevOps and cloud infrastructure. Enjoys working closely with customers and colleagues.
+
+SKILLS
+Docker, Python, Linux, Azure, Helm
+
+WORK EXPERIENCE
+Junior DevOps Engineer | Bluegill Logistics, Chandigarh
+Dec 2024 - Present
+- Moved 36 agritech services onto Docker with no customer-facing downtime.
+- Wrote Python tools that automate routine agritech operations work.
+- Looked after about 70 Linux servers for the agritech business, with monthly patching.
+- Ran the agritech platform on Azure and cut the monthly bill by 59% by resizing workloads.
+- Took part in the on-call rota and led 5 incident reviews.
+
+EDUCATION
+B.E. in Computer Science, Periyar Lake University, Kumily (2023)
+
+CERTIFICATIONS
+- Certified Kubernetes Administrator (CKA)
+
+LANGUAGES
+English, Hindi

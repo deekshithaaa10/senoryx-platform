@@ -1,0 +1,29 @@
+# Teresa Ansari
+Email: teresa.ansari9@example.com | Phone: +91 00000 00009 | Bhubaneswar
+
+## Summary
+Recent graduate looking for a first role in product management. Keen to learn and to work in a team.
+
+## Experience
+### Product Management Intern, Elderberry Health (Jun 2026 - Present)
+* Led user research with 19 agritech customers before every big feature.
+* Known for clear PRD writing: wrote the documents for 8 agritech features.
+* Ran the agritech squad's sprints with Jira for a team of 6.
+* Used SQL to find where agritech users dropped off, then fixed the top three causes.
+* Presented product reviews to the leadership team every month.
+
+## Projects
+* Course project on Jira for a logistics case study.
+* Final-year project: built a small e-commerce tool using SQL.
+
+## Skills
+User Research, PRD Writing, Jira, SQL
+
+## Education
+* BBA, Sahyadri University, Pune (2026)
+
+## Certifications
+* Certified Scrum Product Owner (CSPO)
+
+## Languages
+English, Hindi, Kannada

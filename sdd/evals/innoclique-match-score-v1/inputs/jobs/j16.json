@@ -1,0 +1,20 @@
+{
+  "id": "j16",
+  "family": "security",
+  "title": "Senior Application Security Engineer",
+  "level": "senior",
+  "experience_min_yrs": 6,
+  "experience_max_yrs": 10,
+  "must_have_skills": [
+    "OWASP",
+    "Burp Suite",
+    "Threat Modeling"
+  ],
+  "nice_to_have_skills": [
+    "AWS",
+    "Python"
+  ],
+  "location": "Chennai",
+  "work_mode": "onsite",
+  "jd_raw_text": "Coral Retail Group is hiring a Senior Application Security Engineer in Chennai (onsite).\n\nAbout the team\nThe security team of 11 protects our manufacturing customers' data.\n\nWhat you will do\n- Watch for and respond to security threats.\n- Test our manufacturing applications for weaknesses.\n- Help developers fix security issues.\n- Keep our audits on track.\n\nWhat you need\n- 6+ years of experience in information security.\n- Good working knowledge of OWASP.\n- Good working knowledge of Burp Suite.\n- Solid, recent work with threat modeling.\n\nNice to have\n- AWS\n- Python\n\nWe judge applications on skills and experience only."
+}

@@ -1,0 +1,30 @@
+# Vikram Qureshi
+Email: vikram.qureshi52@example.com | Phone: +91 00000 00052 | Pune
+
+## Summary
+Senior Business Analyst with 6 years of experience in business analysis. Looking for a team with a strong learning culture.
+
+## Experience
+### Senior Business Analyst, Copperleaf Insurance (Jun 2025 - Present)
+* Led requirements gathering for the manufacturing system replacement, writing 3 user stories.
+* Wrote SQL queries to size manufacturing problems before projects were approved.
+* Trained 8 new joiners on the team's daily process.
+
+### Business Analyst, Driftwood Travel Tech (Apr 2023 - May 2025)
+* Handled stakeholder management between operations and IT for the real estate programme.
+* Built Tableau reports that the real estate leadership team reads every Monday.
+* Received the team's quarterly award twice.
+
+### Junior Business Analyst, Firefly Freight (Nov 2020 - Mar 2023)
+* Owned process mapping for the telecom claims flow, removing 6 manual steps.
+* Used Power BI day to day on the telecom team.
+* Worked with finance and operations to close month-end on time.
+
+## Skills
+Requirements Gathering, Stakeholder Management, Process Mapping, SQL, Tableau, Power BI
+
+## Education
+* B.Tech in Computer Science, Malwa University, Indore (2020)
+
+## Languages
+English, Hindi, Malayalam

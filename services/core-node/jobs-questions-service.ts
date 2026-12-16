@@ -7,6 +7,7 @@ import { HIRING, actor, body, db, id, service, staff, type Actor } from '../../p
 import { normalizeSkill, readJobDescription } from '../../packages/server-kit/matching.ts';
 import { audit, emit } from '../../packages/server-kit/records.ts';
 import { rescoreJob } from './candidates-pipeline-service.ts';
+import { hiringAi } from './hiring-ai.ts';
 import { improveDescription, readDescription, suggestQuestions } from './jobs-ai.ts';
 
 export const jobs = service();
@@ -51,6 +52,9 @@ jobs.get('/jobs', hiring, async (c) => {
 
 /** A file's text, cut to what a description can hold. PDFs can contain zero bytes, which the database refuses. */
 const descriptionIn = async (f: Upload) => (await textOf(f)).replaceAll('\0', '').slice(0, 30000).trim();
+
+/** BR-11: whether AI for jobs and for candidates is switched on, so the screens show its buttons only then. */
+jobs.get('/hiring-ai', hiring, (c) => c.json(hiringAi()));
 
 /** Reads a description (pasted or uploaded) and suggests field values. Nothing is saved. */
 jobs.post('/jobs/parse-jd', hiring, async (c) => {

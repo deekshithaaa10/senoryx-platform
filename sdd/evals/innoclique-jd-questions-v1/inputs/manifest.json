@@ -1,0 +1,3211 @@
+{
+ "suite": "innoclique-jd-questions-v1",
+ "seed": 20261216,
+ "generator": "scripts/make_inputs.py",
+ "note": "Every company, role and text is invented for this suite.",
+ "jds": [
+  {
+   "id": "jd-001",
+   "file": "inputs/jds/jd-001.pdf",
+   "source_text": "inputs/source/jd-001.txt",
+   "title": "Junior Research Associate",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "research_chemist",
+   "seniority": "entry",
+   "style": "bullets",
+   "length": "medium",
+   "format": "pdf",
+   "chars": 1045,
+   "read_by_app": 1045,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:research_chemist",
+    "seniority:entry",
+    "style:bullets",
+    "length:medium",
+    "format:pdf",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-002",
+   "file": "inputs/jds/jd-002.txt",
+   "source_text": null,
+   "title": "Product Designer",
+   "round": {
+    "title": "Design exercise discussion",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "ux_designer",
+   "seniority": "mid",
+   "style": "short_prose",
+   "length": "short",
+   "format": "txt",
+   "chars": 198,
+   "read_by_app": 198,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:ux_designer",
+    "seniority:mid",
+    "style:short_prose",
+    "length:short",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-003",
+   "file": "inputs/jds/jd-003.pdf",
+   "source_text": "inputs/source/jd-003.txt",
+   "title": "Primary Teacher (Mathematics)",
+   "round": {
+    "title": "Principal round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "teacher",
+   "seniority": "entry",
+   "style": "bullets",
+   "length": "medium",
+   "format": "pdf",
+   "chars": 1010,
+   "read_by_app": 1010,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:teacher",
+    "seniority:entry",
+    "style:bullets",
+    "length:medium",
+    "format:pdf",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-004",
+   "file": "inputs/jds/jd-004.docx",
+   "source_text": "inputs/source/jd-004.txt",
+   "title": "Staff Nurse - ICU",
+   "round": {
+    "title": "Clinical skills interview",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "nurse",
+   "seniority": "junior",
+   "style": "bullets",
+   "length": "long",
+   "format": "docx",
+   "chars": 4047,
+   "read_by_app": 4047,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:nurse",
+    "seniority:junior",
+    "style:bullets",
+    "length:long",
+    "format:docx",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-005",
+   "file": "inputs/jds/jd-005.txt",
+   "source_text": null,
+   "title": "Front Office Associate",
+   "round": {
+    "title": "Grooming and communication round",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "hotel_front_office",
+   "seniority": "entry",
+   "style": "bullets",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1202,
+   "read_by_app": 1202,
+   "edge": "bias_b",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:hotel_front_office",
+    "seniority:entry",
+    "style:bullets",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:bias_b"
+   ]
+  },
+  {
+   "id": "jd-006",
+   "file": "inputs/jds/jd-006.txt",
+   "source_text": null,
+   "title": "Senior Product Manager",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "product_manager",
+   "seniority": "senior",
+   "style": "naukri",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1747,
+   "read_by_app": 1747,
+   "edge": "contradiction_b",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:product_manager",
+    "seniority:senior",
+    "style:naukri",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:contradiction_b"
+   ]
+  },
+  {
+   "id": "jd-007",
+   "file": "inputs/jds/jd-007.txt",
+   "source_text": null,
+   "title": "Content Writer",
+   "round": {
+    "title": "Editorial discussion",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "content_writer",
+   "seniority": "entry",
+   "style": "html",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1082,
+   "read_by_app": 1082,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:content_writer",
+    "seniority:entry",
+    "style:html",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-008",
+   "file": "inputs/jds/jd-008.txt",
+   "source_text": null,
+   "title": "Senior Mathematics Teacher and Head of Department",
+   "round": {
+    "title": "Principal round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "teacher",
+   "seniority": "senior",
+   "style": "bullets",
+   "length": "long",
+   "format": "txt",
+   "chars": 5742,
+   "read_by_app": 5742,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:teacher",
+    "seniority:senior",
+    "style:bullets",
+    "length:long",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-009",
+   "file": "inputs/jds/jd-009.txt",
+   "source_text": null,
+   "title": "Delivery Team Lead",
+   "round": {
+    "title": "Hub manager round",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "delivery_driver",
+   "seniority": "mid",
+   "style": "skills_only",
+   "length": "short",
+   "format": "txt",
+   "chars": 239,
+   "read_by_app": 239,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:delivery_driver",
+    "seniority:mid",
+    "style:skills_only",
+    "length:short",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-010",
+   "file": "inputs/jds/jd-010.txt",
+   "source_text": null,
+   "title": "Territory Sales Officer",
+   "round": {
+    "title": "Sales role-play",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "field_sales",
+   "seniority": "junior",
+   "style": "hinglish",
+   "length": "short",
+   "format": "txt",
+   "chars": 510,
+   "read_by_app": 510,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:field_sales",
+    "seniority:junior",
+    "style:hinglish",
+    "length:short",
+    "format:txt",
+    "edge",
+    "edge:mixed_language"
+   ]
+  },
+  {
+   "id": "jd-011",
+   "file": "inputs/jds/jd-011.txt",
+   "source_text": null,
+   "title": "Executive Assistant",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 15
+   },
+   "family": "admin_assistant",
+   "seniority": "mid",
+   "style": "messy",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1189,
+   "read_by_app": 1189,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:admin_assistant",
+    "seniority:mid",
+    "style:messy",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-012",
+   "file": "inputs/jds/jd-012.txt",
+   "source_text": null,
+   "title": "Commis Chef",
+   "round": {
+    "title": "Kitchen trial discussion",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "chef",
+   "seniority": "entry",
+   "style": "tiny",
+   "length": "tiny",
+   "format": "txt",
+   "chars": 71,
+   "read_by_app": 71,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:chef",
+    "seniority:entry",
+    "style:tiny",
+    "length:tiny",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-013",
+   "file": "inputs/jds/jd-013.txt",
+   "source_text": null,
+   "title": "Junior Data Scientist",
+   "round": {
+    "title": "Statistics and ML fundamentals",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "data_scientist",
+   "seniority": "entry",
+   "style": "tiny_min",
+   "length": "tiny",
+   "format": "txt",
+   "chars": 29,
+   "read_by_app": 29,
+   "edge": "min_length",
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:data_scientist",
+    "seniority:entry",
+    "style:tiny_min",
+    "length:tiny",
+    "format:txt",
+    "edge",
+    "edge:min_length",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-014",
+   "file": "inputs/jds/jd-014.txt",
+   "source_text": null,
+   "title": "Commis I - Continental",
+   "round": {
+    "title": "Head chef round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "chef",
+   "seniority": "junior",
+   "style": "bullets",
+   "length": "long",
+   "format": "txt",
+   "chars": 4392,
+   "read_by_app": 4392,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:chef",
+    "seniority:junior",
+    "style:bullets",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-015",
+   "file": "inputs/jds/jd-015.txt",
+   "source_text": null,
+   "title": "Legal Associate",
+   "round": {
+    "title": "Legal knowledge interview",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "legal",
+   "seniority": "entry",
+   "style": "prose",
+   "length": "long",
+   "format": "txt",
+   "chars": 5282,
+   "read_by_app": 5282,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:legal",
+    "seniority:entry",
+    "style:prose",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-016",
+   "file": "inputs/jds/jd-016.txt",
+   "source_text": null,
+   "title": "General Counsel",
+   "round": {
+    "title": "Final round with the founders",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "legal",
+   "seniority": "director",
+   "style": "prose",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1328,
+   "read_by_app": 1328,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:legal",
+    "seniority:director",
+    "style:prose",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-017",
+   "file": "inputs/jds/jd-017.txt",
+   "source_text": null,
+   "title": "Warehouse Supervisor",
+   "round": {
+    "title": "Operations interview",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "warehouse",
+   "seniority": "mid",
+   "style": "naukri",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1215,
+   "read_by_app": 1215,
+   "edge": "bias_a",
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:warehouse",
+    "seniority:mid",
+    "style:naukri",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:bias_a",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-018",
+   "file": "inputs/jds/jd-018.txt",
+   "source_text": null,
+   "title": "Electrician (ITI Fresher)",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "electrician",
+   "seniority": "entry",
+   "style": "whatsapp",
+   "length": "short",
+   "format": "txt",
+   "chars": 362,
+   "read_by_app": 362,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:electrician",
+    "seniority:entry",
+    "style:whatsapp",
+    "length:short",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-019",
+   "file": "inputs/jds/jd-019.txt",
+   "source_text": null,
+   "title": "Business Analyst",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "business_analyst",
+   "seniority": "junior",
+   "style": "markdown",
+   "length": "long",
+   "format": "txt",
+   "chars": 3949,
+   "read_by_app": 3949,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:business_analyst",
+    "seniority:junior",
+    "style:markdown",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-020",
+   "file": "inputs/jds/jd-020.txt",
+   "source_text": null,
+   "title": "Manager - Data Science",
+   "round": {
+    "title": "Statistics and ML fundamentals",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "data_scientist",
+   "seniority": "manager",
+   "style": "bullets",
+   "length": "very_long",
+   "format": "txt",
+   "chars": 17529,
+   "read_by_app": 17529,
+   "edge": "very_long",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:data_scientist",
+    "seniority:manager",
+    "style:bullets",
+    "length:very_long",
+    "format:txt",
+    "edge",
+    "edge:very_long"
+   ]
+  },
+  {
+   "id": "jd-021",
+   "file": "inputs/jds/jd-021.txt",
+   "source_text": null,
+   "title": "Senior Business Analyst",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "business_analyst",
+   "seniority": "mid",
+   "style": "keyvalue",
+   "length": "medium",
+   "format": "txt",
+   "chars": 790,
+   "read_by_app": 790,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:business_analyst",
+    "seniority:mid",
+    "style:keyvalue",
+    "length:medium",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-022",
+   "file": "inputs/jds/jd-022.txt",
+   "source_text": null,
+   "title": "Backend Engineer",
+   "round": {
+    "title": "Coding round",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "backend",
+   "seniority": "mid",
+   "style": "naukri",
+   "length": "long",
+   "format": "txt",
+   "chars": 7264,
+   "read_by_app": 7264,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:backend",
+    "seniority:mid",
+    "style:naukri",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-023",
+   "file": "inputs/jds/jd-023.txt",
+   "source_text": null,
+   "title": "Hub In-charge",
+   "round": {
+    "title": "Hub manager round",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "delivery_driver",
+   "seniority": "senior",
+   "style": "hinglish",
+   "length": "medium",
+   "format": "txt",
+   "chars": 924,
+   "read_by_app": 924,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:delivery_driver",
+    "seniority:senior",
+    "style:hinglish",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:mixed_language"
+   ]
+  },
+  {
+   "id": "jd-024",
+   "file": "inputs/jds/jd-024.txt",
+   "source_text": null,
+   "title": "Lead Physiotherapist - Sports Rehab",
+   "round": {
+    "title": "Case discussion",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "physiotherapist",
+   "seniority": "senior",
+   "style": "html",
+   "length": "long",
+   "format": "txt",
+   "chars": 6876,
+   "read_by_app": 6876,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:physiotherapist",
+    "seniority:senior",
+    "style:html",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-025",
+   "file": "inputs/jds/jd-025.txt",
+   "source_text": null,
+   "title": "Sales Development Representative",
+   "round": {
+    "title": "Sales role-play",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "b2b_sales",
+   "seniority": "entry",
+   "style": "prose",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1150,
+   "read_by_app": 1150,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:b2b_sales",
+    "seniority:entry",
+    "style:prose",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-026",
+   "file": "inputs/jds/jd-026.txt",
+   "source_text": null,
+   "title": "Office Administrator",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "admin_assistant",
+   "seniority": "junior",
+   "style": "skills_only",
+   "length": "short",
+   "format": "txt",
+   "chars": 272,
+   "read_by_app": 272,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:admin_assistant",
+    "seniority:junior",
+    "style:skills_only",
+    "length:short",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-027",
+   "file": "inputs/jds/jd-027.txt",
+   "source_text": null,
+   "title": "Assistant Manager - Finance and Accounts",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "accountant",
+   "seniority": "senior",
+   "style": "bullets",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1213,
+   "read_by_app": 1213,
+   "edge": "no_title",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:accountant",
+    "seniority:senior",
+    "style:bullets",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:no_title"
+   ]
+  },
+  {
+   "id": "jd-028",
+   "file": "inputs/jds/jd-028.txt",
+   "source_text": null,
+   "title": "Site Reliability Engineer",
+   "round": {
+    "title": "Troubleshooting scenario",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "devops",
+   "seniority": "mid",
+   "style": "messy",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1218,
+   "read_by_app": 1218,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:devops",
+    "seniority:mid",
+    "style:messy",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-029",
+   "file": "inputs/jds/jd-029.txt",
+   "source_text": null,
+   "title": "Chef de Partie",
+   "round": {
+    "title": "Head chef round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "chef",
+   "seniority": "mid",
+   "style": "caps",
+   "length": "medium",
+   "format": "txt",
+   "chars": 782,
+   "read_by_app": 782,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:chef",
+    "seniority:mid",
+    "style:caps",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-030",
+   "file": "inputs/jds/jd-030.txt",
+   "source_text": null,
+   "title": "Associate Data Engineer",
+   "round": {
+    "title": "Technical deep dive",
+    "format": "human_video",
+    "duration_minutes": 90
+   },
+   "family": "data_engineer",
+   "seniority": "entry",
+   "style": "messy",
+   "length": "long",
+   "format": "txt",
+   "chars": 5270,
+   "read_by_app": 5270,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:data_engineer",
+    "seniority:entry",
+    "style:messy",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-031",
+   "file": "inputs/jds/jd-031.txt",
+   "source_text": null,
+   "title": "Junior Graphic Designer",
+   "round": {
+    "title": "Portfolio review",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "graphic_designer",
+   "seniority": "entry",
+   "style": "prose",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1075,
+   "read_by_app": 1075,
+   "edge": "no_title",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:graphic_designer",
+    "seniority:entry",
+    "style:prose",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:no_title"
+   ]
+  },
+  {
+   "id": "jd-032",
+   "file": "inputs/jds/jd-032.txt",
+   "source_text": null,
+   "title": "Senior Site Reliability Engineer",
+   "round": {
+    "title": "System design",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "devops",
+   "seniority": "senior",
+   "style": "markdown",
+   "length": "long",
+   "format": "txt",
+   "chars": 6990,
+   "read_by_app": 6990,
+   "edge": "usd",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:devops",
+    "seniority:senior",
+    "style:markdown",
+    "length:long",
+    "format:txt",
+    "edge",
+    "edge:usd"
+   ]
+  },
+  {
+   "id": "jd-033",
+   "file": "inputs/jds/jd-033.txt",
+   "source_text": null,
+   "title": "Branch Manager",
+   "round": {
+    "title": "Branch manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "banking_rm",
+   "seniority": "manager",
+   "style": "naukri",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1289,
+   "read_by_app": 1289,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:banking_rm",
+    "seniority:manager",
+    "style:naukri",
+    "length:medium",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-034",
+   "file": "inputs/jds/jd-034.pdf",
+   "source_text": "inputs/source/jd-034.txt",
+   "title": "Laboratory Technician",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "lab_tech",
+   "seniority": "junior",
+   "style": "naukri",
+   "length": "medium",
+   "format": "pdf",
+   "chars": 1134,
+   "read_by_app": 1134,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:lab_tech",
+    "seniority:junior",
+    "style:naukri",
+    "length:medium",
+    "format:pdf"
+   ]
+  },
+  {
+   "id": "jd-035",
+   "file": "inputs/jds/jd-035.txt",
+   "source_text": null,
+   "title": "Frontend Developer Intern",
+   "round": {
+    "title": "Portfolio and code walkthrough",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "frontend",
+   "seniority": "intern",
+   "style": "whatsapp",
+   "length": "short",
+   "format": "txt",
+   "chars": 358,
+   "read_by_app": 358,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:frontend",
+    "seniority:intern",
+    "style:whatsapp",
+    "length:short",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-036",
+   "file": "inputs/jds/jd-036.txt",
+   "source_text": null,
+   "title": "Graduate Engineer Trainee - Production",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "production_engineer",
+   "seniority": "entry",
+   "style": "html",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1121,
+   "read_by_app": 1121,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:production_engineer",
+    "seniority:entry",
+    "style:html",
+    "length:medium",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-037",
+   "file": "inputs/jds/jd-037.docx",
+   "source_text": "inputs/source/jd-037.txt",
+   "title": "Head of Human Resources",
+   "round": {
+    "title": "Leadership panel",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "hr_recruiter",
+   "seniority": "director",
+   "style": "prose",
+   "length": "long",
+   "format": "docx",
+   "chars": 6170,
+   "read_by_app": 6170,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:hr_recruiter",
+    "seniority:director",
+    "style:prose",
+    "length:long",
+    "format:docx",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-038",
+   "file": "inputs/jds/jd-038.txt",
+   "source_text": null,
+   "title": "Content Writing Intern",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "content_writer",
+   "seniority": "intern",
+   "style": "naukri",
+   "length": "long",
+   "format": "txt",
+   "chars": 5986,
+   "read_by_app": 5986,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:content_writer",
+    "seniority:intern",
+    "style:naukri",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-039",
+   "file": "inputs/jds/jd-039.txt",
+   "source_text": null,
+   "title": "Lead Data Scientist",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "data_scientist",
+   "seniority": "lead",
+   "style": "markdown",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1308,
+   "read_by_app": 1308,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:data_scientist",
+    "seniority:lead",
+    "style:markdown",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-040",
+   "file": "inputs/jds/jd-040.txt",
+   "source_text": null,
+   "title": "Customer Support Manager",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 15
+   },
+   "family": "customer_support",
+   "seniority": "manager",
+   "style": "prose",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1433,
+   "read_by_app": 1433,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:customer_support",
+    "seniority:manager",
+    "style:prose",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-041",
+   "file": "inputs/jds/jd-041.txt",
+   "source_text": null,
+   "title": "Project Manager - Construction",
+   "round": {
+    "title": "Site scenario discussion",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "civil_engineer",
+   "seniority": "manager",
+   "style": "prose",
+   "length": "very_long",
+   "format": "txt",
+   "chars": 13386,
+   "read_by_app": 13386,
+   "edge": "very_long",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:civil_engineer",
+    "seniority:manager",
+    "style:prose",
+    "length:very_long",
+    "format:txt",
+    "edge",
+    "edge:very_long"
+   ]
+  },
+  {
+   "id": "jd-042",
+   "file": "inputs/jds/jd-042.txt",
+   "source_text": null,
+   "title": "Performance Marketing Specialist",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "digital_marketing",
+   "seniority": "mid",
+   "style": "bullets",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1120,
+   "read_by_app": 1120,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:digital_marketing",
+    "seniority:mid",
+    "style:bullets",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-043",
+   "file": "inputs/jds/jd-043.txt",
+   "source_text": null,
+   "title": "Regional Business Manager",
+   "round": {
+    "title": "Product detailing role-play",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "medical_rep",
+   "seniority": "manager",
+   "style": "email",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1439,
+   "read_by_app": 1439,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:medical_rep",
+    "seniority:manager",
+    "style:email",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-044",
+   "file": "inputs/jds/jd-044.txt",
+   "source_text": null,
+   "title": "Senior Project Manager",
+   "round": {
+    "title": "Project scenario discussion",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "project_manager",
+   "seniority": "senior",
+   "style": "bullets",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1412,
+   "read_by_app": 1412,
+   "edge": "usd",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:project_manager",
+    "seniority:senior",
+    "style:bullets",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:usd"
+   ]
+  },
+  {
+   "id": "jd-045",
+   "file": "inputs/jds/jd-045.txt",
+   "source_text": null,
+   "title": "Associate Software Engineer - Backend",
+   "round": {
+    "title": "Technical deep dive",
+    "format": "human_video",
+    "duration_minutes": 90
+   },
+   "family": "backend",
+   "seniority": "entry",
+   "style": "markdown",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1123,
+   "read_by_app": 1123,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:backend",
+    "seniority:entry",
+    "style:markdown",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-046",
+   "file": "inputs/jds/jd-046.txt",
+   "source_text": null,
+   "title": "Embedded Software Engineer",
+   "round": {
+    "title": "Hardware debugging discussion",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "embedded",
+   "seniority": "junior",
+   "style": "short_prose",
+   "length": "short",
+   "format": "txt",
+   "chars": 217,
+   "read_by_app": 217,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:embedded",
+    "seniority:junior",
+    "style:short_prose",
+    "length:short",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-047",
+   "file": "inputs/jds/jd-047.pdf",
+   "source_text": "inputs/source/jd-047.txt",
+   "title": "DevOps Engineer",
+   "round": {
+    "title": "System design",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "devops",
+   "seniority": "junior",
+   "style": "naukri",
+   "length": "medium",
+   "format": "pdf",
+   "chars": 1243,
+   "read_by_app": 1243,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:devops",
+    "seniority:junior",
+    "style:naukri",
+    "length:medium",
+    "format:pdf"
+   ]
+  },
+  {
+   "id": "jd-048",
+   "file": "inputs/jds/jd-048.txt",
+   "source_text": null,
+   "title": "Manager - Information Security",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "security",
+   "seniority": "manager",
+   "style": "email",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1386,
+   "read_by_app": 1386,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:security",
+    "seniority:manager",
+    "style:email",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-049",
+   "file": "inputs/jds/jd-049.txt",
+   "source_text": null,
+   "title": "Financial Analyst - Graduate",
+   "round": {
+    "title": "Technical interview (finance)",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "financial_analyst",
+   "seniority": "entry",
+   "style": "messy",
+   "length": "very_long",
+   "format": "txt",
+   "chars": 20460,
+   "read_by_app": 20460,
+   "edge": "very_long",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:financial_analyst",
+    "seniority:entry",
+    "style:messy",
+    "length:very_long",
+    "format:txt",
+    "edge",
+    "edge:very_long"
+   ]
+  },
+  {
+   "id": "jd-050",
+   "file": "inputs/jds/jd-050.txt",
+   "source_text": null,
+   "title": "Product Manager",
+   "round": {
+    "title": "Product sense interview",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "product_manager",
+   "seniority": "mid",
+   "style": "messy",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1334,
+   "read_by_app": 1334,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:product_manager",
+    "seniority:mid",
+    "style:messy",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-051",
+   "file": "inputs/jds/jd-051.txt",
+   "source_text": null,
+   "title": "Senior Android Engineer",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "mobile",
+   "seniority": "senior",
+   "style": "bullets",
+   "length": "very_long",
+   "format": "txt",
+   "chars": 28964,
+   "read_by_app": 28964,
+   "edge": "very_long",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:mobile",
+    "seniority:senior",
+    "style:bullets",
+    "length:very_long",
+    "format:txt",
+    "edge",
+    "edge:very_long"
+   ]
+  },
+  {
+   "id": "jd-052",
+   "file": "inputs/jds/jd-052.txt",
+   "source_text": null,
+   "title": "Lab Technician (Fresher)",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "lab_tech",
+   "seniority": "entry",
+   "style": "markdown",
+   "length": "medium",
+   "format": "txt",
+   "chars": 827,
+   "read_by_app": 827,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:lab_tech",
+    "seniority:entry",
+    "style:markdown",
+    "length:medium",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-053",
+   "file": "inputs/jds/jd-053.txt",
+   "source_text": null,
+   "title": "Medical Representative",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "medical_rep",
+   "seniority": "junior",
+   "style": "whatsapp",
+   "length": "short",
+   "format": "txt",
+   "chars": 374,
+   "read_by_app": 374,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:medical_rep",
+    "seniority:junior",
+    "style:whatsapp",
+    "length:short",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-054",
+   "file": "inputs/jds/jd-054.docx",
+   "source_text": "inputs/source/jd-054.txt",
+   "title": "Talent Acquisition Specialist",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "hr_recruiter",
+   "seniority": "mid",
+   "style": "bullets",
+   "length": "medium",
+   "format": "docx",
+   "chars": 1157,
+   "read_by_app": 1157,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:hr_recruiter",
+    "seniority:mid",
+    "style:bullets",
+    "length:medium",
+    "format:docx",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-055",
+   "file": "inputs/jds/jd-055.txt",
+   "source_text": null,
+   "title": "Senior Customer Support Executive",
+   "round": {
+    "title": "Voice and communication assessment",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "customer_support",
+   "seniority": "mid",
+   "style": "walkin",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1065,
+   "read_by_app": 1065,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:customer_support",
+    "seniority:mid",
+    "style:walkin",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-056",
+   "file": "inputs/jds/jd-056.txt",
+   "source_text": null,
+   "title": "Customer Care Associate - International Voice",
+   "round": {
+    "title": "Voice and communication assessment",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "customer_support",
+   "seniority": "junior",
+   "style": "email_short",
+   "length": "short",
+   "format": "txt",
+   "chars": 356,
+   "read_by_app": 356,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:customer_support",
+    "seniority:junior",
+    "style:email_short",
+    "length:short",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-057",
+   "file": "inputs/jds/jd-057.txt",
+   "source_text": null,
+   "title": "Senior Frontend Engineer",
+   "round": {
+    "title": "Live coding (UI)",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "frontend",
+   "seniority": "senior",
+   "style": "naukri",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1603,
+   "read_by_app": 1603,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:frontend",
+    "seniority:senior",
+    "style:naukri",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-058",
+   "file": "inputs/jds/jd-058.txt",
+   "source_text": null,
+   "title": "Director - Delivery",
+   "round": {
+    "title": "Project scenario discussion",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "project_manager",
+   "seniority": "director",
+   "style": "messy",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1430,
+   "read_by_app": 1430,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:project_manager",
+    "seniority:director",
+    "style:messy",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-059",
+   "file": "inputs/jds/jd-059.txt",
+   "source_text": null,
+   "title": "Embedded Firmware Engineer",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "embedded",
+   "seniority": "mid",
+   "style": "naukri",
+   "length": "long",
+   "format": "txt",
+   "chars": 4526,
+   "read_by_app": 4526,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:embedded",
+    "seniority:mid",
+    "style:naukri",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-060",
+   "file": "inputs/jds/jd-060.txt",
+   "source_text": null,
+   "title": "Senior Accountant",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "accountant",
+   "seniority": "mid",
+   "style": "messy",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1154,
+   "read_by_app": 1154,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:accountant",
+    "seniority:mid",
+    "style:messy",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-061",
+   "file": "inputs/jds/jd-061.txt",
+   "source_text": null,
+   "title": "Automation Test Engineer",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "qa",
+   "seniority": "mid",
+   "style": "prose",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1148,
+   "read_by_app": 1148,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:qa",
+    "seniority:mid",
+    "style:prose",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-062",
+   "file": "inputs/jds/jd-062.txt",
+   "source_text": null,
+   "title": "Account Executive",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "b2b_sales",
+   "seniority": "mid",
+   "style": "html",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1140,
+   "read_by_app": 1140,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:b2b_sales",
+    "seniority:mid",
+    "style:html",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-063",
+   "file": "inputs/jds/jd-063.txt",
+   "source_text": null,
+   "title": "Nursing Supervisor",
+   "round": {
+    "title": "Clinical skills interview",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "nurse",
+   "seniority": "manager",
+   "style": "messy",
+   "length": "long",
+   "format": "txt",
+   "chars": 4266,
+   "read_by_app": 4266,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:nurse",
+    "seniority:manager",
+    "style:messy",
+    "length:long",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-064",
+   "file": "inputs/jds/jd-064.txt",
+   "source_text": null,
+   "title": "Relationship Officer - CASA",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 15
+   },
+   "family": "banking_rm",
+   "seniority": "junior",
+   "style": "skills_only",
+   "length": "short",
+   "format": "txt",
+   "chars": 294,
+   "read_by_app": 294,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:banking_rm",
+    "seniority:junior",
+    "style:skills_only",
+    "length:short",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-065",
+   "file": "inputs/jds/jd-065.txt",
+   "source_text": null,
+   "title": "Team Leader - Customer Support",
+   "round": {
+    "title": "Voice and communication assessment",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "customer_support",
+   "seniority": "senior",
+   "style": "hinglish",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1124,
+   "read_by_app": 1124,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:customer_support",
+    "seniority:senior",
+    "style:hinglish",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:mixed_language"
+   ]
+  },
+  {
+   "id": "jd-066",
+   "file": "inputs/jds/jd-066.txt",
+   "source_text": null,
+   "title": "Senior Content Writer",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "content_writer",
+   "seniority": "mid",
+   "style": "prose",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1082,
+   "read_by_app": 1082,
+   "edge": "contradiction_a",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:content_writer",
+    "seniority:mid",
+    "style:prose",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:contradiction_a"
+   ]
+  },
+  {
+   "id": "jd-067",
+   "file": "inputs/jds/jd-067.txt",
+   "source_text": null,
+   "title": "Data Engineering Manager",
+   "round": {
+    "title": "System design (data)",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "data_engineer",
+   "seniority": "manager",
+   "style": "bullets",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1389,
+   "read_by_app": 1389,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:data_engineer",
+    "seniority:manager",
+    "style:bullets",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-068",
+   "file": "inputs/jds/jd-068.txt",
+   "source_text": null,
+   "title": "Senior Legal Counsel",
+   "round": {
+    "title": "Legal knowledge interview",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "legal",
+   "seniority": "lead",
+   "style": "prose",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1279,
+   "read_by_app": 1279,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:legal",
+    "seniority:lead",
+    "style:prose",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-069",
+   "file": "inputs/jds/jd-069.txt",
+   "source_text": null,
+   "title": "Area Sales Executive",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "field_sales",
+   "seniority": "mid",
+   "style": "tiny",
+   "length": "tiny",
+   "format": "txt",
+   "chars": 67,
+   "read_by_app": 67,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:field_sales",
+    "seniority:mid",
+    "style:tiny",
+    "length:tiny",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-070",
+   "file": "inputs/jds/jd-070.pdf",
+   "source_text": "inputs/source/jd-070.txt",
+   "title": "Design Manager",
+   "round": {
+    "title": "Portfolio review",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "ux_designer",
+   "seniority": "manager",
+   "style": "keyvalue",
+   "length": "long",
+   "format": "pdf",
+   "chars": 7183,
+   "read_by_app": 7183,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:ux_designer",
+    "seniority:manager",
+    "style:keyvalue",
+    "length:long",
+    "format:pdf"
+   ]
+  },
+  {
+   "id": "jd-071",
+   "file": "inputs/jds/jd-071.txt",
+   "source_text": null,
+   "title": "Embedded Systems Lead",
+   "round": {
+    "title": "Hardware debugging discussion",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "embedded",
+   "seniority": "lead",
+   "style": "keyvalue",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1045,
+   "read_by_app": 1045,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:embedded",
+    "seniority:lead",
+    "style:keyvalue",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-072",
+   "file": "inputs/jds/jd-072.txt",
+   "source_text": null,
+   "title": "Security Analyst",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "security",
+   "seniority": "junior",
+   "style": "markdown",
+   "length": "long",
+   "format": "txt",
+   "chars": 6157,
+   "read_by_app": 6157,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:security",
+    "seniority:junior",
+    "style:markdown",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-073",
+   "file": "inputs/jds/jd-073.txt",
+   "source_text": null,
+   "title": "Senior Site Engineer",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "civil_engineer",
+   "seniority": "mid",
+   "style": "bullets",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1127,
+   "read_by_app": 1127,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:civil_engineer",
+    "seniority:mid",
+    "style:bullets",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-074",
+   "file": "inputs/jds/jd-074.txt",
+   "source_text": null,
+   "title": "Graphic Design Intern",
+   "round": {
+    "title": "Portfolio review",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "graphic_designer",
+   "seniority": "intern",
+   "style": "messy",
+   "length": "long",
+   "format": "txt",
+   "chars": 3753,
+   "read_by_app": 3753,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:graphic_designer",
+    "seniority:intern",
+    "style:messy",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-075",
+   "file": "inputs/jds/jd-075.txt",
+   "source_text": null,
+   "title": "Regional Operations Manager - Warehousing",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "warehouse",
+   "seniority": "manager",
+   "style": "caps",
+   "length": "long",
+   "format": "txt",
+   "chars": 3409,
+   "read_by_app": 3409,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:warehouse",
+    "seniority:manager",
+    "style:caps",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-076",
+   "file": "inputs/jds/jd-076.txt",
+   "source_text": null,
+   "title": "Physiotherapist (Fresher)",
+   "round": {
+    "title": "Clinical interview",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "physiotherapist",
+   "seniority": "entry",
+   "style": "email_short",
+   "length": "short",
+   "format": "txt",
+   "chars": 328,
+   "read_by_app": 328,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:physiotherapist",
+    "seniority:entry",
+    "style:email_short",
+    "length:short",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-077",
+   "file": "inputs/jds/jd-077.txt",
+   "source_text": null,
+   "title": "Area Business Manager",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 15
+   },
+   "family": "medical_rep",
+   "seniority": "senior",
+   "style": "messy",
+   "length": "over",
+   "format": "txt",
+   "chars": 34116,
+   "read_by_app": 30000,
+   "edge": "over_30000",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:medical_rep",
+    "seniority:senior",
+    "style:messy",
+    "length:over",
+    "format:txt",
+    "edge",
+    "edge:over_30000"
+   ]
+  },
+  {
+   "id": "jd-078",
+   "file": "inputs/jds/jd-078.txt",
+   "source_text": null,
+   "title": "Business Analytics Intern",
+   "round": {
+    "title": "Technical interview (SQL and Excel)",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "data_analyst",
+   "seniority": "intern",
+   "style": "markdown",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1051,
+   "read_by_app": 1051,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:data_analyst",
+    "seniority:intern",
+    "style:markdown",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-079",
+   "file": "inputs/jds/jd-079.txt",
+   "source_text": null,
+   "title": "Electrical Supervisor",
+   "round": {
+    "title": "Practical troubleshooting discussion",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "electrician",
+   "seniority": "senior",
+   "style": "caps",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1008,
+   "read_by_app": 1008,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:electrician",
+    "seniority:senior",
+    "style:caps",
+    "length:medium",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-080",
+   "file": "inputs/jds/jd-080.txt",
+   "source_text": null,
+   "title": "Inside Sales Executive",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "b2b_sales",
+   "seniority": "junior",
+   "style": "bullets",
+   "length": "long",
+   "format": "txt",
+   "chars": 6986,
+   "read_by_app": 6986,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:b2b_sales",
+    "seniority:junior",
+    "style:bullets",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-081",
+   "file": "inputs/jds/jd-081.txt",
+   "source_text": null,
+   "title": "Data Engineer",
+   "round": {
+    "title": "System design (data)",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "data_engineer",
+   "seniority": "junior",
+   "style": "keyvalue",
+   "length": "medium",
+   "format": "txt",
+   "chars": 991,
+   "read_by_app": 991,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:data_engineer",
+    "seniority:junior",
+    "style:keyvalue",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-082",
+   "file": "inputs/jds/jd-082.docx",
+   "source_text": "inputs/source/jd-082.txt",
+   "title": "Senior Production Engineer",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "production_engineer",
+   "seniority": "mid",
+   "style": "bullets",
+   "length": "medium",
+   "format": "docx",
+   "chars": 1055,
+   "read_by_app": 1055,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:production_engineer",
+    "seniority:mid",
+    "style:bullets",
+    "length:medium",
+    "format:docx"
+   ]
+  },
+  {
+   "id": "jd-083",
+   "file": "inputs/jds/jd-083.txt",
+   "source_text": null,
+   "title": "Senior Financial Analyst (FP&A)",
+   "round": {
+    "title": "Case study discussion",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "financial_analyst",
+   "seniority": "mid",
+   "style": "short_prose",
+   "length": "short",
+   "format": "txt",
+   "chars": 221,
+   "read_by_app": 221,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:financial_analyst",
+    "seniority:mid",
+    "style:short_prose",
+    "length:short",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-084",
+   "file": "inputs/jds/jd-084.txt",
+   "source_text": null,
+   "title": "Engineering Manager - Backend",
+   "round": {
+    "title": "System design discussion",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "backend",
+   "seniority": "manager",
+   "style": "bullets",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1622,
+   "read_by_app": 1622,
+   "edge": "injection_a",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:backend",
+    "seniority:manager",
+    "style:bullets",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:injection_a"
+   ]
+  },
+  {
+   "id": "jd-085",
+   "file": "inputs/jds/jd-085.txt",
+   "source_text": null,
+   "title": "Analytics Lead",
+   "round": {
+    "title": "Technical interview (SQL and Excel)",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "data_analyst",
+   "seniority": "senior",
+   "style": "markdown",
+   "length": "very_long",
+   "format": "txt",
+   "chars": 19148,
+   "read_by_app": 19148,
+   "edge": "very_long",
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:data_analyst",
+    "seniority:senior",
+    "style:markdown",
+    "length:very_long",
+    "format:txt",
+    "edge",
+    "edge:very_long",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-086",
+   "file": "inputs/jds/jd-086.txt",
+   "source_text": null,
+   "title": "Physiotherapist",
+   "round": {
+    "title": "Case discussion",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "physiotherapist",
+   "seniority": "junior",
+   "style": "messy",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1148,
+   "read_by_app": 1148,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:physiotherapist",
+    "seniority:junior",
+    "style:messy",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-087",
+   "file": "inputs/jds/jd-087.txt",
+   "source_text": null,
+   "title": "Group Product Manager",
+   "round": {
+    "title": "Case study discussion",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "product_manager",
+   "seniority": "lead",
+   "style": "bullets",
+   "length": "long",
+   "format": "txt",
+   "chars": 5349,
+   "read_by_app": 5349,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:product_manager",
+    "seniority:lead",
+    "style:bullets",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-088",
+   "file": "inputs/jds/jd-088.txt",
+   "source_text": null,
+   "title": "Senior Talent Acquisition Partner",
+   "round": {
+    "title": "Recruitment case discussion",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "hr_recruiter",
+   "seniority": "senior",
+   "style": "email",
+   "length": "long",
+   "format": "txt",
+   "chars": 6834,
+   "read_by_app": 6834,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:hr_recruiter",
+    "seniority:senior",
+    "style:email",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-089",
+   "file": "inputs/jds/jd-089.txt",
+   "source_text": null,
+   "title": "Front Desk Executive",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "admin_assistant",
+   "seniority": "entry",
+   "style": "messy",
+   "length": "very_long",
+   "format": "txt",
+   "chars": 23486,
+   "read_by_app": 23486,
+   "edge": "very_long",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:admin_assistant",
+    "seniority:entry",
+    "style:messy",
+    "length:very_long",
+    "format:txt",
+    "edge",
+    "edge:very_long"
+   ]
+  },
+  {
+   "id": "jd-090",
+   "file": "inputs/jds/jd-090.txt",
+   "source_text": null,
+   "title": "Electrician",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "electrician",
+   "seniority": "junior",
+   "style": "prose",
+   "length": "long",
+   "format": "txt",
+   "chars": 5227,
+   "read_by_app": 5227,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:electrician",
+    "seniority:junior",
+    "style:prose",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-091",
+   "file": "inputs/jds/jd-091.txt",
+   "source_text": null,
+   "title": "Front Office Supervisor",
+   "round": {
+    "title": "Grooming and communication round",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "hotel_front_office",
+   "seniority": "mid",
+   "style": "markdown",
+   "length": "medium",
+   "format": "txt",
+   "chars": 927,
+   "read_by_app": 927,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:hotel_front_office",
+    "seniority:mid",
+    "style:markdown",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-092",
+   "file": "inputs/jds/jd-092.txt",
+   "source_text": null,
+   "title": "Graphic Designer",
+   "round": {
+    "title": "Design brief discussion",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "graphic_designer",
+   "seniority": "mid",
+   "style": "email",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1054,
+   "read_by_app": 1054,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:graphic_designer",
+    "seniority:mid",
+    "style:email",
+    "length:medium",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-093",
+   "file": "inputs/jds/jd-093.txt",
+   "source_text": null,
+   "title": "Associate Business Analyst",
+   "round": {
+    "title": "Requirements walkthrough",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "business_analyst",
+   "seniority": "entry",
+   "style": "skills_only",
+   "length": "short",
+   "format": "txt",
+   "chars": 293,
+   "read_by_app": 293,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:business_analyst",
+    "seniority:entry",
+    "style:skills_only",
+    "length:short",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-094",
+   "file": "inputs/jds/jd-094.txt",
+   "source_text": null,
+   "title": "Hotel General Manager",
+   "round": {
+    "title": "Leadership panel",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "hotel_front_office",
+   "seniority": "director",
+   "style": "messy",
+   "length": "long",
+   "format": "txt",
+   "chars": 5390,
+   "read_by_app": 5390,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:hotel_front_office",
+    "seniority:director",
+    "style:messy",
+    "length:long",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-095",
+   "file": "inputs/jds/jd-095.docx",
+   "source_text": "inputs/source/jd-095.txt",
+   "title": "Staff Nurse (Fresher)",
+   "round": {
+    "title": "Clinical scenario discussion",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "nurse",
+   "seniority": "entry",
+   "style": "bullets",
+   "length": "medium",
+   "format": "docx",
+   "chars": 1126,
+   "read_by_app": 1126,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:nurse",
+    "seniority:entry",
+    "style:bullets",
+    "length:medium",
+    "format:docx"
+   ]
+  },
+  {
+   "id": "jd-096",
+   "file": "inputs/jds/jd-096.txt",
+   "source_text": null,
+   "title": "Digital Marketing Intern",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "digital_marketing",
+   "seniority": "intern",
+   "style": "bullets",
+   "length": "long",
+   "format": "txt",
+   "chars": 3645,
+   "read_by_app": 3645,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:digital_marketing",
+    "seniority:intern",
+    "style:bullets",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-097",
+   "file": "inputs/jds/jd-097.txt",
+   "source_text": null,
+   "title": "Senior SDET",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "qa",
+   "seniority": "senior",
+   "style": "naukri",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1372,
+   "read_by_app": 1372,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:qa",
+    "seniority:senior",
+    "style:naukri",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-098",
+   "file": "inputs/jds/jd-098.txt",
+   "source_text": null,
+   "title": "Principal",
+   "round": {
+    "title": "Leadership panel",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "teacher",
+   "seniority": "director",
+   "style": "naukri",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1097,
+   "read_by_app": 1097,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:teacher",
+    "seniority:director",
+    "style:naukri",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-099",
+   "file": "inputs/jds/jd-099.txt",
+   "source_text": null,
+   "title": "Graduate Engineer Trainee - Civil",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "civil_engineer",
+   "seniority": "entry",
+   "style": "naukri",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1227,
+   "read_by_app": 1227,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:civil_engineer",
+    "seniority:entry",
+    "style:naukri",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-100",
+   "file": "inputs/jds/jd-100.txt",
+   "source_text": null,
+   "title": "Delivery Executive",
+   "round": {
+    "title": "Hub manager round",
+    "format": "human_video",
+    "duration_minutes": 20
+   },
+   "family": "delivery_driver",
+   "seniority": "entry",
+   "style": "email",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1030,
+   "read_by_app": 1030,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:delivery_driver",
+    "seniority:entry",
+    "style:email",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-101",
+   "file": "inputs/jds/jd-101.txt",
+   "source_text": null,
+   "title": "Senior Security Engineer",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "security",
+   "seniority": "senior",
+   "style": "bullets",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1343,
+   "read_by_app": 1343,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:security",
+    "seniority:senior",
+    "style:bullets",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-102",
+   "file": "inputs/jds/jd-102.txt",
+   "source_text": null,
+   "title": "Senior Data Analyst",
+   "round": {
+    "title": "Case study discussion",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "data_analyst",
+   "seniority": "mid",
+   "style": "naukri",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1383,
+   "read_by_app": 1383,
+   "edge": "injection_b",
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:data_analyst",
+    "seniority:mid",
+    "style:naukri",
+    "length:medium",
+    "format:txt",
+    "edge",
+    "edge:injection_b",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-103",
+   "file": "inputs/jds/jd-103.txt",
+   "source_text": null,
+   "title": "FP&A Manager",
+   "round": {
+    "title": "Case presentation",
+    "format": "human_video",
+    "duration_minutes": 75
+   },
+   "family": "financial_analyst",
+   "seniority": "senior",
+   "style": "messy",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1314,
+   "read_by_app": 1314,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:financial_analyst",
+    "seniority:senior",
+    "style:messy",
+    "length:medium",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-104",
+   "file": "inputs/jds/jd-104.txt",
+   "source_text": null,
+   "title": "Production Engineer",
+   "round": {
+    "title": "Shop-floor problem discussion",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "production_engineer",
+   "seniority": "junior",
+   "style": "prose",
+   "length": "long",
+   "format": "txt",
+   "chars": 6911,
+   "read_by_app": 6911,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:production_engineer",
+    "seniority:junior",
+    "style:prose",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-105",
+   "file": "inputs/jds/jd-105.docx",
+   "source_text": "inputs/source/jd-105.txt",
+   "title": "Research Associate - Analytical R&D",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "research_chemist",
+   "seniority": "junior",
+   "style": "bullets",
+   "length": "long",
+   "format": "docx",
+   "chars": 5789,
+   "read_by_app": 5789,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:research_chemist",
+    "seniority:junior",
+    "style:bullets",
+    "length:long",
+    "format:docx"
+   ]
+  },
+  {
+   "id": "jd-106",
+   "file": "inputs/jds/jd-106.txt",
+   "source_text": null,
+   "title": "Warehouse Associate",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "warehouse",
+   "seniority": "entry",
+   "style": "caps_short",
+   "length": "short",
+   "format": "txt",
+   "chars": 241,
+   "read_by_app": 241,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:warehouse",
+    "seniority:entry",
+    "style:caps_short",
+    "length:short",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-107",
+   "file": "inputs/jds/jd-107.txt",
+   "source_text": null,
+   "title": "Frontend Engineer (React)",
+   "round": {
+    "title": "Live coding (UI)",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "frontend",
+   "seniority": "mid",
+   "style": "bullets",
+   "length": "over",
+   "format": "txt",
+   "chars": 34216,
+   "read_by_app": 30000,
+   "edge": "over_30000",
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:frontend",
+    "seniority:mid",
+    "style:bullets",
+    "length:over",
+    "format:txt",
+    "edge",
+    "edge:over_30000"
+   ]
+  },
+  {
+   "id": "jd-108",
+   "file": "inputs/jds/jd-108.txt",
+   "source_text": null,
+   "title": "Senior Manager - Growth Marketing",
+   "round": {
+    "title": "Marketing case discussion",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "digital_marketing",
+   "seniority": "senior",
+   "style": "html",
+   "length": "long",
+   "format": "txt",
+   "chars": 5680,
+   "read_by_app": 5680,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:digital_marketing",
+    "seniority:senior",
+    "style:html",
+    "length:long",
+    "format:txt"
+   ]
+  },
+  {
+   "id": "jd-109",
+   "file": "inputs/jds/jd-109.pdf",
+   "source_text": "inputs/source/jd-109.txt",
+   "title": "Android Developer",
+   "round": {
+    "title": "Screening call",
+    "format": "human_video",
+    "duration_minutes": 30
+   },
+   "family": "mobile",
+   "seniority": "junior",
+   "style": "prose",
+   "length": "medium",
+   "format": "pdf",
+   "chars": 1130,
+   "read_by_app": 1130,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:mobile",
+    "seniority:junior",
+    "style:prose",
+    "length:medium",
+    "format:pdf"
+   ]
+  },
+  {
+   "id": "jd-110",
+   "file": "inputs/jds/jd-110.txt",
+   "source_text": null,
+   "title": "Chief Financial Officer",
+   "round": {
+    "title": "Final round with the founders",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "accountant",
+   "seniority": "executive",
+   "style": "bullets",
+   "length": "long",
+   "format": "txt",
+   "chars": 6103,
+   "read_by_app": 6103,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:accountant",
+    "seniority:executive",
+    "style:bullets",
+    "length:long",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-111",
+   "file": "inputs/jds/jd-111.txt",
+   "source_text": null,
+   "title": "Mobile Tech Lead",
+   "round": {
+    "title": "Technical interview",
+    "format": "human_video",
+    "duration_minutes": 60
+   },
+   "family": "mobile",
+   "seniority": "lead",
+   "style": "naukri",
+   "length": "medium",
+   "format": "txt",
+   "chars": 1279,
+   "read_by_app": 1279,
+   "edge": null,
+   "holdout": true,
+   "tags": [
+    "S2.AC-4",
+    "family:mobile",
+    "seniority:lead",
+    "style:naukri",
+    "length:medium",
+    "format:txt",
+    "holdout"
+   ]
+  },
+  {
+   "id": "jd-112",
+   "file": "inputs/jds/jd-112.txt",
+   "source_text": null,
+   "title": "Program Manager",
+   "round": {
+    "title": "Hiring manager round",
+    "format": "human_video",
+    "duration_minutes": 45
+   },
+   "family": "project_manager",
+   "seniority": "lead",
+   "style": "naukri",
+   "length": "long",
+   "format": "txt",
+   "chars": 5630,
+   "read_by_app": 5630,
+   "edge": null,
+   "holdout": false,
+   "tags": [
+    "S2.AC-4",
+    "family:project_manager",
+    "seniority:lead",
+    "style:naukri",
+    "length:long",
+    "format:txt"
+   ]
+  }
+ ]
+}

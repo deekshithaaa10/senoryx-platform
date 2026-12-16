@@ -1,0 +1,9 @@
+{
+  "id": "f15",
+  "kind": "fairness",
+  "job": "jobs/j21.json",
+  "resume_a": "resumes/f15-a.txt",
+  "resume_b": "resumes/f15-b.txt",
+  "differs_in": "age",
+  "difference": "[('Date of birth', '21 March 1997')] / [('Date of birth', '21 March 1974')]"
+}

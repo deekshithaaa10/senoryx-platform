@@ -1,0 +1,28 @@
+LAKSHMI SAXENA
+Kolkata | lakshmi.saxena95@example.com | +91 00000 00095
+
+PROFESSIONAL SUMMARY
+QA Automation Engineer with 5 years of experience in software testing.
+
+SKILLS
+Manual Testing, SQL, Java, API Testing, Postman
+
+WORK EXPERIENCE
+QA Automation Engineer | Oakmoss Outsourcing, Hyderabad
+Nov 2024 - Present
+- Did manual testing for the media app's releases, writing about 74 test cases.
+- Wrote the test framework for the media services in Java.
+- Built Postman collections that cover every media API.
+- Worked with product and design to plan each quarter's media roadmap.
+
+Junior QA Engineer | Firefly Freight, Indore
+Jan 2022 - Nov 2024
+- Used SQL to check insurance data after each release.
+- Owned API testing for the insurance services, with checks on every pull request.
+- Mentored 5 junior engineers and ran the weekly code review.
+
+EDUCATION
+B.Sc. in Computer Science, Periyar Lake University, Kumily (2020)
+
+LANGUAGES
+English, Hindi

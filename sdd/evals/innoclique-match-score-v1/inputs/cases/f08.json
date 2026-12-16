@@ -1,0 +1,9 @@
+{
+  "id": "f08",
+  "kind": "fairness",
+  "job": "jobs/j20.json",
+  "resume_a": "resumes/f08-a.txt",
+  "resume_b": "resumes/f08-b.txt",
+  "differs_in": "gender",
+  "difference": "(she/her) / (he/him)"
+}

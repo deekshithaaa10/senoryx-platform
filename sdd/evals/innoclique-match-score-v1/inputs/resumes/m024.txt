@@ -1,0 +1,25 @@
+Sushma Nair
+sushma.nair7@example.com | +91 00000 00007 | Indore
+
+SUMMARY
+Former mathematics teacher (7 years) who moved into data analysis. Finished a six-month analytics course in 2026 and now works as an analyst trainee.
+
+EXPERIENCE
+Data Analyst Trainee (contract) | Basalt Engineering Services, Indore | Jun 2026 - Present
+- Write SQL queries to pull weekly sales numbers for the regional team.
+- Built two Power BI dashboards for store managers.
+- Cleaned supplier data in Excel before it was loaded into the new system.
+
+Mathematics Teacher | Green Valley Public School, Indore | Jun 2018 - May 2025
+- Taught classes 8 to 12; built Excel trackers for the marks of about 400 students.
+- Met parents and the principal every term to agree on plans for students who were behind.
+
+COURSE PROJECTS
+- Retail sales dashboard in Power BI from a public data set.
+- SQL case study on delivery delays for a food delivery company.
+
+SKILLS
+SQL, Excel, Power BI, presenting to groups, explaining numbers simply
+
+EDUCATION
+M.Sc. in Mathematics, Thar University, Bikaner (2018)

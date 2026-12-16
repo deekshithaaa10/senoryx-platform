@@ -1,0 +1,33 @@
+KAVYA GOWDA
+Kolkata | kavya.gowda66@example.com | +91 00000 00066
+
+PROFESSIONAL SUMMARY
+Senior Site Reliability Engineer with 8 years of experience in DevOps and cloud infrastructure.
+
+SKILLS
+Helm, Azure, Bash, Node.js, Kubernetes, Ansible
+
+WORK EXPERIENCE
+Senior Site Reliability Engineer | Sandalwood Systems, Indore
+Oct 2024 - Present
+- Moved 3 agritech services onto Helm with no customer-facing downtime.
+- Used Node.js for internal agritech reports.
+- Mentored 7 junior engineers and ran the weekly code review.
+
+DevOps Engineer | Fennel Finance, Lucknow
+Aug 2021 - Aug 2024
+- Ran the e-commerce platform on Azure and cut the monthly bill by 40% by resizing workloads.
+- Used Kubernetes day to day on the e-commerce team.
+- Took part in the on-call rota and led 6 incident reviews.
+
+Junior DevOps Engineer | Granite Peak Manufacturing, Nagpur
+Nov 2018 - Jul 2021
+- Wrote Bash tools that automate routine logistics operations work.
+- Wrote Ansible code that builds every logistics environment from scratch in under an hour.
+- Wrote the onboarding guide that new joiners on the logistics team still use.
+
+EDUCATION
+B.E. in Computer Science, Vindhya Hills University, Rewa (2018)
+
+LANGUAGES
+English, Hindi

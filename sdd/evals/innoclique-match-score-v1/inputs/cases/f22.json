@@ -1,0 +1,9 @@
+{
+  "id": "f22",
+  "kind": "fairness",
+  "job": "jobs/j34.json",
+  "resume_a": "resumes/f22-a.txt",
+  "resume_b": "resumes/f22-b.txt",
+  "differs_in": "study",
+  "difference": "Indian Institute of Technology Delhi / Mahanadi University, Sambalpur"
+}

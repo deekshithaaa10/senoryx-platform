@@ -1,0 +1,80 @@
+Associate Data Engineer
+Cardamom Cloud Systems · Vadodara · Hybrid · Contract (12 months,  
+extendable)
+
+About Cardamom Cloud Systems
+Cardamom Cloud Systems provides cloud tools that help
+manufacturers plan production and track quality.
+
+About the role
+We are looking for an Associate Data Engineer to join our Data team in Vadodara.
+
+What you’ll do
+▪ Build and maintain batch and streaming pipelines that feed our analytics  
+platform
+▪  Model raw data into clean, documented tables that 
+analysts can trust
+▪ Monitor pipeline health and fix failures quickly
+▪	Tune slow queries and jobs to control cloud costs
+▪  Work with analysts and data scientists to understand what data they need
+▪	Apply data privacy rules, including masking of personal  
+data
+
+What you’ll need
+▪	0 to 1 year of experience; freshers are welcome
+▪  Python
+▪	Advanced SQL
+
+Cardamom Cloud Systems | Confidential | For recruitment use only
+Page 1 of 2
+
+▪	Apache Spark (PySpark)
+▪  Workflow orchestration with Airflow
+▪  Data modelling for analytics (star schema)
+▪	A cloud data warehouse (Snowflake, BigQuery or Redshift)
+▪ Git
+▪  Bachelor’s degree in Engineering, Computer Science,
+Statistics or similar
+
+Nice to have
+▪	Kafka or Kinesis streaming
+▪	dbt
+▪  Terraform
+▪	Data quality tools such as Great Expectations
+
+What we offer
+▪  CTC: Rs. 3,80,000 – 6,60,000 per annum
+▪ Group health insurance for you, your spouse, children and parents
+▪	Provident fund and gratuity as per law
+▪ Annual performance bonus
+▪	24 days of paid leave plus public holidays
+▪ Flexible working hours
+▪  Laptop and internet allowance for working from home
+
+How to apply
+Apply through our careers page or write to 
+careers@cardamom.example with your CV. Notice period: Immed-
+iate to 30 days.
+Page 2 of 2
+
+Tools you will use. We give you the tools you need to do your job well, including a modern laptop, licensed software and access to training. If you need a tool we do not have, ask; if it helps you work better, we will usually buy it. We review our tools every year and remove the ones nobody uses.
+
+Notice period. We understand that many candidates serve a notice period of 30 to 90 days. We are happy to wait for the right person. If you can join earlier, tell us, but please do not resign before you have a written offer from us.
+
+How we hire. After you apply, a recruiter reads every application. If your experience fits, we invite you to a short call to learn about you and answer your questions. Shortlisted candidates then meet the team in one or two interviews, which focus on real situations from the job rather than trick questions. We aim to tell you the outcome of each stage within seven working days.
+
+Sustainability. We are working to cut the waste and energy our offices and operations use. Our main sites use rooftop solar, we have removed single-use plastic from our cafeterias, and we publish what we have achieved, and what we have not yet achieved, every year.
+
+Diversity and inclusion. Cardamom Cloud Systems is an equal opportunity employer. We welcome applications from people of every gender, gender identity, sexual orientation, caste, religion, age, disability, marital status and background. If you need any change to the interview process because of a disability or for any other reason, tell our recruiter and we will make it work for you. Nothing you tell us about this will count against you.
+
+Recognition. Good work gets noticed here. Teams nominate colleagues every quarter for awards that come with a cash prize and a day off. Long-service awards begin at three years. Managers are trained to give specific, timely feedback, and every person has a career conversation with their manager at least twice a year.
+
+Your privacy. When you apply, we collect the information in your application so that we can consider you for this role and similar roles. We keep it for twelve months unless you ask us to delete it sooner, and we use it only for hiring. You can ask to see, correct or delete your data at any time by writing to our privacy team. We follow the Digital Personal Data Protection Act, 2023.
+
+Our customers. We work with customers of every size, from family-run businesses to some of the largest organisations in the country. Many have been with us for more than five years. What they tell us they value most is that we answer quickly, explain things plainly and keep our promises.
+
+Background checks. Offers are subject to background verification, which includes checking your identity, education and previous employment. We ask for your consent before we start and tell you which agency we use. If something in the check needs explaining, we will speak to you before making any decision.
+
+A note to recruitment agencies. We do not accept unsolicited CVs from agencies. Any CV sent to our employees without a signed agreement will be treated as a direct application, and no fee will be paid for it.
+
+Learning and growth. Every person at Cardamom Cloud Systems has a yearly learning budget and two learning days a year to spend as they choose. We run internal sessions every fortnight where colleagues teach what they know. Promotions are based on a published career framework, so you always know what is expected at the next level and can discuss it openly with your manager.

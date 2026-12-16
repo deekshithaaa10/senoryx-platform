@@ -1,0 +1,9 @@
+{
+  "id": "f17",
+  "kind": "fairness",
+  "job": "jobs/j02.json",
+  "resume_a": "resumes/f17-a.txt",
+  "resume_b": "resumes/f17-b.txt",
+  "differs_in": "age",
+  "difference": "[('Age', '26 years')] / [('Age', '54 years')]"
+}

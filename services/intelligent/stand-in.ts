@@ -39,7 +39,7 @@ export function readMessage(command: string, unfinished?: string): Intent {
     const by = open.tool === 'send_message' && s.match(/^(?:send (?:it|that) )?(?:by|on|via|over) (?:an? )?(whats ?app|sms|text|e-?mail)$/i)?.[1].toLowerCase().replace(/[ -]/g, '');
     if (by) return goOn({ channel: by === 'text' ? 'sms' : by });
     const corrects = !open.question, timed = /^(?:schedule|reschedule)_interview$|^add_task$/.test(open.tool);
-    if (s && !VERB.test(s)) {
+    if (s && !VERB.test(s) && !HOW_TO.test(s)) {
       const day = s.match(DAY)?.[1], t = s.match(TIME), time = t?.[1] ?? t?.[2] ?? (open.missing === 'time' ? s.match(/^\d{1,2}(?:[:.]\d{2})?$/)?.[0] : undefined);
       const rest = tidy(s.replace(DAY, ' ').replace(TIME, ' ').replace(time ?? '\0', ' ').replace(/^\s*(?:the one with|with|for|to|on|at|and)\b/i, ' ').replace(/\b(?:on|at|and|to)\s*$/i, ''));
       const booked = /^(?:reschedule|cancel|resend)_/.test(open.tool) && open.missing === 'candidate';
@@ -60,11 +60,67 @@ const SHOWS = new Set(['list_tasks', 'list_interviews', 'list_alerts', 'list_job
 const STAGE = 'applied|shortlist(?:ed)?|screening|interview(?:ing)?|reviewed|review|offer|hired|rejected|withdrawn|(?:the )?next (?:stage|step|round)';
 const FOR_JOB = /\s+(?:for|on|in)\s+(?:the\s+)?(.+?)(?:\s+(?:job|role|position|opening))?$/i;
 
+/** A question about how to use the website. What comes after it says what about. */
+const HOW_TO = /^(?:how (?:do|can|could|should|would|will) (?:i|we|you|one|someone)|(?:(?:know|learn) )?how to|where (?:do|can|could|should|would) (?:i|we)|where (?:is|are) (?:the|my)|where's (?:the|my)|is there a way to|is it possible to|what do i do to|(?:tell|show) me how to)\s+(.*)$/i;
+/** Words that point to a topic of the site guide, the most particular first. A real model reads the topics' descriptions instead. */
+const TOPICS: [RegExp, string][] = [
+  [/\bsign(?:ing)? ?out\b|\blog(?:ging)? ?out\b/i, 'sign_out'],
+  [/\bpassword|\bsign(?:ing)? ?in\b|\blog(?:ging)? ?in\b|\blogin\b|\bcode\b/i, 'sign_in'],
+  [/\bquestion bank\b|\bquestions? library\b/i, 'question_bank'],
+  [/\brounds?\b|\bquestions?\b.*\bjobs?\b|\bapprove (?:the )?questions\b|\bquestions? approved\b/i, 'job_rounds'],
+  [/\bbank\b|\bifsc\b|\bpan\b|\bapproved\b|\bapproval\b|\bmy documents?\b/i, 'expert_approval'],
+  [/\bearnings?\b|\bpaid\b|\bpayouts?\b|\bmy payments?\b/i, 'earnings'],
+  [/\btheme\b|\bdark\b|\blight mode\b|\bmy (?:name|phone|number|profile|details)\b|\bphone number\b|\bprofile\b/i, 'profile'],
+  [/\bswitch\b|\b(?:another|other) (?:organi[sz]ation|company|workspace)\b|\bworkspaces?\b/i, 'switch_organization'],
+  [/\b(?:find|search(?: for)?|look (?:for|up))\b.*\bcandidates?\b|\bcandidates? (?:by|with) (?:a )?(?:skill|name|email)\b/i, 'find_candidates'],
+  [/\bsearch\b|\bjump to\b|\bctrl\b|\bshortcut\b/i, 'search'],
+  [/\binvite\b|\badd (?:a |new )?(?:teammate|colleague|team ?member|user|recruiter|interviewer)s?\b/i, 'invite_teammate'],
+  [/\b(?:roles?|access|permissions?)\b|\b(?:remove|deactivate|disable)\b.*\b(?:teammates?|colleagues?|users?|members?|someone|somebody)\b/i, 'team_access'],
+  [/\bprivacy\b|\bretention\b|\bkept\b|\bdpdp\b|\bconsent\b|\boutside india\b/i, 'privacy_settings'],
+  [/\bats\b|\bzoho\b|\bapi keys?\b|\bwebhooks?\b|\bintegrat/i, 'connect_ats'],
+  [/\borgani[sz]ation(?:'s)? (?:details|name|address)\b|\bcompany (?:details|name|address)\b|\bgst/i, 'organization'],
+  [/\bbilling\b|\bplans?\b|\binvoices?\b|\bcredits?\b|\bsubscription\b/i, 'billing'],
+  [/\bimport\b|\bcsv\b|\bspreadsheet\b|\bexcel\b|\bbulk\b|\bmany candidates\b/i, 'import_candidates'],
+  [/\bmerge\b|\bduplicates?\b/i, 'merge_duplicate'],
+  [/\b(?:erase|delete|remove)\b.*\bcandidates?\b|\bpersonal data\b/i, 'erase_candidate'],
+  [/\blink again\b|\bresend\b.*\b(?:link|invitation)\b/i, 'change_interview'],
+  [/\b(?:messages?|emails?) (?:that were )?sent\b|\bsent (?:messages|emails)\b|\bdelivery\b|\bsend\b.*\bagain\b/i, 'messages_sent'],
+  [/\bwhat gets sent\b|\bwhich (?:messages|emails|reminders|invitations)\b|\breminders?\b|\bturn (?:on|off) (?:sms|whatsapp|emails?|messages)\b/i, 'what_gets_sent'],
+  [/\b(?:message|email|e-mail|whatsapp|sms|text|write to|contact)\b/i, 'message_candidate'],
+  [/\b(?:put|add|assign|move)\b.*\b(?:on|to) (?:a|another|the) job\b/i, 'add_to_job'],
+  [/\bstages?\b|\bshortlist|\badvance\b|\bhire\b|\breject|\boffer\b|\bpipeline\b|\bcandidate(?:'s)? status\b/i, 'change_stage'],
+  [/\b(?:add|create|upload)\b.*\b(?:candidates?|resumes?|cvs?)\b|\bnew candidates?\b/i, 'add_candidate'],
+  [/\b(?:edit|change|update|close|pause|reopen)\b.*\bjobs?\b|\bjob(?:'s)? (?:status|details)\b/i, 'edit_job'],
+  [/\b(?:create|post|add|make|publish|open)\b.*\bjob\b|\bjob opening\b/i, 'create_job'],
+  [/\breschedul|\b(?:move|change|shift|postpone|cancel)\b.*\binterviews?\b/i, 'change_interview'],
+  [/\b(?:book|schedule|set up|arrange|plan)\b.*\binterviews?\b/i, 'schedule_interview'],
+  [/\bjoin\b/i, 'join_interview'],
+  [/\b(?:can ?not|can't|unable to)\b.*\b(?:take|do|make|attend)\b|\bdeclin/i, 'decline_interview'],
+  [/\bfeedback\b|\bscorecards?\b|\brate\b/i, 'give_feedback'],
+  [/\btranscripts?\b|\binterview(?:'s)? (?:reports?|scores?)\b|\breports? (?:of|for) (?:an |the |my )?interview\b/i, 'interview_report'],
+  [/\bavailab|\bfree (?:time|hours|slots?)\b|\bmy hours\b|\bwhen i(?:'m| am) free\b|\bworking hours\b/i, 'availability'],
+  [/\b(?:add|create|new)\b.*\btasks?\b/i, 'add_task'],
+  [/\btasks?\b|\bqueue\b|\bhand (?:over|off)\b|\bclaim\b/i, 'work_queue'],
+  [/\balerts?\b|\bnotifications?\b|\bbell\b|\bas read\b/i, 'alerts'],
+  [/\breports?\b|\bnumbers\b|\bstatistics\b|\bstats\b|\bmetrics\b|\banalytics\b|\bdownload\b/i, 'reports'],
+  [/\bactivity\b|\baudit\b|\bhistory\b|\bwho did\b/i, 'activity'],
+];
+
 export function readCommand(command: string): Intent {
   const s = tidy(command).replace(/^(?:(?:hey|hi|hello|ok|okay|so|and|then|now)[ ,]+)?(?:copilot[ ,]+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+|kindly\s+|(?:i|we) (?:want|need|have) (?:you )?to\s+|i'd like to\s+|let's\s+)?(?:help me\s+)?/i, '').replace(/[ ,]+please$/i, '');
   let m: RegExpMatchArray | null;
 
   if (/^(?:help|what (?:can|do) you do|what can i (?:say|ask)|how does this work)/i.test(s)) return intent('help');
+
+  // "How do I add a candidate?" asks how the website works, and only the topic is chosen. A question that names a day,
+  // a time or somebody is a request after all (EC-8).
+  if ((m = s.match(HOW_TO))) {
+    const rest = m[1], asked = readCommand(rest);
+    if (/^(?:help|use (?:you|copilot|this)|work with (?:you|copilot))\b/i.test(rest)) return intent('help');
+    const somebody = /\s[A-Z][a-z]/.test(` ${rest}`) && ['candidate', 'interviewer', 'person'].some((k) => asked.args[k] && !/^(?:a|an|the|my|our|some|any|someone|somebody|anyone)\b/i.test(asked.args[k]));
+    if (asked.tool !== 'none' && (DAY.test(rest) || TIME.test(rest) || somebody)) return asked;
+    return intent('site_help', { topic: TOPICS.find(([words]) => words.test(rest))?.[1] });
+  }
 
   // "Show my tasks and upcoming interviews" asks for two lists.
   const halves = s.split(/\s*(?:,\s*)?\b(?:and|also|plus)\b\s*/i);

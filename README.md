@@ -20,7 +20,7 @@ If another program already uses port 3000, set `PORT` and `WEB_ORIGIN` first, fo
 | `npm run dev` | Starts the website and the backend, and reloads when code changes |
 | `npm run build`, then `npm start` | Runs the faster, built version |
 | `npm test` | Checks the backend rules (84 tests). If it runs out of memory, use `npx tsx --test --test-force-exit --test-concurrency=2 tests/*.test.ts` |
-| `npm run eval:copilot` | Tries the 240 Copilot requests in `sdd/evals/`, in two sets, and scores the answers. Free, unless you name a real model |
+| `npm run eval:copilot` | Tries the 271 Copilot requests in `sdd/evals/`, in two sets, and scores the answers. They include questions about how to use the website. Free, unless you name a real model |
 | `npm run typecheck` | Checks the code for type mistakes |
 | `npm run db:reset` | Deletes local data. Sample data returns on the next start. Stop the site first |
 

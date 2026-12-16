@@ -1,0 +1,82 @@
+# Checks every push and pull request. A push to main then releases to staging, and after a
+# person approves the "production" environment in GitHub, to production (C1 FR-2).
+# Each release migrates first; if the migration fails nothing is deployed (infra/cdk/release.ts).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run c1:build
+      - run: npx cdk synth --quiet --app "npx tsx infra/cdk/bin/senoryx.ts" --output infra/cdk/cdk.out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit
+          path: reports/junit.xml
+
+  staging:
+    name: staging
+    needs: [checks]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - run: npm run c1:build
+      - run: npx tsx infra/cdk/release.ts staging
+        env:
+          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+
+  production:
+    name: production
+    needs: staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - run: npm run c1:build
+      - run: npx tsx infra/cdk/release.ts production
+        env:
+          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}

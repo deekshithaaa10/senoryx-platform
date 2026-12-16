@@ -1,0 +1,9 @@
+# Traceability matrix — C1
+
+AC→test coverage (automated ACs): **100%**
+
+| AC | Title | Level | Tests | Code | Status |
+|---|---|---|---|---|---|
+| AC-1 | Infrastructure rules hold in every environment | unit | `tests/c1-infra.test.ts:21` C1.AC-1 ${name}: every stack is in ap-south-1 and the six stacks are there<br>`tests/c1-infra.test.ts:30` C1.AC-1 ${name}: the database is private, encrypted, protected from deletion and backed up<br>`tests/c1-infra.test.ts:50` C1.AC-1 ${name}: every bucket blocks public access and uses KMS<br>`tests/c1-infra.test.ts:60` C1.AC-1 ${name}: only the migration function can read the database owner secret<br>`tests/c1-infra.test.ts:86` C1.AC-1 ${name}: there is a monthly budget alert<br>`tests/c1-infra.test.ts:97` C1.AC-1 ${name}: functions run on ARM64 Node.js 22 with tracing, and logs are kept a limited time<br>`tests/c1-infra.test.ts:112` C1.AC-1 ${name}: alarms go to a topic, and the worker runs every minute<br>`tests/c1-infra.test.ts:122` C1.AC-1 production keeps at least 7 days of continuous backup and two NAT gateways | (reviewer to fill) | TAGGED |
+| AC-2 | A failed migration does not reach users | integration | `tests/c1-release.test.ts:42` C1.AC-2 the running version answers through the API function<br>`tests/c1-release.test.ts:48` C1.AC-2 a failed migration stops the release before deploy, and the old version keeps serving<br>`tests/c1-release.test.ts:65` C1.AC-2 a good release runs migrate, deploy, then the health check, in that order<br>`tests/c1-release.test.ts:76` C1.AC-2 a failed deploy is reported as the deploy step, and the health check does not run<br>`tests/c1-release.test.ts:94` C1.AC-2 the pipeline checks every change, releases staging from main, and production waits for staging and a person | (reviewer to fill) | PASS |
+| AC-3 | Recovery rehearsal | manual | — | (reviewer to fill) | MANUAL |

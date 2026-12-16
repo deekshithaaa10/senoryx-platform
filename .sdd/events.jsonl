@@ -239,3 +239,6 @@
 {"at": "2026-12-15T11:17:19+00:00", "item": "S6", "overall_accuracy": 1.0, "passed": true, "suite": "innoclique-copilot-v1", "type": "eval_run"}
 {"at": "2026-12-15T11:17:34+00:00", "item": "S6", "overall_accuracy": 1.0, "passed": true, "suite": "innoclique-copilot-v2", "type": "eval_run"}
 {"at": "2026-12-15T11:17:34+00:00", "attempt": 2, "item": "S6", "item_type": "story", "result": "passed", "stage": "eval", "type": "gate"}
+{"at": "2026-12-15T18:35:07+00:00", "attempt": 1, "item": "C1", "item_type": "chore", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-15T18:40:50+00:00", "attempt": 1, "coverage": 1.0, "item": "C1", "item_type": "chore", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-15T19:00:02+00:00", "attempt": 1, "coverage": 1.0, "item": "C1", "item_type": "chore", "result": "failed", "stage": "build", "type": "gate"}

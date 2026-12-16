@@ -1,6 +1,6 @@
 ---
 item: S6
-planned: 2026-12-14
+planned: 2026-12-15
 ---
 
 # Plan — S6
@@ -19,6 +19,8 @@ Decisions, each with the alternative rejected:
 4. **The limit for one person (REQ-10)** counts rows in `copilot_actions`, like the limit for candidates. Rejected: a counter in memory, which a second server would not share.
 5. **Interrupted actions (EC-7)** are closed when the person next uses Copilot. No sweep is needed, because nobody else can see them.
 6. **Cancellations (BR-12)** are one more case in `recoverDelivery()`, so `delivery_recovery` stays the only code that reacts to a failed message.
+7. **The site guide (REQ-11, BR-13)** is a list in `services/intelligent/site-guide.ts`, and `site_help` is one more tool, so it goes through the same checks, history and limit as every other request. The topic ids are in the tool's description, so every prompt version, a company's own included, sees them in the list of tools that the prompt is given. Rejected: a table, which would need a migration and a screen to edit it, and a new prompt variable, which older and companies' own prompts would not have.
+8. **A request that stays open (EC-9)**: when Copilot looks for the last request, it passes over how-to answers. Their own rows stay in the history. Rejected: copying the open request into the how-to answer's row, which would make one request look like two.
 
 ## Tasks
 1. **T1** — Router: what counts as a fallback, tokens of unusable answers · ACs: AC-1, AC-2, AC-11, AC-14, AC-18, AC-22 · files: `services/intelligent/llm-router-service.ts`, `services/intelligent/connections.ts`, `services/intelligent/providers.ts`
@@ -26,6 +28,7 @@ Decisions, each with the alternative rejected:
 3. **T3** — Agents: failed cancellations, and one task after a decline · ACs: AC-4, AC-15, AC-16, AC-17, AC-21, AC-25 · files: `services/intelligent/ops-agents-service.ts`
 4. **T4** — Copilot: the limit for one person, interrupted actions, erasure, and a search question without contact details · ACs: AC-3, AC-5, AC-6, AC-7, AC-8, AC-9, AC-12, AC-13, AC-19, AC-20, AC-24, AC-26 · files: `db/migrations/404_queue_and_ai_rules.sql`, `services/intelligent/copilot-agent-service.ts`, `services/intelligent/search-index.ts`, `packages/shared-contracts/error-codes.json`, `apps/web/components/copilot.tsx`
 5. **T5** — At least 100 cases in each suite, in the place where the eval gate looks · ACs: AC-3, AC-10 · files: `tests/evals/**`, `sdd/evals/**`
+6. **T6** — Copilot says how to use the website: the guide, the `site_help` tool, its answers for each role, the open request kept, the stand-in's topics, the panel's page names, and at least 24 eval cases · ACs: AC-27, AC-3 · files: `services/intelligent/site-guide.ts`, `services/intelligent/copilot-tools.ts`, `services/intelligent/copilot-agent-service.ts`, `services/intelligent/stand-in.ts`, `apps/web/components/copilot.tsx`, `sdd/evals/innoclique-copilot-v1/cases.jsonl`
 
 ## Files in scope
 S5 and S6 are built together on the branch `AKHIL`, and the gate compares with `origin/main`. So both plans list the same files.
@@ -40,6 +43,9 @@ S5 and S6 are built together on the branch `AKHIL`, and the gate compares with `
 - services/intelligent/providers.ts
 - services/intelligent/copilot-agent-service.ts
 - services/intelligent/search-index.ts
+- services/intelligent/site-guide.ts
+- services/intelligent/copilot-tools.ts
+- services/intelligent/stand-in.ts
 - packages/shared-contracts/error-codes.json
 - apps/web/components/copilot.tsx
 - README.md
@@ -73,8 +79,10 @@ S5 and S6 are built together on the branch `AKHIL`, and the gate compares with `
 | AC-24 | integration | tests/s5-s6-rules.test.ts | new |
 | AC-25 | integration | tests/s5-s6-rules.test.ts | the agent exists, the test is new |
 | AC-26 | integration | tests/s5-s6-rules.test.ts | new |
+| AC-27 | integration | tests/site-help.test.ts | new; the how-to cases in sdd/evals/innoclique-copilot-v1 count for AC-3 |
 
 ## Risks / rollback
 - Migration 404 only adds columns, indexes and triggers, so the version before it still runs on the new database.
 - The evaluation asks more than 120 questions for one person, so its runner starts a new hour from time to time. The limit itself has its own test.
 - The score of the local stand-in proves the cases and the rules around the model, not the model. The baseline is set only with the model that will be used.
+- S5 and S6 are both at review. The site guide is S6 work only, so it is not in the S5 plan; review S5 against `main` as it was before this change, or after it is merged.

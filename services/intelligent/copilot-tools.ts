@@ -1,6 +1,7 @@
 import { HIRING, INTERVIEWERS, type Role } from '../../packages/server-kit/http.ts';
 import { when } from '../../packages/server-kit/records.ts';
 import { ask, candidate, choices, fits, forJob, interview, job, task, teammate, untangle, unpin, type Args, type Call, type Item, type Reply } from './copilot-finding.ts';
+import { GUIDE, NOT_COVERED, guideText } from './site-guide.ts';
 import { DAYS, istDate, istTime, readDay, readPeriod, readTime, toInstant } from './spoken-time.ts';
 
 // What Copilot can do. A tool may only use `api`, which sends a normal request to this product's own API with the
@@ -398,9 +399,22 @@ export const TOOLS: Tool[] = [
   {
     name: 'help', does: 'Say what Copilot can do.', args: [], roles: EVERYONE,
     run: async (c) => ({
-      text: `${(HIRING as string[]).includes(c.actor.role) ? 'I can book, move and cancel interviews, find candidates, change their status, write to them, add and assign tasks, and show progress and reports.' : 'I can show your interviews, tasks and alerts, and add the times you are free.'} Ask in your own words, or try one of these.`,
+      text: `${(HIRING as string[]).includes(c.actor.role) ? 'I can book, move and cancel interviews, find candidates, change their status, write to them, add and assign tasks, and show progress and reports.' : 'I can show your interviews, tasks and alerts, and add the times you are free.'} I can also tell you how to do things on this website. Ask in your own words, or try one of these.`,
       options: examples(c.actor.role),
     }),
+  },
+  {
+    // Only the topic comes from the AI model. The answer is the guide's own text, for this person's role (BR-13).
+    name: 'site_help', args: ['topic'], roles: EVERYONE, reads: true,
+    does: `Say how to do something on this website, when the person asks how or where to do it and names no person, day or time. topic is one of: ${GUIDE.map((t) => `${t.id} (${t.about})`).join('; ')}. Leave topic empty when none of them fits.`,
+    async run(c, a) {
+      const t = GUIDE.find((x) => x.id === a.topic?.trim().toLowerCase());
+      if (!t) return ask(`${NOT_COVERED} Here are some things you can ask me.`, { options: examples(c.actor.role) });
+      if (!(t.roles as string[]).includes(c.actor.role)) return ask(t.others);
+      // Offered only when this role may use that action itself (EC-8).
+      const offer = t.offer && (TOOLS.find((x) => x.name === t.offer!.tool)?.roles as string[] | undefined)?.includes(c.actor.role) ? [{ label: t.offer.message, message: t.offer.message }] : undefined;
+      return { text: guideText(t, c.actor.role), ...(t.link && { link: t.link }), ...(offer && { options: offer }) };
+    },
   },
 ];
 

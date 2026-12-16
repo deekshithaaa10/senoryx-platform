@@ -216,3 +216,26 @@
 {"at": "2026-12-16T09:11:18+00:00", "item": "S2", "kind": "accepted_scope", "reason": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed.", "target": "services/core-node/candidates-ai.ts", "type": "exception"}
 {"at": "2026-12-16T09:11:19+00:00", "item": "S2", "kind": "accepted_scope", "reason": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed.", "target": "services/workers/index.ts", "type": "exception"}
 {"at": "2026-12-16T09:13:34+00:00", "attempt": 6, "coverage": 1.0, "item": "S2", "item_type": "story", "result": "passed", "stage": "build", "type": "gate"}
+{"at": "2026-12-15T10:47:25+00:00", "item": "S6", "reason": "Agreed by Akhil on 2026-12-15: Copilot answers how-to questions about the website from a written site guide (REQ-11, BR-13, EC-8, AC-27).", "stage": "spec", "type": "rework"}
+{"at": "2026-12-15T10:47:26+00:00", "attempt": 2, "item": "S6", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-15T10:59:12+00:00", "attempt": 2, "item": "S6", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-15T10:59:35+00:00", "attempt": 2, "item": "S6", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-15T10:59:35+00:00", "by": "Akhil", "gate": "spec", "item": "S6", "type": "approval"}
+{"at": "2026-12-15T10:59:58+00:00", "attempt": 2, "item": "S6", "item_type": "story", "result": "failed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-15T11:00:06+00:00", "attempt": 3, "item": "S6", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-15T11:03:26+00:00", "attempt": 3, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "failed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-15T11:04:05+00:00", "item": "S6", "kind": "allow_green", "reason": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.", "target": "AC-1", "type": "exception"}
+{"at": "2026-12-15T11:04:06+00:00", "item": "S6", "kind": "allow_green", "reason": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.", "target": "AC-15", "type": "exception"}
+{"at": "2026-12-15T11:04:06+00:00", "item": "S6", "kind": "allow_green", "reason": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.", "target": "AC-18", "type": "exception"}
+{"at": "2026-12-15T11:04:07+00:00", "item": "S6", "kind": "allow_green", "reason": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.", "target": "AC-20", "type": "exception"}
+{"at": "2026-12-15T11:04:07+00:00", "item": "S6", "kind": "allow_green", "reason": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.", "target": "AC-21", "type": "exception"}
+{"at": "2026-12-15T11:04:08+00:00", "item": "S6", "kind": "allow_green", "reason": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.", "target": "AC-22", "type": "exception"}
+{"at": "2026-12-15T11:04:08+00:00", "item": "S6", "kind": "allow_green", "reason": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.", "target": "AC-23", "type": "exception"}
+{"at": "2026-12-15T11:04:09+00:00", "item": "S6", "kind": "allow_green", "reason": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.", "target": "AC-24", "type": "exception"}
+{"at": "2026-12-15T11:04:09+00:00", "item": "S6", "kind": "allow_green", "reason": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.", "target": "AC-26", "type": "exception"}
+{"at": "2026-12-15T11:05:45+00:00", "attempt": 4, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-15T11:14:07+00:00", "attempt": 5, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "failed", "stage": "build", "type": "gate"}
+{"at": "2026-12-15T11:16:51+00:00", "attempt": 6, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "passed", "stage": "build", "type": "gate"}
+{"at": "2026-12-15T11:17:19+00:00", "item": "S6", "overall_accuracy": 1.0, "passed": true, "suite": "innoclique-copilot-v1", "type": "eval_run"}
+{"at": "2026-12-15T11:17:34+00:00", "item": "S6", "overall_accuracy": 1.0, "passed": true, "suite": "innoclique-copilot-v2", "type": "eval_run"}
+{"at": "2026-12-15T11:17:34+00:00", "attempt": 2, "item": "S6", "item_type": "story", "result": "passed", "stage": "eval", "type": "gate"}

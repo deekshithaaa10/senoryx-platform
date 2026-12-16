@@ -9,8 +9,11 @@ import { Button, useToast } from './ui';
 interface Option { label: string; message: string }
 interface Line { id: string; from: 'me' | 'copilot'; text: string; status?: string; items?: { title: string; detail?: string; link?: string }[]; options?: Option[]; link?: string; quote?: string }
 
-const WHERE: Record<string, string> = { '/queue': 'Open the work queue', '/candidates': 'Open candidates', '/jobs': 'Open jobs', '/interviews': 'Open interviews', '/alerts': 'Open alerts', '/availability': 'Open my availability', '/overview': 'Open the overview' };
-const where = (href: string) => WHERE[href] ?? (href.startsWith('/jobs/') ? 'Open the job' : href.startsWith('/interviews/') ? 'Open the interview' : href.startsWith('/reports') ? 'Open reports' : 'Open the candidate');
+const WHERE: Record<string, string> = {
+  '/queue': 'Open the work queue', '/candidates': 'Open candidates', '/jobs': 'Open jobs', '/interviews': 'Open interviews', '/alerts': 'Open alerts', '/availability': 'Open my availability', '/overview': 'Open the overview',
+  '/settings': 'Open settings and team', '/profile': 'Open your profile', '/question-bank': 'Open the question bank', '/activity': 'Open activity history', '/onboarding': 'Open approval', '/earnings': 'Open earnings',
+};
+const where = (href: string) => WHERE[href] ?? (href.startsWith('/jobs/') ? 'Open the job' : href.startsWith('/interviews/') ? 'Open the interview' : href.startsWith('/reports') ? 'Open reports' : href.startsWith('/candidates/') ? 'Open the candidate' : 'Open the page');
 
 /** A panel beside the page, so you can keep working while it is open. */
 export function Copilot({ onClose }: { onClose: () => void }) {

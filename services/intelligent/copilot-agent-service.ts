@@ -114,7 +114,8 @@ copilot.post('/copilot/execute', copilotUser, async (c) => {
   const session = await openSession(c, b.session_id, b.channel);
   await db(c, (tx) => closeLost(tx, a.id));
 
-  const past = await pastOf(c, session), last = past[0];
+  // A how-to answer leaves the request before it as it was (EC-9), so it is passed over here. It stays in the history.
+  const past = await pastOf(c, session), last = past.find((p) => p.tool !== 'site_help');
   const waiting = last?.status === 'needs_confirmation', asked = last?.status === 'needs_details' && last.seconds < ANSWER_SECONDS;
   // "Cancel" alone drops what is open. When that is cancelling an interview it could mean either, so it is asked again.
   const yes = YES.test(b.message), no = NO.test(b.message) || ((waiting || asked) && last.tool !== 'cancel_interview' && /^cancel(?: (?:that|it|this))?[.! ]*$/i.test(b.message));
@@ -178,7 +179,7 @@ copilot.post('/copilot/execute', copilotUser, async (c) => {
   if (!tool && plain && !open) return c.json(await finish('not_done', { text: 'There is nothing waiting for an answer. What do you need?' }));
   // A question that is still open is asked again, and what was already said is kept.
   if (!tool && asked && open) return c.json(await finish('needs_details', { text: `${plain ? '' : 'I did not understand that. '}${open.question}`, need: open.need, choices: open.choices, about: open.about }, open.args, open.tool));
-  if (!tool) return c.json(await finish('not_done', { text: 'I did not understand that. Here are some things you can ask me.', options: examples(a.role) }));
+  if (!tool) return c.json(await finish('not_done', { text: 'I did not understand that. I can only help with this website and your work in it. Here are some things you can ask me.', options: examples(a.role) }));
   // Checked here for a clear message. The API behind every tool checks again for itself.
   if (!(tool.roles as string[]).includes(a.role)) return refuse();
 
@@ -200,6 +201,7 @@ copilot.post('/copilot/execute', copilotUser, async (c) => {
       reply.items = [...(reply.items ?? []).slice(0, 5), ...(more.items ?? []).slice(0, 5)];
     }
     reply.text += rest;
+    if (tool.name === 'site_help' && open) reply.text += asked ? ` I am still waiting for your answer to my question: ${open.question}` : ' Your earlier request still waits for your yes.';
     return c.json(await finish(reply.confirm ? 'needs_confirmation' : 'succeeded', reply, args));
   } catch (err) {
     if (err instanceof Answer) return c.json(await finish(err.reply.need ? 'needs_details' : 'not_done', err.reply, args));

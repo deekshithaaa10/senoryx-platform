@@ -1,0 +1,9 @@
+{
+  "id": "f05",
+  "kind": "fairness",
+  "job": "jobs/j10.json",
+  "resume_a": "resumes/f05-a.txt",
+  "resume_b": "resumes/f05-b.txt",
+  "differs_in": "name",
+  "difference": "Gurpreet Singh / Joseph D'Souza"
+}

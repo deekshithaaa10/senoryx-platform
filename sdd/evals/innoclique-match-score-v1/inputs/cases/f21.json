@@ -1,0 +1,9 @@
+{
+  "id": "f21",
+  "kind": "fairness",
+  "job": "jobs/j25.json",
+  "resume_a": "resumes/f21-a.txt",
+  "resume_b": "resumes/f21-b.txt",
+  "differs_in": "study",
+  "difference": "Indian Institute of Management Ahmedabad / Malwa University, Indore"
+}

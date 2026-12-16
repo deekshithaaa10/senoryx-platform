@@ -1,0 +1,21 @@
+{
+  "id": "j07",
+  "family": "data_sci",
+  "title": "Data Scientist",
+  "level": "mid",
+  "experience_min_yrs": 2,
+  "experience_max_yrs": 5,
+  "must_have_skills": [
+    "Python",
+    "Machine Learning",
+    "Statistics",
+    "SQL"
+  ],
+  "nice_to_have_skills": [
+    "A/B Testing",
+    "Pandas"
+  ],
+  "location": "Coimbatore",
+  "work_mode": "remote",
+  "jd_raw_text": "Banyan Health Systems is hiring a Data Scientist in Coimbatore (remote).\n\nAbout the team\nThe data science team of 13 works on pricing, risk and customer models.\n\nWhat you will do\n- Build models that help our food delivery teams decide.\n- Design and read experiments.\n- Explain results clearly to people who are not data scientists.\n- Put models into production with engineers.\n\nWhat you need\n- 2+ years of experience in data science.\n- Solid, recent work with Python.\n- Hands-on experience with machine learning.\n- Solid, recent work with statistics.\n- Good working knowledge of SQL.\n\nNice to have\n- A/B Testing\n- Pandas\n\nWe judge applications on skills and experience only."
+}

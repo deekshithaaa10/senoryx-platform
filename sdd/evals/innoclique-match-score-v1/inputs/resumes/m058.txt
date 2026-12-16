@@ -1,0 +1,29 @@
+# Teresa Ghosh
+Email: teresa.ghosh22@example.com | Phone: +91 00000 00022 | Indore
+
+## Summary
+Senior Data Engineer with 7 years of experience in data engineering.
+
+## Experience
+### Senior Data Engineer, Quillon Health (Apr 2024 - Present)
+* Built a Scala library the e-commerce team uses to read and check partner files.
+* Moved the e-commerce warehouse to Snowflake and cut query costs by 36%.
+* Took part in the on-call rota and led 4 incident reviews.
+
+### Data Engineer, Tulsi Textiles (Aug 2022 - Apr 2024)
+* Ran the agritech data platform on AWS (S3, Glue, EMR) and kept costs flat as data grew.
+* Wrote Python jobs that load about 67 million agritech events a day.
+* Worked with product and design to plan each quarter's agritech roadmap.
+
+### Junior Data Engineer, Marigold Mobility (Dec 2019 - Jul 2022)
+* Led data modeling for the retail warehouse, removing 38% of duplicate tables.
+* Mentored 7 junior engineers and ran the weekly code review.
+
+## Skills
+Scala, AWS, Data Modeling, Snowflake, Python
+
+## Education
+* B.E. in Information Technology, Konkan Coast University, Ratnagiri (2019)
+
+## Languages
+English, Hindi, Bengali

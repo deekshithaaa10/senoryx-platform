@@ -1,0 +1,213 @@
+SHREYA ANSARI
+Ahmedabad | shreya.ansari2@example.com | +91 00000 00002
+
+PROFESSIONAL SUMMARY
+Head of Supply Chain with 16 years of experience in supply chain and procurement. Comfortable owning work end to end.
+
+SKILLS
+Procurement, SAP MM, Vendor Management, Excel, Logistics, Demand Planning
+
+WORK EXPERIENCE
+Head of Supply Chain | Larkspur Fintech, Ahmedabad
+May 2025 - Present
+- Owned procurement for 69 manufacturing suppliers, saving about 20% a year.
+- Worked with finance and operations to close month-end on time.
+
+Head of Supply Chain | Mangrove Marine Logistics, Hyderabad
+May 2023 - Apr 2025
+- Ran purchase orders and goods receipts for 5 logistics plants in SAP MM.
+- Trained 9 new joiners on the team's daily process.
+
+Head of Supply Chain | Granite Peak Manufacturing, Ahmedabad
+Oct 2021 - May 2023
+- Took part in vendor management for travel projects.
+- Prepared the weekly report for the travel business head.
+
+Head of Supply Chain | Velvetbean Software, Jaipur
+May 2019 - Aug 2021
+- Built Excel models that cut excess media stock by 12%.
+- Received the team's quarterly award twice.
+
+Senior Supply Chain Manager | Amberline Foods, Coimbatore
+Dec 2016 - May 2019
+- Planned logistics for edtech deliveries to 74 stores a week.
+- Trained 3 new joiners on the team's daily process.
+
+Senior Supply Chain Manager | Hibiscus Hotels, Jaipur
+Sep 2014 - Oct 2016
+- Ran the monthly demand planning cycle for the retail business.
+- Trained 9 new joiners on the team's daily process.
+
+Supply Chain Analyst | Umber Studio, Hyderabad
+Aug 2012 - Jul 2014
+- Trained 4 new joiners on the team's daily process.
+
+Junior Procurement Executive | Orchid Bay Hospitality, Ahmedabad
+Sep 2010 - Aug 2012
+- Prepared the weekly report for the media business head.
+
+EDUCATION
+MBA in Operations, Western Ghats University, Kolhapur (2010)
+
+CERTIFICATIONS
+- SAP Certified Associate - Procurement
+
+SELECTED PROJECTS
+- Billing Module for a media client (2007): planned and built the search service using vendor management and negotiation, with a team of 9. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Mobile Backend for a edtech client (2008): planned and built the reporting pipeline using inventory management and logistics, with a team of 8. It went live on time and is still in use. My part: design and code reviews.
+- Ledger for a e-commerce client (2009): planned and built the warehouse feed using SAP MM and warehouse management, with a team of 6. It went live on time and is still in use. My part: design and code reviews.
+- Data Lake for a e-commerce client (2010): planned and built the ledger using S&OP and SAP MM, with a team of 3. It replaced two older systems. My part: most of the core code.
+- Notification System for a lending client (2011): planned and built the fraud check using procurement and demand planning, with a team of 10. It went live on time and is still in use. My part: planning and hiring.
+- Customer Portal for a e-commerce client (2012): planned and built the ledger using Excel and warehouse management, with a team of 4. It cut support calls by about a third. My part: testing and rollout.
+- Warehouse Feed for a manufacturing client (2013): planned and built the search service using vendor management and SAP MM, with a team of 5. It handled the festive peak without an outage. My part: testing and rollout.
+- Partner Api for a media client (2014): planned and built the notification system using vendor management and SAP MM, with a team of 12. Customers rated it 4.5 out of 5. My part: most of the core code.
+- Reporting Pipeline for a telecom client (2015): planned and built the warehouse feed using logistics and warehouse management, with a team of 4. Customers rated it 4.5 out of 5. My part: most of the core code.
+- Ledger for a real estate client (2016): planned and built the pricing engine using demand planning and vendor management, with a team of 10. Customers rated it 4.5 out of 5. My part: design and code reviews.
+- Search Service for a healthcare client (2017): planned and built the warehouse feed using negotiation and procurement, with a team of 4. It cut support calls by about a third. My part: the data model and migrations.
+- Mobile Backend for a travel client (2018): planned and built the ledger using logistics and inventory management, with a team of 9. It passed its first audit without findings. My part: planning and hiring.
+- Warehouse Feed for a agritech client (2019): planned and built the partner API using Excel and S&OP, with a team of 3. It passed its first audit without findings. My part: testing and rollout.
+- Search Service for a edtech client (2020): planned and built the notification system using demand planning and Excel, with a team of 9. It handled the festive peak without an outage. My part: most of the core code.
+- Reporting Pipeline for a logistics client (2021): planned and built the warehouse feed using Excel and vendor management, with a team of 4. It cut support calls by about a third. My part: planning and hiring.
+- Data Lake for a retail client (2022): planned and built the billing module using inventory management and vendor management, with a team of 5. It passed its first audit without findings. My part: planning and hiring.
+- Fraud Check for a media client (2023): planned and built the pricing engine using demand planning and procurement, with a team of 11. It cut support calls by about a third. My part: the data model and migrations.
+- Ledger for a food delivery client (2024): planned and built the billing module using SAP MM and warehouse management, with a team of 5. Customers rated it 4.5 out of 5. My part: planning and hiring.
+- Ledger for a manufacturing client (2025): planned and built the mobile backend using warehouse management and logistics, with a team of 5. It passed its first audit without findings. My part: most of the core code.
+- Notification System for a manufacturing client (2006): planned and built the ledger using negotiation and demand planning, with a team of 12. Customers rated it 4.5 out of 5. My part: planning and hiring.
+- Ledger for a agritech client (2007): planned and built the data lake using SAP MM and procurement, with a team of 4. It handled the festive peak without an outage. My part: the data model and migrations.
+- Notification System for a payments client (2008): planned and built the mobile backend using logistics and negotiation, with a team of 4. It replaced two older systems. My part: design and code reviews.
+- Ledger for a real estate client (2009): planned and built the search service using vendor management and negotiation, with a team of 6. It cut support calls by about a third. My part: most of the core code.
+- Fraud Check for a telecom client (2010): planned and built the partner API using Excel and warehouse management, with a team of 9. Customers rated it 4.5 out of 5. My part: most of the core code.
+- Pricing Engine for a agritech client (2011): planned and built the notification system using vendor management and negotiation, with a team of 9. Customers rated it 4.5 out of 5. My part: design and code reviews.
+- Search Service for a manufacturing client (2012): planned and built the customer portal using negotiation and warehouse management, with a team of 9. Customers rated it 4.5 out of 5. My part: design and code reviews.
+- Reporting Pipeline for a food delivery client (2013): planned and built the partner API using warehouse management and inventory management, with a team of 9. It went live on time and is still in use. My part: testing and rollout.
+- Pricing Engine for a insurance client (2014): planned and built the reporting pipeline using SAP MM and logistics, with a team of 11. It passed its first audit without findings. My part: the data model and migrations.
+- Reporting Pipeline for a logistics client (2015): planned and built the reporting pipeline using procurement and Excel, with a team of 5. It passed its first audit without findings. My part: planning and hiring.
+- Partner Api for a payments client (2016): planned and built the search service using procurement and Excel, with a team of 6. Customers rated it 4.5 out of 5. My part: planning and hiring.
+- Billing Module for a manufacturing client (2017): planned and built the ledger using inventory management and SAP MM, with a team of 9. It cut support calls by about a third. My part: testing and rollout.
+- Search Service for a retail client (2018): planned and built the search service using inventory management and vendor management, with a team of 5. It replaced two older systems. My part: most of the core code.
+- Search Service for a edtech client (2019): planned and built the partner API using demand planning and Excel, with a team of 11. It replaced two older systems. My part: design and code reviews.
+- Data Lake for a edtech client (2020): planned and built the warehouse feed using logistics and negotiation, with a team of 3. It went live on time and is still in use. My part: planning and hiring.
+- Search Service for a edtech client (2021): planned and built the search service using S&OP and demand planning, with a team of 3. It cut support calls by about a third. My part: design and code reviews.
+- Partner Api for a payments client (2022): planned and built the pricing engine using warehouse management and logistics, with a team of 4. It replaced two older systems. My part: most of the core code.
+- Billing Module for a lending client (2023): planned and built the search service using SAP MM and Excel, with a team of 7. It handled the festive peak without an outage. My part: most of the core code.
+- Search Service for a media client (2024): planned and built the warehouse feed using logistics and S&OP, with a team of 6. It replaced two older systems. My part: design and code reviews.
+- Warehouse Feed for a insurance client (2025): planned and built the reporting pipeline using logistics and SAP MM, with a team of 11. It passed its first audit without findings. My part: design and code reviews.
+- Pricing Engine for a manufacturing client (2006): planned and built the search service using demand planning and Excel, with a team of 5. It cut support calls by about a third. My part: most of the core code.
+- Data Lake for a manufacturing client (2007): planned and built the fraud check using demand planning and negotiation, with a team of 6. It passed its first audit without findings. My part: the data model and migrations.
+- Fraud Check for a payments client (2008): planned and built the mobile backend using vendor management and logistics, with a team of 3. It replaced two older systems. My part: planning and hiring.
+- Fraud Check for a food delivery client (2009): planned and built the billing module using warehouse management and S&OP, with a team of 8. It replaced two older systems. My part: most of the core code.
+- Notification System for a edtech client (2010): planned and built the mobile backend using S&OP and warehouse management, with a team of 4. Customers rated it 4.5 out of 5. My part: most of the core code.
+- Mobile Backend for a logistics client (2011): planned and built the billing module using logistics and vendor management, with a team of 10. It passed its first audit without findings. My part: testing and rollout.
+- Billing Module for a travel client (2012): planned and built the search service using SAP MM and S&OP, with a team of 6. It handled the festive peak without an outage. My part: most of the core code.
+- Data Lake for a healthcare client (2013): planned and built the partner API using procurement and SAP MM, with a team of 3. It replaced two older systems. My part: the data model and migrations.
+- Notification System for a payments client (2014): planned and built the customer portal using procurement and Excel, with a team of 9. It went live on time and is still in use. My part: planning and hiring.
+- Billing Module for a e-commerce client (2015): planned and built the reporting pipeline using procurement and S&OP, with a team of 6. It handled the festive peak without an outage. My part: testing and rollout.
+- Fraud Check for a food delivery client (2016): planned and built the notification system using logistics and warehouse management, with a team of 10. It went live on time and is still in use. My part: design and code reviews.
+- Mobile Backend for a logistics client (2017): planned and built the mobile backend using logistics and procurement, with a team of 9. It handled the festive peak without an outage. My part: planning and hiring.
+- Notification System for a insurance client (2018): planned and built the ledger using SAP MM and demand planning, with a team of 8. It passed its first audit without findings. My part: the data model and migrations.
+- Fraud Check for a edtech client (2019): planned and built the data lake using demand planning and warehouse management, with a team of 3. It passed its first audit without findings. My part: planning and hiring.
+- Customer Portal for a edtech client (2020): planned and built the partner API using procurement and negotiation, with a team of 4. It passed its first audit without findings. My part: planning and hiring.
+- Notification System for a food delivery client (2021): planned and built the warehouse feed using negotiation and SAP MM, with a team of 5. It went live on time and is still in use. My part: most of the core code.
+- Pricing Engine for a media client (2022): planned and built the pricing engine using logistics and procurement, with a team of 3. It handled the festive peak without an outage. My part: the data model and migrations.
+- Customer Portal for a healthcare client (2023): planned and built the reporting pipeline using vendor management and procurement, with a team of 12. It passed its first audit without findings. My part: design and code reviews.
+- Ledger for a media client (2024): planned and built the customer portal using inventory management and SAP MM, with a team of 11. It handled the festive peak without an outage. My part: testing and rollout.
+- Ledger for a insurance client (2025): planned and built the warehouse feed using procurement and SAP MM, with a team of 5. It cut support calls by about a third. My part: design and code reviews.
+- Search Service for a retail client (2006): planned and built the fraud check using vendor management and SAP MM, with a team of 12. It cut support calls by about a third. My part: the data model and migrations.
+- Mobile Backend for a insurance client (2007): planned and built the notification system using negotiation and S&OP, with a team of 11. It cut support calls by about a third. My part: design and code reviews.
+- Mobile Backend for a real estate client (2008): planned and built the mobile backend using procurement and warehouse management, with a team of 6. It went live on time and is still in use. My part: testing and rollout.
+- Fraud Check for a agritech client (2009): planned and built the fraud check using vendor management and S&OP, with a team of 7. It cut support calls by about a third. My part: most of the core code.
+- Fraud Check for a manufacturing client (2010): planned and built the notification system using demand planning and inventory management, with a team of 10. It passed its first audit without findings. My part: the data model and migrations.
+- Mobile Backend for a lending client (2011): planned and built the billing module using warehouse management and inventory management, with a team of 8. It cut support calls by about a third. My part: planning and hiring.
+- Data Lake for a media client (2012): planned and built the customer portal using S&OP and vendor management, with a team of 9. It passed its first audit without findings. My part: most of the core code.
+- Search Service for a food delivery client (2013): planned and built the customer portal using Excel and warehouse management, with a team of 12. It went live on time and is still in use. My part: most of the core code.
+- Search Service for a insurance client (2014): planned and built the billing module using demand planning and warehouse management, with a team of 9. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Customer Portal for a insurance client (2015): planned and built the pricing engine using negotiation and procurement, with a team of 10. It went live on time and is still in use. My part: most of the core code.
+- Search Service for a insurance client (2016): planned and built the customer portal using negotiation and demand planning, with a team of 7. Customers rated it 4.5 out of 5. My part: testing and rollout.
+- Data Lake for a payments client (2017): planned and built the data lake using inventory management and Excel, with a team of 5. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Customer Portal for a insurance client (2018): planned and built the ledger using Excel and warehouse management, with a team of 10. It replaced two older systems. My part: most of the core code.
+- Partner Api for a travel client (2019): planned and built the customer portal using Excel and procurement, with a team of 11. It cut support calls by about a third. My part: testing and rollout.
+- Billing Module for a edtech client (2020): planned and built the reporting pipeline using inventory management and vendor management, with a team of 7. It replaced two older systems. My part: most of the core code.
+- Billing Module for a edtech client (2021): planned and built the billing module using procurement and SAP MM, with a team of 7. It replaced two older systems. My part: design and code reviews.
+- Mobile Backend for a healthcare client (2022): planned and built the customer portal using inventory management and logistics, with a team of 7. It passed its first audit without findings. My part: design and code reviews.
+- Partner Api for a real estate client (2023): planned and built the data lake using logistics and procurement, with a team of 11. It replaced two older systems. My part: planning and hiring.
+- Notification System for a retail client (2024): planned and built the mobile backend using SAP MM and logistics, with a team of 11. It replaced two older systems. My part: design and code reviews.
+- Search Service for a payments client (2025): planned and built the search service using S&OP and negotiation, with a team of 6. It cut support calls by about a third. My part: design and code reviews.
+- Ledger for a logistics client (2006): planned and built the data lake using Excel and procurement, with a team of 3. It handled the festive peak without an outage. My part: most of the core code.
+- Billing Module for a agritech client (2007): planned and built the search service using vendor management and negotiation, with a team of 12. It replaced two older systems. My part: the data model and migrations.
+- Ledger for a lending client (2008): planned and built the ledger using procurement and inventory management, with a team of 4. It handled the festive peak without an outage. My part: planning and hiring.
+- Mobile Backend for a edtech client (2009): planned and built the search service using S&OP and logistics, with a team of 8. It went live on time and is still in use. My part: planning and hiring.
+- Billing Module for a retail client (2010): planned and built the reporting pipeline using vendor management and Excel, with a team of 12. Customers rated it 4.5 out of 5. My part: most of the core code.
+- Data Lake for a insurance client (2011): planned and built the partner API using inventory management and SAP MM, with a team of 7. It handled the festive peak without an outage. My part: design and code reviews.
+- Data Lake for a real estate client (2012): planned and built the search service using logistics and warehouse management, with a team of 11. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Mobile Backend for a telecom client (2013): planned and built the customer portal using logistics and SAP MM, with a team of 8. It cut support calls by about a third. My part: design and code reviews.
+- Reporting Pipeline for a travel client (2014): planned and built the data lake using S&OP and warehouse management, with a team of 6. It cut support calls by about a third. My part: testing and rollout.
+- Customer Portal for a healthcare client (2015): planned and built the search service using logistics and vendor management, with a team of 9. It handled the festive peak without an outage. My part: planning and hiring.
+- Mobile Backend for a travel client (2016): planned and built the mobile backend using S&OP and warehouse management, with a team of 7. Customers rated it 4.5 out of 5. My part: the data model and migrations.
+- Customer Portal for a logistics client (2017): planned and built the customer portal using SAP MM and Excel, with a team of 11. It went live on time and is still in use. My part: testing and rollout.
+- Warehouse Feed for a real estate client (2018): planned and built the partner API using Excel and logistics, with a team of 9. Customers rated it 4.5 out of 5. My part: most of the core code.
+- Warehouse Feed for a logistics client (2019): planned and built the partner API using Excel and warehouse management, with a team of 9. It went live on time and is still in use. My part: the data model and migrations.
+- Mobile Backend for a payments client (2020): planned and built the data lake using procurement and demand planning, with a team of 8. It passed its first audit without findings. My part: design and code reviews.
+- Notification System for a media client (2021): planned and built the partner API using demand planning and Excel, with a team of 3. It passed its first audit without findings. My part: the data model and migrations.
+- Fraud Check for a retail client (2022): planned and built the fraud check using S&OP and warehouse management, with a team of 12. It handled the festive peak without an outage. My part: design and code reviews.
+- Reporting Pipeline for a lending client (2023): planned and built the notification system using S&OP and demand planning, with a team of 12. It went live on time and is still in use. My part: planning and hiring.
+- Notification System for a logistics client (2024): planned and built the notification system using demand planning and SAP MM, with a team of 10. It passed its first audit without findings. My part: testing and rollout.
+- Warehouse Feed for a retail client (2025): planned and built the fraud check using demand planning and negotiation, with a team of 12. It went live on time and is still in use. My part: the data model and migrations.
+- Billing Module for a media client (2006): planned and built the billing module using SAP MM and S&OP, with a team of 7. It went live on time and is still in use. My part: the data model and migrations.
+- Reporting Pipeline for a retail client (2007): planned and built the data lake using procurement and inventory management, with a team of 7. It went live on time and is still in use. My part: testing and rollout.
+- Fraud Check for a e-commerce client (2008): planned and built the search service using logistics and Excel, with a team of 7. It cut support calls by about a third. My part: the data model and migrations.
+- Billing Module for a edtech client (2009): planned and built the search service using Excel and S&OP, with a team of 11. It went live on time and is still in use. My part: testing and rollout.
+- Notification System for a food delivery client (2010): planned and built the search service using Excel and procurement, with a team of 10. It cut support calls by about a third. My part: planning and hiring.
+- Mobile Backend for a lending client (2011): planned and built the pricing engine using procurement and logistics, with a team of 5. It went live on time and is still in use. My part: most of the core code.
+- Warehouse Feed for a healthcare client (2012): planned and built the pricing engine using negotiation and S&OP, with a team of 8. It handled the festive peak without an outage. My part: design and code reviews.
+- Data Lake for a travel client (2013): planned and built the customer portal using warehouse management and Excel, with a team of 10. It handled the festive peak without an outage. My part: design and code reviews.
+- Warehouse Feed for a food delivery client (2014): planned and built the notification system using vendor management and procurement, with a team of 11. It replaced two older systems. My part: the data model and migrations.
+- Data Lake for a lending client (2015): planned and built the notification system using logistics and procurement, with a team of 12. It passed its first audit without findings. My part: the data model and migrations.
+- Notification System for a healthcare client (2016): planned and built the fraud check using Excel and logistics, with a team of 9. It went live on time and is still in use. My part: planning and hiring.
+- Data Lake for a food delivery client (2017): planned and built the reporting pipeline using Excel and S&OP, with a team of 9. It passed its first audit without findings. My part: design and code reviews.
+- Billing Module for a travel client (2018): planned and built the warehouse feed using negotiation and logistics, with a team of 8. It cut support calls by about a third. My part: design and code reviews.
+- Mobile Backend for a media client (2019): planned and built the mobile backend using procurement and warehouse management, with a team of 11. It passed its first audit without findings. My part: design and code reviews.
+- Mobile Backend for a food delivery client (2020): planned and built the reporting pipeline using vendor management and logistics, with a team of 9. Customers rated it 4.5 out of 5. My part: planning and hiring.
+- Pricing Engine for a payments client (2021): planned and built the search service using SAP MM and demand planning, with a team of 12. It went live on time and is still in use. My part: testing and rollout.
+- Customer Portal for a payments client (2022): planned and built the reporting pipeline using warehouse management and logistics, with a team of 8. It passed its first audit without findings. My part: planning and hiring.
+- Warehouse Feed for a payments client (2023): planned and built the notification system using SAP MM and Excel, with a team of 10. It passed its first audit without findings. My part: the data model and migrations.
+- Partner Api for a travel client (2024): planned and built the customer portal using Excel and S&OP, with a team of 4. It went live on time and is still in use. My part: design and code reviews.
+- Customer Portal for a e-commerce client (2025): planned and built the billing module using procurement and warehouse management, with a team of 11. It cut support calls by about a third. My part: most of the core code.
+- Notification System for a real estate client (2006): planned and built the mobile backend using vendor management and inventory management, with a team of 8. It went live on time and is still in use. My part: planning and hiring.
+- Search Service for a lending client (2007): planned and built the partner API using demand planning and Excel, with a team of 12. It cut support calls by about a third. My part: testing and rollout.
+- Reporting Pipeline for a edtech client (2008): planned and built the fraud check using negotiation and vendor management, with a team of 10. Customers rated it 4.5 out of 5. My part: planning and hiring.
+- Mobile Backend for a travel client (2009): planned and built the reporting pipeline using vendor management and inventory management, with a team of 5. It cut support calls by about a third. My part: design and code reviews.
+- Partner Api for a insurance client (2010): planned and built the warehouse feed using warehouse management and S&OP, with a team of 10. It passed its first audit without findings. My part: design and code reviews.
+- Billing Module for a travel client (2011): planned and built the mobile backend using demand planning and warehouse management, with a team of 7. It went live on time and is still in use. My part: planning and hiring.
+- Customer Portal for a media client (2012): planned and built the fraud check using demand planning and SAP MM, with a team of 7. It cut support calls by about a third. My part: the data model and migrations.
+- Reporting Pipeline for a real estate client (2013): planned and built the search service using warehouse management and S&OP, with a team of 7. It cut support calls by about a third. My part: most of the core code.
+- Warehouse Feed for a agritech client (2014): planned and built the reporting pipeline using Excel and inventory management, with a team of 11. It went live on time and is still in use. My part: planning and hiring.
+- Notification System for a logistics client (2015): planned and built the mobile backend using logistics and Excel, with a team of 4. It replaced two older systems. My part: the data model and migrations.
+- Pricing Engine for a real estate client (2016): planned and built the data lake using procurement and logistics, with a team of 10. It went live on time and is still in use. My part: most of the core code.
+- Ledger for a media client (2017): planned and built the billing module using Excel and warehouse management, with a team of 7. Customers rated it 4.5 out of 5. My part: most of the core code.
+- Search Service for a lending client (2018): planned and built the data lake using procurement and Excel, with a team of 9. It cut support calls by about a third. My part: testing and rollout.
+- Warehouse Feed for a e-commerce client (2019): planned and built the partner API using logistics and Excel, with a team of 12. It went live on time and is still in use. My part: most of the core code.
+- Ledger for a manufacturing client (2020): planned and built the partner API using vendor management and inventory management, with a team of 5. It handled the festive peak without an outage. My part: testing and rollout.
+- Fraud Check for a payments client (2021): planned and built the partner API using Excel and S&OP, with a team of 8. It went live on time and is still in use. My part: the data model and migrations.
+- Ledger for a real estate client (2022): planned and built the data lake using demand planning and SAP MM, with a team of 3. It passed its first audit without findings. My part: design and code reviews.
+- Partner Api for a real estate client (2023): planned and built the partner API using S&OP and procurement, with a team of 8. It passed its first audit without findings. My part: most of the core code.
+- Mobile Backend for a food delivery client (2024): planned and built the warehouse feed using warehouse management and demand planning, with a team of 11. It cut support calls by about a third. My part: design and code reviews.
+- Fraud Check for a manufacturing client (2025): planned and built the partner API using warehouse management and logistics, with a team of 7. It handled the festive peak without an outage. My part: design and code reviews.
+- Pricing Engine for a e-commerce client (2006): planned and built the reporting pipeline using negotiation and logistics, with a team of 11. It replaced two older systems. My part: most of the core code.
+- Customer Portal for a manufacturing client (2007): planned and built the ledger using SAP MM and Excel, with a team of 9. It went live on time and is still in use. My part: the data model and migrations.
+
+TALKS AND WRITING
+- Talk: 'Notes on pricing engines' at a Bhubaneswar meetup (2012)
+- Talk: 'Mistakes we made in partner APIs' at a Kolkata meetup (2013)
+- Talk: 'Mistakes we made in mobile backends' at a Visakhapatnam meetup (2014)
+- Talk: 'Notes on mobile backends' at a Kochi meetup (2015)
+- Talk: 'Ten years of mobile backends' at a Kochi meetup (2016)
+- Talk: 'Mistakes we made in search services' at a Jaipur meetup (2017)
+- Talk: 'Mistakes we made in customer portals' at a Noida meetup (2018)
+- Talk: 'Notes on customer portals' at a Visakhapatnam meetup (2019)
+- Talk: 'Lessons from notification systems' at a Pune meetup (2020)
+- Talk: 'Notes on billing modules' at a Lucknow meetup (2021)
+- Talk: 'Lessons from data lakes' at a Noida meetup (2022)
+- Talk: 'Ten years of reporting pipelines' at a Bengaluru meetup (2023)
+
+LANGUAGES
+English, Hindi, Punjabi

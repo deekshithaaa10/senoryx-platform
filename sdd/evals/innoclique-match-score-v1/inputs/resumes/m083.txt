@@ -1,0 +1,30 @@
+# Anjali Sinha
+Email: anjali.sinha82@example.com | Phone: +91 00000 00082 | Mumbai
+
+## Summary
+Security Analyst with 5 years of experience in information security. Enjoys working closely with customers and colleagues.
+
+## Experience
+### Security Analyst, Monsoonbird Media (May 2024 - Present)
+* Trained insurance developers on the OWASP Top 10 and checked their fixes in review.
+* Used Terraform for internal insurance reports.
+* Tuned Splunk rules for the insurance business, cutting false alerts by 33%.
+* Took part in the on-call rota and led 5 incident reviews.
+
+### Junior Security Analyst, Yarrow Insurance Services (Jan 2022 - May 2024)
+* Owned network security for 4 media offices: firewalls, VPN and access rules.
+* Helped the media team with Docker when they were short of people.
+* Worked with SIEM on media projects.
+* Mentored 4 junior engineers and ran the weekly code review.
+
+## Skills
+OWASP, Network Security, Terraform, Docker, Splunk, SIEM
+
+## Education
+* B.E. in Information Technology, Konkan Coast University, Ratnagiri (2020)
+
+## Certifications
+* CompTIA Security+
+
+## Languages
+English, Hindi, Marathi

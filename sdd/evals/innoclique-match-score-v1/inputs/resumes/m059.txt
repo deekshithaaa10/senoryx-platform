@@ -1,0 +1,23 @@
+VIKRAM KULKARNI
+Chennai | vikram.kulkarni101@example.com | +91 00000 00101
+
+PROFESSIONAL SUMMARY
+Junior Business Analyst with 1 year of experience in business analysis. Enjoys working closely with customers and colleagues.
+
+SKILLS
+Process Mapping, Power BI, Jira, Excel, UAT
+
+WORK EXPERIENCE
+Junior Business Analyst | Marigold Mobility, Jaipur
+Dec 2025 - Present
+- Owned process mapping for the lending claims flow, removing 7 manual steps.
+- Built Power BI reports that the lending leadership team reads every Monday.
+- Kept the lending backlog in Jira and ran fortnightly planning.
+- Worked with Excel on lending projects.
+- Worked with finance and operations to close month-end on time.
+
+EDUCATION
+MBA, Mahanadi University, Sambalpur (2024)
+
+LANGUAGES
+English, Hindi, Gujarati

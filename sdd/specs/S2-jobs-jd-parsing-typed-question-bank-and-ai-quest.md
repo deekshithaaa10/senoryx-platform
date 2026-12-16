@@ -37,6 +37,7 @@ Recruiters need to create jobs manually or by uploading a JD file (PDF/DOCX/TXT)
 - Addresses follow the app, under `/v1`. A `PATCH` changes only the fields it carries, and a field sent with its current value is not a change.
 - `POST /jobs`, `GET /jobs`, `GET /jobs/:id`, `PATCH /jobs/:id` (fields, description and status; carries the `version` the client read)
 - `POST /jobs/parse-jd` (reads pasted text or a file, suggests the fields and saves nothing), `POST /jobs/:id/documents` (attaches a JD file), `GET /job-documents/:id` (downloads it)
+- `GET /hiring-ai` (BR-11): whether S2's and S3's AI are switched on, for recruiters and org admins
 - `POST /jobs/:id/enhance-description` (returns an AI-improved description and changes nothing else)
 - `POST /jobs/:id/rounds`, `PATCH /rounds/:id` (title, length, pass mark, format, interviewer pool and `kit_status`), `DELETE /rounds/:id`, `PUT /jobs/:id/rounds/order`
 - `GET/POST /question-bank`, `PATCH /question-bank/:id`, `POST /rounds/:id/questions`, `POST /rounds/:id/generate-questions`. `POST /rounds/:id/suggest`, which picks from the bank by fixed rules, stays as it is.
@@ -75,6 +76,7 @@ Recruiters need to create jobs manually or by uploading a JD file (PDF/DOCX/TXT)
 - **BR-8**: Improving a description never changes `jd_raw_text`. The recruiter keeps an improvement by saving it as the description, and the audit log keeps the earlier text — ACs: AC-15
 - **BR-9**: An AI-suggested pass mark is a whole number from 0 to 100 with a one-line reason. It is kept in `suggested_passing_score` with its reason, and saved to `job_rounds.passing_score` only when a recruiter or org admin accepts it. A suggestion outside 0 to 100 counts as an unusable answer under ERR-1 — ACs: AC-16
 - **BR-10**: An interview can be booked only for a round whose questions are approved (`kit_status = approved`), which the booking API already checks. A round is approved only when it has at least one accepted question and no suggestion waiting; otherwise the API returns HTTP 409 `INC_JOB_003`. While a round is approved, adding, generating, changing or deleting its questions returns HTTP 409 `INC_JOB_003`. It can go back to `draft` until an interview is booked. `in_review` means someone asked for approval, and follows the same rules as `draft` — ACs: AC-19
+- **BR-11**: Until suite `innoclique-jd-questions-v1` passes its eval gate, S2's AI is switched off by the server setting `AI_JOBS`, which is on only when it is exactly `on` and is read each time it is checked. Suhas turns it on only after that gate passes and records the date in this change log; S3's `AI_CANDIDATES` (S3 BR-13) is a separate setting. While it is off: `POST /jobs/parse-jd` and the reading of an attached JD use the rule-based reader without calling AI (`read_by: "rules"`); `POST /jobs/:id/enhance-description` and `POST /rounds/:id/generate-questions` make every check they make today, and then, instead of asking AI, return HTTP 503 `INC_AI_001` with the message "AI for jobs is switched off on this server" and save nothing; suggestions and pass marks saved while it was on stay, and can still be accepted, edited or removed; and the job page does not show "Improve with AI" or "Generate with AI". `GET /hiring-ai` returns `{"jobs": true|false, "candidates": true|false}` to recruiters and org admins, so the screens know; an internal interviewer gets HTTP 403 `INC_AUTH_002`. REQ-3, REQ-5 and every AC other than AC-22 and AC-23 describe S2 with the setting on, and their tests run with it on — ACs: AC-22, AC-23
 
 ## 6. Requirements
 - **REQ-1**: Persist full JD metadata (`jd_raw_text`, `must_have_skills`, `nice_to_have_skills`, `benchmark_score`, `positions_target`) and `job_documents` with their files — ACs: AC-1
@@ -254,8 +256,22 @@ Recruiters need to create jobs manually or by uploading a JD file (PDF/DOCX/TXT)
 - Then Generate returns HTTP 409 `INC_JOB_003` and then HTTP 409 `INC_JOB_007`, and neither saves a suggestion or a pass mark; and the draft keeps the description the colleague typed
 - Test level: integration
 
+### AC-22: AI switched off until the eval passes
+- Covers: BR-11
+- Given a server with `AI_JOBS` and `AI_CANDIDATES` not set; an AI router that would answer every request; an open job with a description and a round with one accepted question; a filled job with a round; and a draft job with no description
+- When a recruiter calls `GET /hiring-ai`, reads a JD with `POST /jobs/parse-jd`, attaches a JD file to the draft, asks for an improved description of the open job, and asks for generated questions for the open job's round and for the filled job's round; an internal interviewer calls `GET /hiring-ai`; and then both settings are set to `on` and the recruiter calls `GET /hiring-ai` again
+- Then the first `GET /hiring-ai` returns `{"jobs": false, "candidates": false}`; the reading returns HTTP 200 with the rule-based reader's fields and `read_by: "rules"`; the draft gets the rule-based reader's fields from the file; the improvement and the open job's generation return HTTP 503 `INC_AI_001` and save nothing; the filled job's generation returns HTTP 409 `INC_JOB_007`; the interviewer gets HTTP 403 `INC_AUTH_002`; the router has had no request; and the last call returns `{"jobs": true, "candidates": true}`
+- Test level: integration
+
+### AC-23: The job page while AI is off
+- Covers: BR-11
+- Given a server with `AI_JOBS` not set and an open job with a description and a round
+- When a recruiter opens the job page
+- Then it shows neither "Improve with AI" nor "Generate with AI"
+- Test level: manual
+
 ## 11. Eval
-- Suite: innoclique-jd-questions-v1
+- Suite: innoclique-jd-questions-v1 (run with `AI_JOBS=on`, which the eval harness sets itself; BR-11)
 - Metrics & thresholds: overall relevance accuracy >= 90%, JSON schema validity >= 99%, improved descriptions add or drop no requirement >= 95%, suggested pass mark within 10 points of the expert's >= 80% (both judged as in AC-4), cost/JD <= INR 3.00 including the improvement, p95 latency <= 8 s per AI call, max regression <= 2%, at least 100 cases
 
 ## 12. Open questions
@@ -267,3 +283,4 @@ Recruiters need to create jobs manually or by uploading a JD file (PDF/DOCX/TXT)
 - 2026-12-11: added the SOW's Phase 1 features, AI improvement of a description (REQ-5, BR-8, AC-15) and AI-suggested pass marks (BR-9, AC-16); job status moves (BR-7, AC-14); new code INC_JOB_005; eval widened to cover both.
 - 2026-12-11: revised after critique F-16 to F-25. Pass mark defined; eval cases hold requirement lists and a round, with a named judge; round length and pass mark locked once interviews are booked (INC_JOB_006); new jobs start as draft and filled or closed jobs are read-only (INC_JOB_007); version check on saves (INC_JOB_008); events job.status_changed and job.description_changed; improvement retried once with a 25 s limit; round changes audited and AI suggestions stored; AC-14 tries all 13 blocked moves; AC-17 and AC-18 added.
 - 2026-12-14: reopened, because the team's base is now Deekshitha's app. Uploads go through the app instead of pre-signed links, and JDs are read within the request (ERR-3, AC-20 new); API addresses follow the app; the Overview uses its existing API; her approval step before booking is kept (BR-10, AC-19 new); a booked round also keeps its format, interviewer pool and approval. The job status, AI suggestion and pass mark rules are unchanged. Then revised after critique F-27 to F-44: a save changes only the fields sent; candidates get 401; a draft without a description can be closed; one length limit for descriptions; uploads refused once 10 MB has arrived; rules checked again before an AI answer is saved (EC-8, AC-21); behaviour without an AI router (ERR-4); job labels moved out of scope; round order locks on any interview that is not `cancelled`, as the app does.
+- 2026-12-16: Suhas decided to merge S2's AI part switched off: `AI_JOBS` keeps JD reading on the rules and Improve and Generate off until the eval passes (BR-11, AC-22, AC-23); the eval runs with it on. Revised after critique F-45 to F-53: a setting of its own, separate from S3's; the 503 comes after every other check; `GET /hiring-ai` in section 3 with its access rule; the draft case; the screens checked by hand.

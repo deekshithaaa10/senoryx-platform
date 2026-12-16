@@ -1,0 +1,16 @@
+Prakash Nair
+Visakhapatnam | prakash.nair28@example.com | +91 00000 00028
+
+Career objective: Senior Security Engineer with 9 years of experience in information security. Known for clear writing and steady delivery.
+
+I have worked as Senior Security Engineer at Oakmoss Outsourcing in Jaipur since Oct 2024. Tuned SIEM rules for the e-commerce business, cutting false alerts by 25%. Ran threat modeling sessions with e-commerce developers before each major launch. Mentored 9 junior engineers and ran the weekly code review.
+
+I have worked as Senior Security Engineer at Larkspur Fintech in Chandigarh from Mar 2021 to Oct 2024. Trained logistics developers on the OWASP Top 10 and checked their fixes in review. Led incident response for 3 logistics security incidents, from first alert to written report. Took part in the on-call rota and led 8 incident reviews.
+
+I have worked as Security Analyst at Gulmohar Grocers in Gurugram from Jan 2018 to Mar 2021. Prepared the food delivery business for its ISO 27001 audit, which passed first time. Wrote the onboarding guide that new joiners on the food delivery team still use.
+
+Skills: SIEM, OWASP, ISO 27001, Threat Modeling, Incident Response
+
+Education: B.Tech in Computer Science, Periyar Lake University, Kumily (2017)
+Certifications: CompTIA Security+
+Languages: English, Hindi

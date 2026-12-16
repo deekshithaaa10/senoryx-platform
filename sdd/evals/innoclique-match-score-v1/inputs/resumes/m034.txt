@@ -1,0 +1,29 @@
+# Divya Verma
+Email: divya.verma83@example.com | Phone: +91 00000 00083 | Visakhapatnam
+
+## Summary
+Business Analyst with 3 years of experience in business analysis. Looking for a team with a strong learning culture.
+
+## Experience
+### Business Analyst, Umber Studio (Aug 2025 - Present)
+* Built Power BI reports that the media leadership team reads every Monday.
+* Worked with Tableau on media projects.
+* Led requirements gathering for the media system replacement, writing 52 user stories.
+* Received the team's quarterly award twice.
+
+### Junior Business Analyst, Saltpan Agritech (Nov 2023 - Jun 2025)
+* Worked in agile teams, running fortnightly planning for the lending programme.
+* Planned and ran UAT with 5 lending teams before go-live.
+* Worked with finance and operations to close month-end on time.
+
+## Skills
+Power BI, Agile, Tableau, UAT, Requirements Gathering
+
+## Education
+* BBA, Sahyadri University, Pune (2023)
+
+## Certifications
+* Microsoft Certified: Power BI Data Analyst Associate
+
+## Languages
+English, Hindi, Punjabi

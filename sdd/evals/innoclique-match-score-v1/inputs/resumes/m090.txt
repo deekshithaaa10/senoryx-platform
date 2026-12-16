@@ -1,0 +1,33 @@
+GRACE GOWDA
+Indore | grace.gowda111@example.com | +91 00000 00111
+
+PROFESSIONAL SUMMARY
+Senior Business Analyst with 6 years of experience in business analysis. Comfortable owning work end to end.
+
+SKILLS
+Requirements Gathering, Excel, Stakeholder Management, Scala, Jira, Process Mapping
+
+WORK EXPERIENCE
+Senior Business Analyst | Umber Studio, Bhubaneswar
+Dec 2024 - Present
+- Led requirements gathering for the media system replacement, writing 56 user stories.
+- Used Scala for internal media reports.
+- Trained 7 new joiners on the team's daily process.
+
+Business Analyst | Quartzline Electronics, Coimbatore
+Oct 2022 - Dec 2024
+- Built Excel reports that the payments leadership team reads every Monday.
+- Kept the payments backlog in Jira and ran fortnightly planning.
+- Prepared the weekly report for the payments business head.
+
+Junior Business Analyst | Granite Peak Manufacturing, Pune
+Jan 2021 - Sep 2022
+- Handled stakeholder management between operations and IT for the edtech programme.
+- Owned process mapping for the edtech claims flow, removing 3 manual steps.
+- Worked with finance and operations to close month-end on time.
+
+EDUCATION
+B.Tech in Computer Science, Kaveri University, Tiruchirappalli (2020)
+
+LANGUAGES
+English, Hindi

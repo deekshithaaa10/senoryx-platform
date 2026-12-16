@@ -1,0 +1,17 @@
+Gurpreet Singh
+Mumbai | gurpreet.singh117@example.com | +91 00000 00117
+
+Career objective: Senior Site Reliability Engineer with 9.5 years of experience in DevOps and cloud infrastructure. Known for clear writing and steady delivery.
+
+I have worked as Senior Site Reliability Engineer at Oakmoss Outsourcing in Pune since Mar 2025. Moved 85 healthcare services onto Kubernetes with no customer-facing downtime. Wrote Go tools that automate routine healthcare operations work. Mentored 4 junior engineers and ran the weekly code review.
+
+I have worked as Senior Site Reliability Engineer at Jasper Lane Media in Noida from Jan 2022 to Mar 2025. Set up Prometheus alerts and dashboards that cut the time to notice edtech incidents by 23%. Used Bash day to day on the edtech team. Wrote the onboarding guide that new joiners on the edtech team still use.
+
+I have worked as DevOps Engineer at Monsoonbird Media in Noida from Jun 2019 to Dec 2021. Looked after about 35 Linux servers for the payments business, with monthly patching. Worked with Grafana on payments projects. Worked with product and design to plan each quarter's payments roadmap.
+
+I have worked as Junior DevOps Engineer at Rosewood Realty Tech in Kochi from May 2017 to May 2019. Wrote Terraform code that builds every retail environment from scratch in under an hour. Took part in the on-call rota and led 9 incident reviews.
+
+Skills: Kubernetes, Prometheus, Linux, Terraform, Go, Bash, Grafana
+
+Education: B.Tech in Electronics and Communication, Narmada University, Jabalpur (2017)
+Languages: English, Hindi, Gujarati

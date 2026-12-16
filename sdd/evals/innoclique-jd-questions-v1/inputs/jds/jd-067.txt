@@ -1,0 +1,37 @@
+Data Engineering Manager
+Bazaarloop Commerce · Hyderabad · Hybrid · Full-time
+
+About Bazaarloop Commerce
+Bazaarloop Commerce runs an online marketplace for home and kitchen products, delivering to 18,000 pin codes.
+
+About the role
+We are looking for a Data Engineering Manager to join our Data team in Hyderabad. You will lead important work and help others grow.
+
+What you'll do
+- Build and maintain batch and streaming pipelines that feed our analytics platform
+- Monitor pipeline health and fix failures quickly
+- Tune slow queries and jobs to control cloud costs
+- Work with analysts and data scientists to understand what data they need
+- Apply data privacy rules, including masking of personal data
+- Design the data platform roadmap with the architecture team
+- Review pipeline designs and mentor engineers
+- Set standards for testing and documenting data
+
+What you'll need
+- At least 8 years of experience in data engineering
+- Python
+- Advanced SQL
+- Workflow orchestration with Airflow
+- Data modelling for analytics (star schema)
+- A cloud data warehouse (Snowflake, BigQuery or Redshift)
+- Bachelor's degree in Engineering, Computer Science, Statistics or similar
+
+Nice to have
+- dbt
+- Terraform
+
+What we offer
+- 36-62 LPA
+- 26 weeks of paid leave for birthing parents and 4 weeks for other parents
+- Flexible working hours
+- Laptop and internet allowance for working from home

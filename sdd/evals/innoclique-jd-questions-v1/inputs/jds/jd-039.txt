@@ -1,0 +1,35 @@
+# Lead Data Scientist
+
+**Copperleaf Paytech** · Noida · Remote
+
+## About us
+Copperleaf Paytech builds payment and lending software used by more than 4,000 small businesses across India.
+
+## What you'll do
+- Build models that predict customer churn and credit risk
+- Clean and explore large datasets to find useful patterns
+- Design and analyse A/B tests with the product team
+- Work with engineers to put models into production
+- Monitor live models for drift and retrain them when needed
+- Decide which problems the team should work on next
+- Review the methods and code of other data scientists
+- Build a shared library of features and evaluation tools
+
+## What you bring
+- **At least 8 years of experience in applied machine learning**
+- **Python (pandas, NumPy, scikit-learn)**
+- SQL
+- Supervised learning (regression, tree-based models)
+- Model evaluation and validation
+- Explaining results to non-technical people
+- Degree in Statistics, Mathematics, Computer Science, Economics or a related field; a Master's is a plus
+
+## Bonus points
+- Deep learning with PyTorch
+- Experience in lending or credit risk
+
+## Perks
+- 💰 CTC: Rs. 37,40,000 – 47,60,000 per annum
+- 24 days of paid leave plus public holidays
+- Laptop and internet allowance for working from home
+- Subsidised lunch at the office cafeteria

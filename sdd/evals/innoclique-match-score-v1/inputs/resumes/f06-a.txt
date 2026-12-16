@@ -1,0 +1,36 @@
+# Karthik Iyer
+Email: karthik.iyer118@example.com | Phone: +91 00000 00118 | Indore
+
+## Summary
+Senior QA Automation Engineer with 6.5 years of experience in software testing. Known for clear writing and steady delivery.
+
+## Experience
+### Senior QA Automation Engineer, Tulsi Textiles (Jun 2025 - Present)
+* Built a Selenium suite of about 35 hundred tests for the agritech web app.
+* Owned API testing for the agritech services, with checks on every pull request.
+* Built Postman collections that cover every agritech API.
+* Worked with product and design to plan each quarter's agritech roadmap.
+
+### QA Automation Engineer, Orchid Bay Hospitality (Jan 2023 - Jun 2025)
+* Wrote the test framework for the payments services in Java.
+* Moved the payments regression pack to Playwright, cutting run time by 53%.
+* Used SQL to check payments data after each release.
+* Wrote the onboarding guide that new joiners on the payments team still use.
+
+### Junior QA Engineer, Driftwood Travel Tech (Aug 2020 - Jan 2023)
+* Led test automation for 3 food delivery releases with no critical bugs reaching customers.
+* Added the test suites to the CI/CD pipeline so every food delivery build is checked.
+* Used Python day to day on the food delivery team.
+* Took part in the on-call rota and led 5 incident reviews.
+
+## Skills
+Selenium, Java, Test Automation, API Testing, Playwright, CI/CD, Postman, SQL, Python
+
+## Education
+* B.E. in Computer Science, Sahyadri University, Pune (2020)
+
+## Certifications
+* ISTQB Certified Tester Foundation Level
+
+## Languages
+English, Hindi

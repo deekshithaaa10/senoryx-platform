@@ -1,0 +1,36 @@
+Senior Security Engineer
+Fortwatch Cyber Labs · Bengaluru · On-site · Full-time
+
+About Fortwatch Cyber Labs
+Fortwatch Cyber Labs provides managed security monitoring for banks and healthcare companies.
+
+About the role
+We are looking for a Senior Security Engineer to join our Information Security team in Bengaluru. You will lead important work and help others grow.
+
+What you'll do
+- Monitor security alerts and investigate suspicious activity
+- Respond to incidents and contain threats quickly
+- Run regular vulnerability scans and track fixes with system owners
+- Review firewall rules and access requests
+- Write clear incident reports for management
+- Lead the incident response team during major incidents
+- Build the security roadmap and present risks to leadership
+- Run phishing simulations and security awareness training
+
+What you'll need
+- 6 to 10 years of experience in security operations
+- Security monitoring with a SIEM (Splunk, QRadar or Sentinel)
+- Incident response process
+- Vulnerability assessment tools (Nessus or Qualys)
+- Windows and Linux log analysis
+- OWASP Top 10
+- Work in rotational shifts, including nights, in the security operations centre
+
+Nice to have
+- CEH, OSCP or CISSP certification
+- Scripting in Python
+
+What we offer
+- Cab facility for night shifts
+- Night shift allowance
+- PF and ESI as applicable

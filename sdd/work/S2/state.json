@@ -13,51 +13,51 @@
   "stages": {
     "spec": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-14T05:49:55+00:00",
+      "attempts": 3,
+      "at": "2026-12-16T08:30:40+00:00",
       "evidence": {
-        "acs": 20,
-        "requirements": 29,
-        "spec_hash": "4f0335cfaf9e348f"
+        "acs": 22,
+        "requirements": 32,
+        "spec_hash": "73bdeeb7b58be7b1"
       },
       "errors": []
     },
     "critique": {
       "status": "passed",
-      "attempts": 3,
-      "at": "2026-12-14T06:02:53+00:00",
+      "attempts": 4,
+      "at": "2026-12-16T08:44:49+00:00",
       "evidence": {
-        "acs": 21,
-        "requirements": 31,
-        "spec_hash": "9c81dcc598fe1acf",
-        "findings": 44,
+        "acs": 23,
+        "requirements": 32,
+        "spec_hash": "cdbd1284b20fba7a",
+        "findings": 53,
         "by_severity": {
           "critical": 1,
-          "high": 14,
-          "medium": 23,
-          "low": 6
+          "high": 17,
+          "medium": 26,
+          "low": 9
         }
       },
       "errors": []
     },
     "approve_spec": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-14T06:04:11+00:00",
+      "attempts": 3,
+      "at": "2026-12-16T08:49:22+00:00",
       "evidence": {},
       "errors": []
     },
     "plan": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-14T06:04:11+00:00",
+      "attempts": 3,
+      "at": "2026-12-16T08:49:23+00:00",
       "evidence": {
         "files_in_scope": [
           "services/core-node/jobs-questions-service.ts",
           "services/core-node/jobs-ai.ts",
+          "services/core-node/hiring-ai.ts",
           "services/core-node/candidates-pipeline-service.ts",
           "services/core-node/interviews-room-service.ts",
-          "packages/server-kit/ai.ts",
           "packages/server-kit/files.ts",
           "packages/shared-contracts/error-codes.json",
           "packages/shared-contracts/events.json",
@@ -68,26 +68,30 @@
           "apps/web/components/question-form.tsx",
           "package.json",
           ".gitignore",
-          ".env.example",
           ".sdd/config.json",
           "reports/.gitkeep",
-          "sdd/evals/innoclique-jd-questions-v1/**"
+          "sdd/evals/innoclique-jd-questions-v1/**",
+          "docs/**",
+          "tools/sdd-aidlc/**",
+          "CLAUDE.md",
+          ".gitattributes"
         ]
       },
       "errors": []
     },
     "tests": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-14T06:41:44+00:00",
+      "attempts": 3,
+      "at": "2026-12-16T08:59:48+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S2/gates/tests-test-20261214T064133Z.log"
+          "sdd/work/S2/gates/tests-test-20261216T085601Z.log"
         ],
         "coverage": 1.0,
         "tagged_test_files": [
           "tests/s2-ai-description.test.ts",
           "tests/s2-ai-questions.test.ts",
+          "tests/s2-ai-switch.test.ts",
           "tests/s2-files.test.ts",
           "tests/s2-jobs.test.ts",
           "tests/s2-overview.test.ts",
@@ -98,7 +102,18 @@
       "errors": []
     },
     "build": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 6,
+      "at": "2026-12-16T09:13:34+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/S2/gates/build-typecheck-20261216T091119Z.log",
+          "sdd/work/S2/gates/build-test-20261216T091126Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 558
+      },
+      "errors": []
     },
     "eval": {
       "status": "pending"
@@ -113,27 +128,54 @@
   "approvals": {
     "spec": {
       "by": "Suhasvarma2003",
-      "at": "2026-12-14T06:04:11+00:00",
-      "note": "Approved in chat on 2026-12-14 after matching the spec to Deekshitha's app and applying critique fixes F-27 to F-44",
-      "hash": "10c97ed104af8210"
+      "at": "2026-12-16T08:49:22+00:00",
+      "note": "Approved in chat on 2026-12-16: AI switched off until the eval passes, after critique of the change",
+      "hash": "cdbd1284b20fba7a"
     }
   },
   "allow_green": {
-    "AC-1": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it",
-    "AC-6": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it",
-    "AC-8": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it",
-    "AC-9": "Suhas approved in chat on 2026-12-14: already works in Deekshitha's app; kept so S2 can't break it"
+    "AC-1": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-6": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-8": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-9": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-2": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-3": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-4": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-5": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-7": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-10": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-11": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-12": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-13": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-14": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-15": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-16": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-17": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-18": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-19": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-20": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass.",
+    "AC-21": "Approved by Suhas in chat on 2026-12-16: this AC was built and passed before the AI switch was added to the spec, so its tests already pass."
   },
-  "accepted_scope": {},
+  "accepted_scope": {
+    "apps/web/app/(app)/candidates/[id]/page.tsx": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed.",
+    "apps/web/app/(app)/candidates/page.tsx": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed.",
+    "apps/web/components/candidate-form.tsx": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed.",
+    "db/migrations/201_s3_candidates.sql": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed.",
+    "db/migrations/405_s3_job_types.sql": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed.",
+    "db/rollback/201_s3_candidates.sql": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed.",
+    "db/rollback/405_s3_job_types.sql": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed.",
+    "services/core-node/candidates-ai.ts": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed.",
+    "services/workers/index.ts": "Suhas agreed on 2026-12-16: S2's AI part and S3 go to main in one pull request from suhas/s3-candidates, so S3's own files show as changed here. They are S3's work, in S3's plan, and S3's build gate passed."
+  },
   "test_hashes": {
-    "tests/s2-ai-description.test.ts": "a56e50667817b35b",
-    "tests/s2-ai-questions.test.ts": "c952dfd5251082cd",
+    "tests/s2-ai-description.test.ts": "28575a168f7cc755",
+    "tests/s2-ai-questions.test.ts": "2fff831f4f9797a8",
+    "tests/s2-ai-switch.test.ts": "d4178673ca16274d",
     "tests/s2-files.test.ts": "5421b1ecdbc0f10e",
-    "tests/s2-jobs.test.ts": "e663c537cdf15930",
+    "tests/s2-jobs.test.ts": "c6606faba661a35d",
     "tests/s2-overview.test.ts": "c7551bf98e30b260",
     "tests/s2-questions.test.ts": "291993a9e6451c86",
     "tests/s2-rounds.test.ts": "08c35fb3161e655c"
   },
-  "updated_at": "2026-12-14T06:51:40+00:00",
-  "accepted_test_changes": "Suhas approved on 2026-12-14: the AC-7 test sorted the skills list in place and then compared it with the unsorted one. It now sorts a copy; what it checks is unchanged."
+  "updated_at": "2026-12-16T09:13:34+00:00"
 }

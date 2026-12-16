@@ -1,0 +1,33 @@
+# Associate Software Engineer - Backend
+
+**Kestrelbay Finserv** · Gurugram · Hybrid
+
+## About us
+Kestrelbay Finserv is a digital lender serving salaried professionals in tier-2 and tier-3 cities.
+
+## What you'll do
+- Design, build and run the services behind our core APIs
+- Write clean, tested code and review your teammates' pull requests
+- Make high-traffic endpoints faster and more reliable
+- Write and maintain documentation for the services you own
+- Keep data models and database queries efficient as volumes grow
+
+## What you bring
+- **0 to 1 year of experience; freshers are welcome**
+- **Java 11 or later**
+- REST API design
+- SQL with PostgreSQL or MySQL
+- Git and code reviews
+- Docker
+- B.E./B.Tech in Computer Science or a related field, or equivalent practical experience
+- Take part in an on-call rotation, about one week in six
+
+## Bonus points
+- Kubernetes
+- Experience with payment systems or UPI
+
+## Perks
+- 💰 CTC: Rs. 3,70,000 – 6,00,000 per annum
+- Free counselling sessions through our wellness partner
+- Laptop and internet allowance for working from home
+- Subsidised lunch at the office cafeteria

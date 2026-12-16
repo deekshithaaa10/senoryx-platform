@@ -1,0 +1,33 @@
+# Sana Gaikwad
+Email: sana.gaikwad79@example.com | Phone: +91 00000 00079 | Ahmedabad
+
+## Summary
+Frontend Lead with 11 years of experience in frontend development. Comfortable owning work end to end.
+
+## Experience
+### Frontend Lead, Sandalwood Systems (Aug 2024 - Present)
+* Wrote the real estate booking widget in plain JavaScript so partners could embed it anywhere.
+* Led design systems work for the real estate web app: 11 shared components used by 8 teams.
+* Mentored 3 junior engineers and ran the weekly code review.
+
+### Senior Frontend Engineer, Fennel Finance (Aug 2021 - Aug 2024)
+* Rebuilt the lending account pages in Next.js with the design team.
+* Moved a large lending codebase to TypeScript without a feature freeze.
+* Took part in the on-call rota and led 9 incident reviews.
+
+### Frontend Engineer, Copperleaf Insurance (Aug 2018 - Jun 2021)
+* Used test automation for internal agritech reports.
+* Wrote the onboarding guide that new joiners on the agritech team still use.
+
+### Junior Frontend Developer, Quartzline Electronics (Dec 2015 - Aug 2018)
+* Took a short course in Playwright and used it on a small telecom project.
+* Worked with product and design to plan each quarter's telecom roadmap.
+
+## Skills
+JavaScript, Next.js, Test Automation, Playwright, Design Systems, TypeScript
+
+## Education
+* B.Tech in Computer Science, Kaveri University, Tiruchirappalli (2015)
+
+## Languages
+English, Hindi, Tamil

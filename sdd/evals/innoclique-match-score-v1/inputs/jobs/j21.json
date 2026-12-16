@@ -1,0 +1,21 @@
+{
+  "id": "j21",
+  "family": "ba",
+  "title": "Business Analyst",
+  "level": "mid",
+  "experience_min_yrs": 2,
+  "experience_max_yrs": 5,
+  "must_have_skills": [
+    "SQL",
+    "Power BI",
+    "Requirements Gathering",
+    "Excel"
+  ],
+  "nice_to_have_skills": [
+    "Process Mapping",
+    "Agile"
+  ],
+  "location": "Bengaluru",
+  "work_mode": "onsite",
+  "jd_raw_text": "Monsoon Logistics is hiring a Business Analyst in Bengaluru (onsite).\n\nAbout the team\nBusiness analysts here sit between the retail operations teams and engineering.\n\nWhat you will do\n- Understand how our retail teams work today and what they need.\n- Write clear requirements and user stories.\n- Analyse data to size problems.\n- Plan and run user acceptance testing.\n\nWhat you need\n- 2+ years of experience in business analysis.\n- Good working knowledge of SQL.\n- Good working knowledge of Power BI.\n- Solid, recent work with requirements gathering.\n- Good working knowledge of Excel.\n\nNice to have\n- process mapping\n- agile\n\nWe judge applications on skills and experience only."
+}

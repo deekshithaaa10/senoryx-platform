@@ -1,0 +1,36 @@
+POOJA IYER
+Noida | pooja.iyer135@example.com | +91 00000 00135
+
+PROFESSIONAL SUMMARY
+Senior Security Engineer with 9 years of experience in information security. Comfortable owning work end to end.
+
+SKILLS
+OWASP, Burp Suite, Threat Modeling, Python, Network Security, Incident Response
+
+WORK EXPERIENCE
+Senior Security Engineer | Marigold Mobility, Indore
+Jul 2023 - Present
+- Trained real estate developers on the OWASP Top 10 and checked their fixes in review.
+- Wrote Python scripts that collect evidence during real estate incidents.
+- Took part in the on-call rota and led 7 incident reviews.
+
+Security Analyst | Elderberry Health, Chennai
+Apr 2020 - Jul 2023
+- Used Burp Suite to test 70 payments web apps before release.
+- Owned network security for 7 payments offices: firewalls, VPN and access rules.
+- Worked with product and design to plan each quarter's payments roadmap.
+
+Junior Security Analyst | Cardamom Commerce, Noida
+Dec 2017 - Feb 2020
+- Ran threat modeling sessions with edtech developers before each major launch.
+- Led incident response for 8 edtech security incidents, from first alert to written report.
+- Wrote the onboarding guide that new joiners on the edtech team still use.
+
+EDUCATION
+M.Sc. in Computer Science, University of Oxford (2017)
+
+CERTIFICATIONS
+- Certified Ethical Hacker (CEH)
+
+LANGUAGES
+English, Hindi

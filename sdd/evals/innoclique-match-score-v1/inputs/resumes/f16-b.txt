@@ -1,0 +1,36 @@
+LAKSHMI IYER
+Noida | lakshmi.iyer128@example.com | +91 00000 00128
+
+PROFESSIONAL SUMMARY
+Frontend Engineer with 3 years of experience in frontend development. Known for clear writing and steady delivery.
+
+SKILLS
+React, JavaScript, Prototyping, Interaction Design, Webpack, Jest
+
+WORK EXPERIENCE
+Frontend Engineer | Amberline Foods, Gurugram
+Apr 2025 - Present
+- Built the travel checkout screens in React, used by about 39 thousand people a day.
+- Took a short course in prototyping and used it on a small travel project.
+- Cut the travel bundle size by 29% by reworking the Webpack build.
+- Worked with product and design to plan each quarter's travel roadmap.
+
+Junior Frontend Developer | Velvetbean Software, Lucknow
+Jan 2024 - Apr 2025
+- Wrote the agritech booking widget in plain JavaScript so partners could embed it anywhere.
+- Picked up the basics of interaction design during the agritech rollout.
+- Wrote Jest unit tests for the shared component library, reaching 31% coverage.
+- Mentored 6 junior engineers and ran the weekly code review.
+
+EDUCATION
+BCA, Narmada University, Jabalpur (2023)
+
+CERTIFICATIONS
+- Meta Front-End Developer Professional Certificate
+
+LANGUAGES
+English, Hindi
+
+PERSONAL DETAILS
+Age: 55 years
+Languages: English, Hindi

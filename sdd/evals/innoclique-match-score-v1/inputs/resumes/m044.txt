@@ -1,0 +1,24 @@
+# Rahul Hegde
+Email: rahul.hegde67@example.com | Phone: +91 00000 00067 | Ahmedabad
+
+## Summary
+Recent graduate looking for a first role in product design. Keen to learn and to work in a team.
+
+## Experience
+### Design Intern, Gulmohar Grocers (Jun 2026 - Sep 2026)
+* Owned visual design for 9 telecom features from first sketch to launch.
+* Built the telecom app's screens and handoff files in Adobe XD.
+
+## Projects
+* Course project on user research for a e-commerce case study.
+* Final-year project: built a small edtech tool using accessibility.
+* Final-year project: built a small insurance tool using design systems.
+
+## Skills
+Visual Design, Adobe XD, User Research, Accessibility, Design Systems
+
+## Education
+* B.Des in Interaction Design, Tapti University, Surat (2026)
+
+## Languages
+English, Hindi, Kannada

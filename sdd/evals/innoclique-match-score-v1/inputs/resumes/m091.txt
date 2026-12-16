@@ -1,0 +1,22 @@
+# Vikram Lepcha
+Email: vikram.lepcha45@example.com | Phone: +91 00000 00045 | Visakhapatnam
+
+## Summary
+Junior Security Analyst with 2 years of experience in information security. Looking for a team with a strong learning culture.
+
+## Experience
+### Junior Security Analyst, Velvetbean Software (Jan 2025 - Present)
+* Ran threat modeling sessions with payments developers before each major launch.
+* Owned network security for 6 payments offices: firewalls, VPN and access rules.
+* Prepared the payments business for its ISO 27001 audit, which passed first time.
+* Used Burp Suite to test 22 payments web apps before release.
+* Worked with product and design to plan each quarter's payments roadmap.
+
+## Skills
+Threat Modeling, Network Security, ISO 27001, Burp Suite, Incident Response, Splunk
+
+## Education
+* B.E. in Information Technology, Thar University, Bikaner (2024)
+
+## Languages
+English, Hindi, Kannada

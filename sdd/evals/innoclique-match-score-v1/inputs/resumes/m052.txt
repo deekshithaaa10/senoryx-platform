@@ -1,0 +1,31 @@
+LALREMRUATI QURESHI
+Coimbatore | lalremruati.qureshi32@example.com | +91 00000 00032
+
+PROFESSIONAL SUMMARY
+Data Engineer with 3 years of experience in data engineering. Enjoys working closely with customers and colleagues.
+
+SKILLS
+Spark, SQL, Python, Data Modeling, Snowflake
+
+WORK EXPERIENCE
+Data Engineer | Granite Peak Manufacturing, Lucknow
+Sep 2025 - Present
+- Built a Spark job that joins payments orders with payments for reconciliation.
+- Built a Python library the payments team uses to read and check partner files.
+- Moved the payments warehouse to Snowflake and cut query costs by 38%.
+- Mentored 5 junior engineers and ran the weekly code review.
+
+Junior Data Engineer | Pebble Path Payments, Chandigarh
+Jan 2024 - Sep 2025
+- Wrote SQL models for the e-commerce finance team's daily reports.
+- Led data modeling for the e-commerce warehouse, removing 48% of duplicate tables.
+- Wrote the onboarding guide that new joiners on the e-commerce team still use.
+
+EDUCATION
+B.Tech in Computer Science, Periyar Lake University, Kumily (2023)
+
+CERTIFICATIONS
+- Databricks Certified Data Engineer Associate
+
+LANGUAGES
+English, Hindi

@@ -1,0 +1,18 @@
+{
+  "id": "j14",
+  "family": "qa",
+  "title": "QA Lead",
+  "level": "lead",
+  "experience_min_yrs": 8,
+  "experience_max_yrs": 12,
+  "must_have_skills": [
+    "Test Automation",
+    "Playwright",
+    "API Testing",
+    "JMeter"
+  ],
+  "nice_to_have_skills": [],
+  "location": "Chandigarh",
+  "work_mode": "onsite",
+  "jd_raw_text": "Starling Mobility is hiring a QA Lead in Chandigarh (onsite).\n\nAbout the team\nThe quality team of 11 engineers tests every release of our agritech products.\n\nWhat you will do\n- Build and run automated tests for our agritech products.\n- Find bugs before customers do.\n- Improve how fast we test each release.\n- Work closely with developers.\n\nWhat you need\n- 8+ years of experience in software testing.\n- Hands-on experience with test automation.\n- Solid, recent work with Playwright.\n- Good working knowledge of API testing.\n- Solid, recent work with JMeter.\n\nWe judge applications on skills and experience only."
+}

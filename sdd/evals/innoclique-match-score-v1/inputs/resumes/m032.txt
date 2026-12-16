@@ -1,0 +1,34 @@
+KARTHIK D'SOUZA
+Indore | karthik.dsouza18@example.com | +91 00000 00018
+
+PROFESSIONAL SUMMARY
+Senior Business Analyst with 9 years of experience in business analysis. Known for clear writing and steady delivery.
+
+SKILLS
+Requirements Gathering, Stakeholder Management, UAT, Process Mapping, SQL, Tableau, Agile
+
+WORK EXPERIENCE
+Senior Business Analyst | Basalt Engineering Services, Noida
+Aug 2024 - Present
+- Led requirements gathering for the edtech system replacement, writing 37 user stories.
+- Owned process mapping for the edtech claims flow, removing 7 manual steps.
+- Worked in agile teams, running fortnightly planning for the edtech programme.
+- Trained 9 new joiners on the team's daily process.
+
+Senior Business Analyst | Cobalt Crest BPO, Noida
+Apr 2021 - Aug 2024
+- Handled stakeholder management between operations and IT for the lending programme.
+- Wrote SQL queries to size lending problems before projects were approved.
+- Worked with finance and operations to close month-end on time.
+
+Business Analyst | Sage Meadow Clinics, Bengaluru
+Jan 2018 - Apr 2021
+- Planned and ran UAT with 6 travel teams before go-live.
+- Built Tableau reports that the travel leadership team reads every Monday.
+- Prepared the weekly report for the travel business head.
+
+EDUCATION
+MBA, Konkan Coast University, Ratnagiri (2017)
+
+LANGUAGES
+English, Hindi, Telugu

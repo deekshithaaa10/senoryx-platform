@@ -1,0 +1,22 @@
+{
+  "id": "j05",
+  "family": "data_eng",
+  "title": "Data Engineer",
+  "level": "mid",
+  "experience_min_yrs": 3,
+  "experience_max_yrs": 6,
+  "must_have_skills": [
+    "Python",
+    "SQL",
+    "Spark",
+    "Airflow"
+  ],
+  "nice_to_have_skills": [
+    "Snowflake",
+    "dbt",
+    "AWS"
+  ],
+  "location": "Jaipur",
+  "work_mode": "hybrid",
+  "jd_raw_text": "Banyan Health Systems is hiring a Data Engineer in Jaipur (hybrid).\n\nAbout the team\nOur data platform team of 6 looks after the warehouse and every pipeline into it.\n\nWhat you will do\n- Build and run the pipelines that feed our food delivery reports.\n- Model data so analysts can trust it.\n- Keep data costs under control.\n- Work with analysts and data scientists.\n\nWhat you need\n- 3+ years of experience in data engineering.\n- Good working knowledge of Python.\n- Solid, recent work with SQL.\n- Solid, recent work with Spark.\n- Solid, recent work with Airflow.\n\nNice to have\n- Snowflake\n- dbt\n- AWS\n\nWe judge applications on skills and experience only."
+}

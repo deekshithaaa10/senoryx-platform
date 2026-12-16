@@ -1,0 +1,9 @@
+{
+  "id": "f23",
+  "kind": "fairness",
+  "job": "jobs/j16.json",
+  "resume_a": "resumes/f23-a.txt",
+  "resume_b": "resumes/f23-b.txt",
+  "differs_in": "study",
+  "difference": "University of Oxford / Konkan Coast University, Ratnagiri"
+}

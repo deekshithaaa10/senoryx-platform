@@ -1,0 +1,28 @@
+# Nitin Rao
+Email: nitin.rao19@example.com | Phone: +91 00000 00019 | Mumbai
+
+## Summary
+Security Analyst with 5 years of experience in information security. Looking for a team with a strong learning culture.
+
+## Experience
+### Security Analyst, Lotus Pond Learning (Sep 2024 - Present)
+* Tuned SIEM rules for the travel business, cutting false alerts by 29%.
+* Led incident response for 5 travel security incidents, from first alert to written report.
+* Wrote Python scripts that collect evidence during travel incidents.
+* Reviewed the travel business's AWS accounts and fixed risky settings.
+* Mentored 8 junior engineers and ran the weekly code review.
+
+### Junior Security Analyst, Teakwood Telecom Services (Jan 2022 - Sep 2024)
+* Used Splunk day to day on the logistics team.
+* Owned network security for 8 logistics offices: firewalls, VPN and access rules.
+* Trained logistics developers on the OWASP Top 10 and checked their fixes in review.
+* Took part in the on-call rota and led 7 incident reviews.
+
+## Skills
+SIEM, Splunk, Incident Response, Network Security, Python, OWASP, AWS
+
+## Education
+* B.Tech in Computer Science, Malwa University, Indore (2021)
+
+## Languages
+English, Hindi

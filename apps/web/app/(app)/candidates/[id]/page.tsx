@@ -3,7 +3,7 @@ import { CalendarPlus, FileUp, Mail, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { CandidateForm, StagePick } from '@/components/candidate-form';
+import { CandidateForm, MatchScore, StagePick } from '@/components/candidate-form';
 import { ScheduleModal } from '@/components/schedule';
 import { useMe } from '@/components/shell';
 import { Button, Card, Check, Confirm, Empty, Facts, Field, Load, Modal, PageHead, Score, SearchBox, Skills, Status, Switch, Timeline, useAction } from '@/components/ui';
@@ -24,7 +24,7 @@ export default function CandidatePage() {
           <div className="space-y-5">
             <Card title="Jobs" action={<Button size="sm" onClick={() => setOpen('job')}>Add to a job</Button>}>
               {p.applications.length ? <ul className="divide-y">{p.applications.map((a: any) => (
-                <li key={a.id} className="py-3.5 first:pt-0 last:pb-0"><div className="flex flex-wrap items-center justify-between gap-3"><Link className="font-semibold hover:text-link" href={`/jobs/${a.job_id}`}>{a.job}</Link><span className="flex items-center gap-2.5"><Score v={a.ai_match_score} /><StagePick app={a} onDone={reload} /></span></div>{a.ai_match_rationale && <p className="mt-1.5 text-[.88rem] text-muted">{a.ai_match_rationale}</p>}</li>
+                <li key={a.id} className="py-3.5 first:pt-0 last:pb-0"><div className="flex flex-wrap items-center justify-between gap-3"><Link className="font-semibold hover:text-link" href={`/jobs/${a.job_id}`}>{a.job}</Link><span className="flex items-center gap-2.5"><MatchScore app={{ id: a.id, score: a.ai_match_score, status: a.ai_match_status }} onDone={reload} /><StagePick app={a} onDone={reload} /></span></div>{a.ai_match_rationale && <p className="mt-1.5 text-[.88rem] text-muted">{a.ai_match_rationale}</p>}</li>
               ))}</ul> : <p className="text-muted">Not on any job yet.</p>}
             </Card>
             <Card title="Interviews" flush>

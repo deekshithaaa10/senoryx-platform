@@ -1,0 +1,29 @@
+# Yusuf Verma
+Email: yusuf.verma40@example.com | Phone: +91 00000 00040 | Jaipur
+
+## Summary
+Mobile Engineer with 5.5 years of experience in mobile app development.
+
+## Experience
+### Mobile Engineer, Quartzline Electronics (Jan 2025 - Present)
+* Cut the manufacturing app's start time by 33% after profiling the Swift code.
+* Built the manufacturing app's onboarding in Kotlin, used by about 14 lakh people.
+* Took part in the on-call rota and led 5 incident reviews.
+
+### Mobile Engineer, Tamarind Retail Labs (Dec 2022 - Jan 2025)
+* Built the insurance iPhone app's payment screens in iOS.
+* Rewrote the insurance order screens in Android and halved crash reports.
+* Wrote the onboarding guide that new joiners on the insurance team still use.
+
+### Junior Mobile Developer, Saltpan Agritech (Jul 2021 - Dec 2022)
+* Worked with SwiftUI on e-commerce projects.
+* Mentored 8 junior engineers and ran the weekly code review.
+
+## Skills
+Swift, iOS, SwiftUI, Kotlin, Android
+
+## Education
+* B.E. in Information Technology, Konkan Coast University, Ratnagiri (2020)
+
+## Languages
+English, Hindi, Telugu

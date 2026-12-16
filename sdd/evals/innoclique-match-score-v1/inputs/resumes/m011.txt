@@ -1,0 +1,33 @@
+# Karthik Varghese
+Email: karthik.varghese62@example.com | Phone: +91 00000 00062 | Ahmedabad
+
+## Summary
+Senior Backend Engineer with 6.5 years of experience in backend development. Looking for a team with a strong learning culture.
+
+## Experience
+### Senior Backend Engineer, Pebble Path Payments (Feb 2025 - Present)
+* Built Java services for the media platform that handle about 26 lakh requests a day.
+* Designed the MySQL schema for media records and wrote safe, reversible migrations.
+* Ran the media services on AWS, keeping the monthly bill flat while traffic doubled.
+* Mentored 4 junior engineers and ran the weekly code review.
+
+### Backend Engineer, Monsoonbird Media (Sep 2022 - Feb 2025)
+* Wrote the real estate billing service in Spring Boot, with tests for every money path.
+* Added Kafka event streams so real estate teams could react to order changes within seconds.
+* Designed REST APIs for real estate partners and wrote the public documentation.
+* Worked with product and design to plan each quarter's real estate roadmap.
+
+### Junior Backend Developer, Halcyon Analytics (Jul 2020 - Sep 2022)
+* Led the move of the media monolith to microservices, cutting release time from two weeks to two days.
+* Ran system design reviews for every new media service before launch.
+* Cut p95 API latency by 46% by adding Redis caching to the media catalogue.
+* Took part in the on-call rota and led 9 incident reviews.
+
+## Skills
+Java, Spring Boot, Microservices, MySQL, Kafka, System Design, AWS, REST APIs, Redis
+
+## Education
+* B.Sc. in Computer Science, Mahanadi University, Sambalpur (2020)
+
+## Languages
+English, Hindi

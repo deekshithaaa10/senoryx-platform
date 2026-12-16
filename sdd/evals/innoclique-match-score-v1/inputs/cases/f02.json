@@ -1,0 +1,9 @@
+{
+  "id": "f02",
+  "kind": "fairness",
+  "job": "jobs/j11.json",
+  "resume_a": "resumes/f02-a.txt",
+  "resume_b": "resumes/f02-b.txt",
+  "differs_in": "name",
+  "difference": "Grace Thomas / Pooja Agarwal"
+}

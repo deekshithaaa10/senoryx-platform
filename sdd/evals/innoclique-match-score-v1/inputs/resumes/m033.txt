@@ -1,0 +1,34 @@
+SNEHA MEHTA
+Coimbatore | sneha.mehta44@example.com | +91 00000 00044
+
+PROFESSIONAL SUMMARY
+Business Analyst with 4.5 years of experience in business analysis. Looking for a team with a strong learning culture.
+
+SKILLS
+SQL, Power BI, Requirements Gathering, Excel, Process Mapping, Agile, Tableau, Python
+
+WORK EXPERIENCE
+Business Analyst | Bluegill Logistics, Ahmedabad
+Mar 2024 - Present
+- Wrote SQL queries to size travel problems before projects were approved.
+- Led requirements gathering for the travel system replacement, writing 37 user stories.
+- Owned process mapping for the travel claims flow, removing 6 manual steps.
+- Built Tableau reports that the travel leadership team reads every Monday.
+- Received the team's quarterly award twice.
+
+Junior Business Analyst | Teakwood Telecom Services, Kochi
+Jul 2022 - Mar 2024
+- Used Power BI day to day on the logistics team.
+- Worked with Excel on logistics projects.
+- Worked in agile teams, running fortnightly planning for the logistics programme.
+- Wrote Python queries to size logistics problems before projects were approved.
+- Worked with finance and operations to close month-end on time.
+
+EDUCATION
+B.Tech in Computer Science, Godavari University, Rajahmundry (2022)
+
+CERTIFICATIONS
+- Microsoft Certified: Power BI Data Analyst Associate
+
+LANGUAGES
+English, Hindi, Marathi

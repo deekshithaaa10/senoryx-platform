@@ -531,16 +531,16 @@ test('S6.AC-19 a candidate gets a clear no, the attempt is kept, and it goes whe
   const theirs = await other.get('/copilot/refusals');
   is(theirs, 200);
   assert.ok(!theirs.body.some((r: any) => r.candidate_id === id), 'another organization does not see them');
-  // Old ones are cleared with everything else. The rest follow the person into a merged profile, and go when that is erased.
+  // Old ones are cleared with everything else. The rest go when the person is erased.
+  // S3's BR-9 refuses to merge someone who has interviews, so the refusals never move to another profile.
   await inNorth(`UPDATE copilot_actions SET created_at = NOW() - INTERVAL '91 days' WHERE id = $1`, [asked.id]);
   await opsSweep();
   assert.equal((await mine()).length, 19);
   const keep = (await recruiter.post('/candidates', { full_name: 'Same Person', email: 'same.person@mail.example' })).body;
-  is(await recruiter.post('/candidates/merge', { keep_id: keep.id, merge_id: id }), 200);
-  const moved = () => inNorth('SELECT 1 FROM copilot_actions WHERE candidate_id = $1', [keep.id]);
-  assert.deepEqual([(await mine()).length, (await moved()).length], [0, 19]);
-  is(await admin.post(`/candidates/${keep.id}/erase`), 200);
-  assert.equal((await moved()).length, 0);
+  is(await recruiter.post('/candidates/merge', { keep_id: keep.id, merge_id: id }), 409, 'INC_CAND_010');
+  assert.equal((await mine()).length, 19, 'a refused merge moves nothing');
+  is(await admin.post(`/candidates/${id}/erase`), 200);
+  assert.equal((await mine()).length, 0);
 });
 
 test('S6.AC-3 a role cannot get past its limits through Copilot, and the attempt is kept', async () => {

@@ -1,0 +1,23 @@
+ROHAN IYER
+Visakhapatnam | rohan.iyer24@example.com | +91 00000 00024
+
+PROFESSIONAL SUMMARY
+Junior Data Scientist with 2 years of experience in data science. Known for clear writing and steady delivery.
+
+SKILLS
+Tableau, XGBoost, Pandas, NLP, PyTorch
+
+WORK EXPERIENCE
+Junior Data Scientist | Wildflower Edtech, Pune
+Dec 2024 - Present
+- Built Tableau dashboards that travel managers use in weekly reviews.
+- Shipped a XGBoost demand forecast used to plan travel stock.
+- Wrote Pandas code to build features for the travel risk model.
+- Trained a NLP model that ranks travel support tickets by urgency.
+- Took part in the on-call rota and led 8 incident reviews.
+
+EDUCATION
+M.Tech in Data Science, Brahmaputra Valley University, Guwahati (2023)
+
+LANGUAGES
+English, Hindi

@@ -1,0 +1,33 @@
+NANDINI BHAT
+Bengaluru | nandini.bhat130@example.com | +91 00000 00130
+
+PROFESSIONAL SUMMARY
+Business Analyst with 4 years of experience in business analysis. Looking for a team with a strong learning culture.
+
+SKILLS
+Power BI, Jira, Scala, Data Modeling, Python, Excel
+
+WORK EXPERIENCE
+Business Analyst | Pebble Path Payments, Chennai
+Aug 2024 - Present
+- Built Power BI reports that the manufacturing leadership team reads every Monday.
+- Took a short course in Scala and used it on a small manufacturing project.
+- Wrote Python queries to size manufacturing problems before projects were approved.
+- Received the team's quarterly award twice.
+
+Junior Business Analyst | Pinecrest Pharma Distribution, Indore
+Jan 2023 - Aug 2024
+- Kept the telecom backlog in Jira and ran fortnightly planning.
+- Helped the telecom team with data modeling when they were short of people.
+- Used Excel day to day on the telecom team.
+- Worked with finance and operations to close month-end on time.
+
+EDUCATION
+B.Com, Chambal Valley University, Gwalior (2022)
+
+LANGUAGES
+English, Hindi, Malayalam
+
+PERSONAL DETAILS
+Age: 29
+Languages: English, Hindi

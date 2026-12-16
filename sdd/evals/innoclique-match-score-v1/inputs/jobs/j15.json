@@ -1,0 +1,20 @@
+{
+  "id": "j15",
+  "family": "security",
+  "title": "SOC Analyst",
+  "level": "junior",
+  "experience_min_yrs": 1,
+  "experience_max_yrs": 3,
+  "must_have_skills": [
+    "SIEM",
+    "Splunk",
+    "Incident Response"
+  ],
+  "nice_to_have_skills": [
+    "Network Security",
+    "Python"
+  ],
+  "location": "Chandigarh",
+  "work_mode": "onsite",
+  "jd_raw_text": "Starling Mobility is hiring a SOC Analyst in Chandigarh (onsite).\n\nAbout the team\nThe security team of 9 protects our food delivery customers' data.\n\nWhat you will do\n- Watch for and respond to security threats.\n- Test our food delivery applications for weaknesses.\n- Help developers fix security issues.\n- Keep our audits on track.\n\nWhat you need\n- 1+ years of experience in information security.\n- Good working knowledge of SIEM.\n- Hands-on experience with Splunk.\n- Solid, recent work with incident response.\n\nNice to have\n- network security\n- Python\n\nWe judge applications on skills and experience only."
+}

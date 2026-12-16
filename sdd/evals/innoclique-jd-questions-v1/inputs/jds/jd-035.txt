@@ -1,0 +1,10 @@
+*Cardamom Cloud Systems is hiring!* 🚀
+
+💼 Role: Frontend Developer Intern
+📍 Madurai (Hybrid)
+🧑‍💼 Exp: Students / 2026 batch
+💰 Stipend of ₹32,000 a month for 6 months
+✅ Must have: React with hooks, TypeScript, HTML5 and modern CSS (Flexbox, Grid), State management (Redux Toolkit or Zustand)
+
+📩 Send CV to careers@cardamom.example
+Please share in your groups 🙏

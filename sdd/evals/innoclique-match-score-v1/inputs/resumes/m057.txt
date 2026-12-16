@@ -1,0 +1,37 @@
+ROHAN BANERJEE
+Kolkata | rohan.banerjee16@example.com | +91 00000 00016
+
+PROFESSIONAL SUMMARY
+Senior Site Reliability Engineer with 7 years of experience in DevOps and cloud infrastructure. Comfortable owning work end to end.
+
+SKILLS
+OpenShift, Datadog, Linux, Pulumi, Ansible, Bash, Python
+
+WORK EXPERIENCE
+Senior Site Reliability Engineer | Halcyon Analytics, Visakhapatnam
+Oct 2024 - Present
+- Used OpenShift day to day on the real estate team.
+- Worked with Pulumi on real estate projects.
+- Wrote Python tools that automate routine real estate operations work.
+- Worked with product and design to plan each quarter's real estate roadmap.
+
+DevOps Engineer | Jasper Lane Media, Gurugram
+Jul 2022 - Aug 2024
+- Used Datadog day to day on the lending team.
+- Wrote Ansible code that builds every lending environment from scratch in under an hour.
+- Mentored 8 junior engineers and ran the weekly code review.
+
+Junior DevOps Engineer | Gulmohar Grocers, Ahmedabad
+Nov 2019 - Jul 2022
+- Looked after about 75 Linux servers for the healthcare business, with monthly patching.
+- Wrote Bash tools that automate routine healthcare operations work.
+- Took part in the on-call rota and led 8 incident reviews.
+
+EDUCATION
+B.Tech in Electronics and Communication, Vindhya Hills University, Rewa (2018)
+
+CERTIFICATIONS
+- HashiCorp Certified: Terraform Associate
+
+LANGUAGES
+English, Hindi

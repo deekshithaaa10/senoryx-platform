@@ -1,0 +1,22 @@
+# Abhishek Qureshi
+Email: abhishek.qureshi104@example.com | Phone: +91 00000 00104 | Mumbai
+
+## Summary
+Junior QA Engineer with 1 year of experience in software testing. Comfortable owning work end to end.
+
+## Experience
+### Junior QA Engineer, Lotus Pond Learning (Dec 2025 - Present)
+* Owned API testing for the travel services, with checks on every pull request.
+* Built Postman collections that cover every travel API.
+* Led test automation for 3 travel releases with no critical bugs reaching customers.
+* Moved the travel regression pack to Selenium, cutting run time by 20%.
+* Worked with product and design to plan each quarter's travel roadmap.
+
+## Skills
+API Testing, Postman, Test Automation, Selenium
+
+## Education
+* B.Sc. in Computer Science, Vindhya Hills University, Rewa (2025)
+
+## Languages
+English, Hindi, Gujarati

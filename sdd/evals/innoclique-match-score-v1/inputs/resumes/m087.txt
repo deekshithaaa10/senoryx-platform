@@ -1,0 +1,22 @@
+# Abhishek Nair
+Email: abhishek.nair31@example.com | Phone: +91 00000 00031 | Ahmedabad
+
+## Summary
+Junior Business Analyst with 1 year of experience in business analysis.
+
+## Experience
+### Junior Business Analyst, Mangrove Marine Logistics (Dec 2025 - Present)
+* Built Power BI reports that the e-commerce leadership team reads every Monday.
+* Kept the e-commerce backlog in Jira and ran fortnightly planning.
+* Led requirements gathering for the e-commerce system replacement, writing 59 user stories.
+* Planned and ran UAT with 4 e-commerce teams before go-live.
+* Prepared the weekly report for the e-commerce business head.
+
+## Skills
+Power BI, Jira, Requirements Gathering, UAT, Stakeholder Management
+
+## Education
+* B.Tech in Computer Science, Narmada University, Jabalpur (2024)
+
+## Languages
+English, Hindi

@@ -1,0 +1,21 @@
+{
+  "id": "j09",
+  "family": "devops",
+  "title": "DevOps Engineer",
+  "level": "mid",
+  "experience_min_yrs": 3,
+  "experience_max_yrs": 6,
+  "must_have_skills": [
+    "AWS",
+    "Terraform",
+    "Docker",
+    "CI/CD"
+  ],
+  "nice_to_have_skills": [
+    "Kubernetes",
+    "Python"
+  ],
+  "location": "Kolkata",
+  "work_mode": "hybrid",
+  "jd_raw_text": "Kestrel Commerce is hiring a DevOps Engineer in Kolkata (hybrid).\n\nAbout the team\nThe platform team of 5 engineers runs everything our real estate products depend on.\n\nWhat you will do\n- Run our cloud platform and keep it reliable.\n- Automate infrastructure with code.\n- Improve monitoring and incident response.\n- Help developers ship safely and often.\n\nWhat you need\n- 3+ years of experience in DevOps and cloud infrastructure.\n- Hands-on experience with AWS.\n- Good working knowledge of Terraform.\n- Good working knowledge of Docker.\n- Good working knowledge of CI/CD.\n\nNice to have\n- Kubernetes\n- Python\n\nWe judge applications on skills and experience only."
+}

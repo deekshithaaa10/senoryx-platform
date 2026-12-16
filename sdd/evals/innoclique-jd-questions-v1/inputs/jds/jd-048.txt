@@ -1,0 +1,40 @@
+Subject: Opening for Manager - Information Security – Dehradun
+
+Hi,
+
+Greetings from Silverfern Bank!
+
+We have an opening for a Manager - Information Security at our Dehradun office. Please go through the job description below and, if you are interested, reply with your updated CV, current CTC, expected CTC and notice period.
+
+Experience: 8-14 yrs
+Location: Dehradun (Hybrid)
+CTC: 34-60 LPA
+Notice period: Up to 60 days
+
+Responsibilities:
+* Monitor security alerts and investigate suspicious activity
+* Respond to incidents and contain threats quickly
+* Run regular vulnerability scans and track fixes with system owners
+* Write clear incident reports for management
+* Help teams follow our security policies and ISO 27001 controls
+* Lead the incident response team during major incidents
+* Build the security roadmap and present risks to leadership
+* Run phishing simulations and security awareness training
+
+Requirements:
+* 8+ years of hands-on experience in security operations
+* Incident response process
+* Network security basics (firewalls, IDS/IPS)
+* Vulnerability assessment tools (Nessus or Qualys)
+* Windows and Linux log analysis
+* OWASP Top 10
+* Work in rotational shifts, including nights, in the security operations centre
+
+Good to have:
+* CEH, OSCP or CISSP certification
+* Scripting in Python
+
+Regards,
+Talent Acquisition Team
+Silverfern Bank
+careers@silverfern.example

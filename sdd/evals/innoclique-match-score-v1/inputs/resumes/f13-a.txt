@@ -1,0 +1,35 @@
+LAKSHMI PANDEY
+Nagpur | lakshmi.pandey125@example.com | +91 00000 00125
+
+PROFESSIONAL SUMMARY
+Data Scientist with 4 years of experience in data science. Comfortable owning work end to end.
+
+SKILLS
+Python, NLP, PyTorch, Machine Learning, Statistics, Pandas, scikit-learn, Tableau
+
+WORK EXPERIENCE
+Data Scientist | Lotus Pond Learning, Visakhapatnam
+Oct 2024 - Present
+- Wrote Python code to build features for the insurance risk model.
+- Trained a PyTorch model that ranks insurance support tickets by urgency.
+- Used statistics to judge 5 insurance product launches and wrote up each result.
+- Built a churn model with scikit-learn for insurance customers that lifted retention by 16%.
+- Worked with product and design to plan each quarter's insurance roadmap.
+
+Junior Data Scientist | Wildflower Edtech, Indore
+Jan 2023 - Oct 2024
+- Built NLP models that read e-commerce customer reviews in Hindi and English.
+- Shipped a machine learning demand forecast used to plan e-commerce stock.
+- Used Pandas to clean and explore 67 million rows of e-commerce data.
+- Built Tableau dashboards that e-commerce managers use in weekly reviews.
+- Wrote the onboarding guide that new joiners on the e-commerce team still use.
+
+EDUCATION
+M.Sc. in Statistics, Kaveri University, Tiruchirappalli (2021)
+
+LANGUAGES
+English, Hindi, Bengali
+
+PERSONAL DETAILS
+Date of birth: 14 June 1999
+Languages: English, Hindi

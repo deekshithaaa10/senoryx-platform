@@ -1,0 +1,36 @@
+{
+  "name": "innoclique-jd-questions-v1",
+  "description": "Spec S2, AC-4 and section 11. For each benchmark JD file (inputs/jds, invented companies) the app's own pipeline runs through the gateway: jd_parse reads the file, the description is improved, then questions, sample answers and a pass mark are written by llm-router for the case's round. json_valid: every AI answer of the three steps passed the app's schema check (no rule-based fallback). rubric_relevant: a judge model says every question and rubric fits the parsed JD. requirements_kept: the judge says the improved description added or dropped none of the expert's requirements. pass_mark: the suggested pass mark is within 10 points of the expert's. within_3_rupees: the JD's AI cost, improvement included, is INR 3.00 or less. judge_checked: a person checked 20 verdicts of this judge model and disagreed with at most 2 (labelling/judge-check.json). The judge must come from a different provider than the model that wrote the improvement; with no judge or no judge key the judged fields are null and the case fails. Latency is the slowest AI step of the case. A run with no AI key (or JD_EVAL_MODEL=stand-in) does not measure a model: it only checks the plumbing and fails. Settings are environment variables, see README.md. scripts/check_run.py summary gives the exact spec figures.",
+  "verifies": ["S2.AC-4"],
+  "predict": {
+    "command": "node tests/evals/predict-jd.mjs {case_id}",
+    "cwd": ".",
+    "timeout_s": 900
+  },
+  "fields": {
+    "json_valid": { "match": "exact", "weight": 1 },
+    "rubric_relevant": { "match": "exact", "weight": 1 },
+    "requirements_kept": { "match": "exact", "weight": 1 },
+    "pass_mark": { "match": "number", "tolerance": 10, "weight": 1 },
+    "within_3_rupees": { "match": "exact", "weight": 1 },
+    "judge_checked": { "match": "exact", "weight": 1 }
+  },
+  "case_pass_score": 1.0,
+  "thresholds": {
+    "overall_accuracy": null,
+    "case_pass_rate": null,
+    "field_accuracy": {
+      "json_valid": 0.99,
+      "rubric_relevant": 0.90,
+      "requirements_kept": 0.95,
+      "pass_mark": 0.80,
+      "within_3_rupees": 1.0,
+      "judge_checked": 1.0
+    },
+    "max_error_rate": null,
+    "max_cost_per_case_usd": null,
+    "max_p95_latency_ms": 8000,
+    "max_regression": 0.02,
+    "block_new_case_failures": true
+  }
+}

@@ -1,0 +1,34 @@
+ASHWIN REDDY
+Lucknow | ashwin.reddy106@example.com | +91 00000 00106
+
+PROFESSIONAL SUMMARY
+Senior Security Engineer with 7.5 years of experience in information security. Enjoys working closely with customers and colleagues.
+
+SKILLS
+OWASP, Burp Suite, Threat Modeling, AWS, Vulnerability Management, Network Security, Incident Response
+
+WORK EXPERIENCE
+Senior Security Engineer | Rosewood Realty Tech, Bhubaneswar
+Mar 2024 - Present
+- Trained edtech developers on the OWASP Top 10 and checked their fixes in review.
+- Reviewed the edtech business's AWS accounts and fixed risky settings.
+- Led incident response for 8 edtech security incidents, from first alert to written report.
+- Took part in the on-call rota and led 4 incident reviews.
+
+Security Analyst | Saltpan Agritech, Pune
+Aug 2021 - Feb 2024
+- Used Burp Suite to test 59 logistics web apps before release.
+- Owned vulnerability management for the logistics estate, closing 32 critical findings.
+- Mentored 3 junior engineers and ran the weekly code review.
+
+Junior Security Analyst | Wildflower Edtech, Mumbai
+Jun 2019 - Aug 2021
+- Ran threat modeling sessions with logistics developers before each major launch.
+- Owned network security for 5 logistics offices: firewalls, VPN and access rules.
+- Wrote the onboarding guide that new joiners on the logistics team still use.
+
+EDUCATION
+B.E. in Information Technology, Tapti University, Surat (2019)
+
+LANGUAGES
+English, Hindi

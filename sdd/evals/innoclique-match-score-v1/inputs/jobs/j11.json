@@ -1,0 +1,20 @@
+{
+  "id": "j11",
+  "family": "mobile",
+  "title": "Android Developer",
+  "level": "mid",
+  "experience_min_yrs": 2,
+  "experience_max_yrs": 5,
+  "must_have_skills": [
+    "Kotlin",
+    "Android",
+    "Jetpack Compose"
+  ],
+  "nice_to_have_skills": [
+    "Firebase",
+    "REST APIs"
+  ],
+  "location": "Chandigarh",
+  "work_mode": "remote",
+  "jd_raw_text": "Coral Retail Group is hiring a Android Developer in Chandigarh (remote).\n\nAbout the team\nOur mobile team of 10 ships the app that most of our customers use.\n\nWhat you will do\n- Build and ship our agritech app.\n- Keep the app fast and stable on low-cost phones.\n- Work with designers and backend engineers.\n- Review code and improve our release process.\n\nWhat you need\n- 2+ years of experience in mobile app development.\n- Good working knowledge of Kotlin.\n- Solid, recent work with Android.\n- Good working knowledge of Jetpack Compose.\n\nNice to have\n- Firebase\n- REST APIs\n\nWe judge applications on skills and experience only."
+}

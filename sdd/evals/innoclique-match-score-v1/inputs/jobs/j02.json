@@ -1,0 +1,22 @@
+{
+  "id": "j02",
+  "family": "backend",
+  "title": "Senior Java Backend Engineer",
+  "level": "senior",
+  "experience_min_yrs": 6,
+  "experience_max_yrs": 10,
+  "must_have_skills": [
+    "Java",
+    "Spring Boot",
+    "Microservices",
+    "MySQL",
+    "Kafka"
+  ],
+  "nice_to_have_skills": [
+    "AWS",
+    "System Design"
+  ],
+  "location": "Lucknow",
+  "work_mode": "remote",
+  "jd_raw_text": "Starling Mobility is hiring a Senior Java Backend Engineer in Lucknow (remote).\n\nAbout the team\nOur backend team of 4 engineers runs the services behind every order and payment.\n\nWhat you will do\n- Design and build the APIs behind our food delivery products.\n- Own services in production, including on-call.\n- Review code and help junior engineers grow.\n- Work with product managers to plan each release.\n- Keep the data model clean as the product grows.\n\nWhat you need\n- 6+ years of experience in backend development.\n- Good working knowledge of Java.\n- Solid, recent work with Spring Boot.\n- Good working knowledge of microservices.\n- Solid, recent work with MySQL.\n- Hands-on experience with Kafka.\n\nNice to have\n- AWS\n- system design\n\nWe judge applications on skills and experience only."
+}

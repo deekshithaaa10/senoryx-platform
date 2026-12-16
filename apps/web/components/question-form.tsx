@@ -9,13 +9,13 @@ export const TYPES = ['standard', 'technical', 'behavioral', 'coding', 'system_d
 /** Used for questions inside a round and, with `bank`, for the shared question bank. */
 export function QuestionForm({ path, question: q, bank, onClose, onSaved }: { path: string; question?: any; bank?: boolean; onClose: () => void; onSaved: () => void }) {
   const [f, set] = useState({ question_type: q?.question_type ?? 'technical', question_text: q?.question_text ?? '', sample_answer: q?.sample_answer ?? '', scoring_rubric: q?.scoring_rubric ?? '', difficulty: q?.difficulty ?? 'medium', skill_tags: (q?.skill_tags ?? []) as string[] });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction(), suggested = q?.review_status === 'suggested';
   const save = () => run(async () => {
-    const { difficulty, skill_tags, ...rest } = f, data = bank ? f : rest;
+    const { difficulty, skill_tags, ...rest } = f, data = bank ? f : suggested ? { ...rest, review_status: 'accepted' } : rest;
     await (q ? patch(path, data) : post(path, data)); onSaved();
   }, 'Question saved.');
   return (
-    <Modal title={q ? 'Edit question' : 'Write a question'} onClose={onClose} onSubmit={save} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy}>Save question</Button></>}>
+    <Modal title={q ? 'Edit question' : 'Write a question'} onClose={onClose} onSubmit={save} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy}>{suggested ? 'Save and accept' : 'Save question'}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Question" className="sm:col-span-2"><textarea className="input" required minLength={5} rows={3} value={f.question_text} onChange={(e) => set({ ...f, question_text: e.target.value })} /></Field>
         <Field label="What a good answer covers" className="sm:col-span-2"><textarea className="input" required={bank} rows={3} value={f.sample_answer} onChange={(e) => set({ ...f, sample_answer: e.target.value })} /></Field>

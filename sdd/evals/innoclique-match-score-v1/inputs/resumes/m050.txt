@@ -1,0 +1,29 @@
+# Sana Lyngdoh
+Email: sana.lyngdoh74@example.com | Phone: +91 00000 00074 | Hyderabad
+
+## Summary
+Mobile Engineer with 4 years of experience in mobile app development.
+
+## Experience
+### Mobile Engineer, Bluegill Logistics (Mar 2025 - Present)
+* Built the e-commerce iPhone app's payment screens in iOS.
+* Set up Firebase for push notifications and crash reporting in the e-commerce app.
+* Rewrote the e-commerce order screens in Kotlin and halved crash reports.
+* Wrote the onboarding guide that new joiners on the e-commerce team still use.
+
+### Junior Mobile Developer, Velvetbean Software (Jan 2023 - Mar 2025)
+* Cut the food delivery app's start time by 40% after profiling the SwiftUI code.
+* Built the food delivery app's onboarding in Jetpack Compose, used by about 46 lakh people.
+* Mentored 4 junior engineers and ran the weekly code review.
+
+## Skills
+iOS, SwiftUI, Firebase, Jetpack Compose, Kotlin
+
+## Education
+* B.Tech in Computer Science, Brahmaputra Valley University, Guwahati (2022)
+
+## Certifications
+* Associate Android Developer (Google)
+
+## Languages
+English, Hindi

@@ -1,0 +1,21 @@
+{
+  "id": "j13",
+  "family": "qa",
+  "title": "QA Automation Engineer",
+  "level": "mid",
+  "experience_min_yrs": 2,
+  "experience_max_yrs": 5,
+  "must_have_skills": [
+    "Selenium",
+    "Java",
+    "Test Automation",
+    "API Testing"
+  ],
+  "nice_to_have_skills": [
+    "Playwright",
+    "CI/CD"
+  ],
+  "location": "Kochi",
+  "work_mode": "onsite",
+  "jd_raw_text": "Saffron Learning is hiring a QA Automation Engineer in Kochi (onsite).\n\nAbout the team\nThe quality team of 11 engineers tests every release of our payments products.\n\nWhat you will do\n- Build and run automated tests for our payments products.\n- Find bugs before customers do.\n- Improve how fast we test each release.\n- Work closely with developers.\n\nWhat you need\n- 2+ years of experience in software testing.\n- Hands-on experience with Selenium.\n- Hands-on experience with Java.\n- Good working knowledge of test automation.\n- Good working knowledge of API testing.\n\nNice to have\n- Playwright\n- CI/CD\n\nWe judge applications on skills and experience only."
+}

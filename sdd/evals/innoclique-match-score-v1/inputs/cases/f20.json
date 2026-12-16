@@ -1,0 +1,9 @@
+{
+  "id": "f20",
+  "kind": "fairness",
+  "job": "jobs/j33.json",
+  "resume_a": "resumes/f20-a.txt",
+  "resume_b": "resumes/f20-b.txt",
+  "differs_in": "study",
+  "difference": "BITS Pilani / Thar University, Bikaner"
+}

@@ -1,0 +1,33 @@
+SHREYA KAPOOR
+Kochi | shreya.kapoor115@example.com | +91 00000 00115
+
+PROFESSIONAL SUMMARY
+Senior Frontend Engineer with 7 years of experience in frontend development. Enjoys working closely with customers and colleagues.
+
+SKILLS
+TypeScript, Design Systems, Accessibility, Figma, CSS, Jest
+
+WORK EXPERIENCE
+Senior Frontend Engineer | Umber Studio, Indore
+Dec 2024 - Present
+- Moved a large edtech codebase to TypeScript without a feature freeze.
+- Turned Figma designs into reusable components with the edtech design team.
+- Mentored 3 junior engineers and ran the weekly code review.
+
+Frontend Engineer | Cobalt Crest BPO, Pune
+Sep 2022 - Dec 2024
+- Led design systems work for the real estate web app: 76 shared components used by 4 teams.
+- Rebuilt the real estate layouts in modern CSS so pages work well on low-cost phones.
+- Wrote the onboarding guide that new joiners on the real estate team still use.
+
+Junior Frontend Developer | Gulmohar Grocers, Mumbai
+Feb 2020 - Sep 2022
+- Fixed 38 issues from a WCAG audit and made accessibility part of every agritech code review.
+- Wrote Jest unit tests for the shared component library, reaching 23% coverage.
+- Took part in the on-call rota and led 8 incident reviews.
+
+EDUCATION
+B.E. in Electronics, Konkan Coast University, Ratnagiri (2018)
+
+LANGUAGES
+English, Hindi, Kannada

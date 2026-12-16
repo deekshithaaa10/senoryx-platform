@@ -1,0 +1,41 @@
+Site Reliability Engineer
+Cardamom Cloud Systems · Chennai · Remote · Full-time
+
+About Cardamom Cloud Systems
+Cardamom Cloud Systems provides cloud tools that help manufacturers  
+plan production and track quality.
+
+About the role
+We are looking for a Site Reliability Engineer to join our Engineering 
+team in Chennai.
+
+What you’ll do
+o Run and improve our production infrastructure on AWS
+o	Automate infrastructure changes with Terraform
+o  Keep build and deployment pipelines fast and reliable
+o  Respond to incidents and write blameless post-mortems
+o	Help developers make their services easier to deploy and scale
+
+
+Cardamom Cloud Systems | Confidential | For recruitment use only
+Page 1 of 2
+
+What you’ll need
+o	3+ years of hands-on experience in DevOps or site reliability  
+engineering
+o  Terraform
+o	Kubernetes
+o  CI/CD with GitHub Actions or Jenkins
+o	Monitoring with Prometheus and Grafana
+o	Networking basics (DNS, load balancers, TLS)
+o	Be part of a 24x7 on-call rotation
+
+Nice to have
+o  Security hardening (CIS benchmarks)
+o  AWS certifications
+
+What we offer
+o	Flexible working hours
+o  Laptop and internet allowance for working from home
+o  Relocation support if you move cities to join us
+Page 2 of 2

@@ -1,0 +1,16 @@
+Lalremruati Sinha
+Coimbatore | lalremruati.sinha100@example.com | +91 00000 00100
+
+Career objective: Senior Frontend Engineer with 6 years of experience in frontend development. Looking for a team with a strong learning culture.
+
+I have worked as Senior Frontend Engineer at Nutmeg Networks in Gurugram since Jul 2024. Rebuilt the media account pages in Angular with the design team. Picked up the basics of PostgreSQL during the media rollout. Worked with product and design to plan each quarter's media roadmap.
+
+I have worked as Frontend Engineer at Larkspur Fintech in Ahmedabad from Sep 2022 to May 2024. Rebuilt the retail layouts in modern CSS so pages work well on low-cost phones. Wrote Jest unit tests for the shared component library, reaching 36% coverage. Took part in the on-call rota and led 9 incident reviews.
+
+I have worked as Junior Frontend Developer at Driftwood Travel Tech in Lucknow from Oct 2020 to Aug 2022. Cut the travel bundle size by 54% by reworking the Webpack build. Moved the travel pages to GraphQL queries, cutting the data each page loads by half. Wrote the onboarding guide that new joiners on the travel team still use.
+
+Skills: Angular, CSS, Webpack, PostgreSQL, Jest, GraphQL
+
+Education: BCA, Mahanadi University, Sambalpur (2020)
+Certifications: Meta Front-End Developer Professional Certificate
+Languages: English, Hindi

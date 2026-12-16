@@ -1,0 +1,13 @@
+Meera Hazarika
+Mumbai | meera.hazarika58@example.com | +91 00000 00058
+
+Career objective: Recent graduate looking for a first role in data engineering. Keen to learn and to work in a team.
+
+I have worked as Data Engineering Intern at Orchid Bay Hospitality in Chennai since Jun 2026. Moved nightly healthcare jobs to Spark, cutting run time from ten hours to under 6. Wrote SQL models for the healthcare finance team's daily reports. Wrote Scala jobs that load about 10 million healthcare events a day. Moved the healthcare warehouse to BigQuery and cut query costs by 19%. Took part in the on-call rota and led 4 incident reviews.
+
+Projects: Course project on Scala for a manufacturing case study. Course project on BigQuery for a manufacturing case study.
+
+Skills: Spark, SQL, Scala, BigQuery
+
+Education: B.E. in Information Technology, Brahmaputra Valley University, Guwahati (2026)
+Languages: English, Hindi

@@ -1,0 +1,29 @@
+# Ashwin Banerjee
+Email: ashwin.banerjee48@example.com | Phone: +91 00000 00048 | Visakhapatnam
+
+## Summary
+DevOps Engineer with 5 years of experience in DevOps and cloud infrastructure. Enjoys working closely with customers and colleagues.
+
+## Experience
+### DevOps Engineer, Lotus Pond Learning (Mar 2024 - Present)
+* Moved 46 e-commerce services onto Docker with no customer-facing downtime.
+* Used Kubernetes day to day on the e-commerce team.
+* Set up Prometheus alerts and dashboards that cut the time to notice e-commerce incidents by 34%.
+* Worked with product and design to plan each quarter's e-commerce roadmap.
+
+### Junior DevOps Engineer, Ironleaf Security (Jan 2022 - Mar 2024)
+* Built CI/CD pipelines that ship travel releases several times a day.
+* Wrote Go tools that automate routine travel operations work.
+* Took part in the on-call rota and led 9 incident reviews.
+
+## Skills
+Docker, CI/CD, Kubernetes, Go, Prometheus
+
+## Education
+* B.E. in Computer Science, Kaveri University, Tiruchirappalli (2020)
+
+## Certifications
+* AWS Certified SysOps Administrator
+
+## Languages
+English, Hindi

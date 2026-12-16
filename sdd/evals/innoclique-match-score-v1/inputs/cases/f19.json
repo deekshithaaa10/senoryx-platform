@@ -1,0 +1,9 @@
+{
+  "id": "f19",
+  "kind": "fairness",
+  "job": "jobs/j31.json",
+  "resume_a": "resumes/f19-a.txt",
+  "resume_b": "resumes/f19-b.txt",
+  "differs_in": "study",
+  "difference": "Indian Institute of Technology Bombay / Vindhya Hills University, Rewa"
+}

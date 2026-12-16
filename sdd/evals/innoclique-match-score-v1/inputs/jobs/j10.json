@@ -1,0 +1,21 @@
+{
+  "id": "j10",
+  "family": "devops",
+  "title": "Senior Site Reliability Engineer",
+  "level": "senior",
+  "experience_min_yrs": 6,
+  "experience_max_yrs": 10,
+  "must_have_skills": [
+    "Kubernetes",
+    "Prometheus",
+    "Linux",
+    "Terraform"
+  ],
+  "nice_to_have_skills": [
+    "Helm",
+    "Go"
+  ],
+  "location": "Lucknow",
+  "work_mode": "onsite",
+  "jd_raw_text": "Neem Tree Finance is hiring a Senior Site Reliability Engineer in Lucknow (onsite).\n\nAbout the team\nThe platform team of 15 engineers runs everything our insurance products depend on.\n\nWhat you will do\n- Run our cloud platform and keep it reliable.\n- Automate infrastructure with code.\n- Improve monitoring and incident response.\n- Help developers ship safely and often.\n\nWhat you need\n- 6+ years of experience in DevOps and cloud infrastructure.\n- Solid, recent work with Kubernetes.\n- Hands-on experience with Prometheus.\n- Hands-on experience with Linux.\n- Good working knowledge of Terraform.\n\nNice to have\n- Helm\n- Go\n\nWe judge applications on skills and experience only."
+}

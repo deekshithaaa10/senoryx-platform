@@ -4,8 +4,11 @@ import type { Tx } from '../../packages/server-kit/db.ts';
 import { AppError, notFound } from '../../packages/server-kit/errors.ts';
 import { readStored, send, store, textOf, upload, type Upload } from '../../packages/server-kit/files.ts';
 import { HIRING, actor, body, db, id, service, staff, type Actor } from '../../packages/server-kit/http.ts';
-import { matchScore, normalizeSkill, readJobDescription } from '../../packages/server-kit/matching.ts';
+import { normalizeSkill, readJobDescription } from '../../packages/server-kit/matching.ts';
 import { audit, emit } from '../../packages/server-kit/records.ts';
+import { rescoreJob } from './candidates-pipeline-service.ts';
+import { hiringAi } from './hiring-ai.ts';
+import { improveDescription, readDescription, suggestQuestions } from './jobs-ai.ts';
 
 export const jobs = service();
 const hiring = staff(...HIRING);
@@ -41,7 +44,7 @@ jobs.get('/jobs', hiring, async (c) => {
     `SELECT j.id, j.title, j.department, j.location, j.work_mode, j.status, j.urgency, j.benchmark_score, j.positions_target, j.created_at, j.target_fill_date,
             (SELECT COUNT(*)::int FROM applications a WHERE a.job_id = j.id AND a.stage NOT IN ('rejected','withdrawn')) AS candidates,
             (SELECT COUNT(*)::int FROM applications a WHERE a.job_id = j.id AND a.stage = 'hired') AS hired,
-            (SELECT COUNT(*)::int FROM job_round_questions q WHERE q.job_id = j.id) AS questions,
+            (SELECT COUNT(*)::int FROM job_round_questions q WHERE q.job_id = j.id AND q.review_status = 'accepted') AS questions,
             COALESCE((SELECT json_agg(json_build_object('title', r.title, 'mode', r.interview_mode, 'kit', r.kit_status) ORDER BY r.round_order) FROM job_rounds r WHERE r.job_id = j.id), '[]') AS rounds
        FROM jobs j WHERE j.deleted_at IS NULL AND ($1 = '' OR j.title ILIKE '%' || $1 || '%' OR j.department ILIKE '%' || $1 || '%') AND ($2 = '' OR j.status = $2)
       ORDER BY array_position(ARRAY['open','draft','paused','filled','closed'], j.status), j.urgency DESC, j.created_at DESC`, [search.trim(), status])));
@@ -50,6 +53,9 @@ jobs.get('/jobs', hiring, async (c) => {
 /** A file's text, cut to what a description can hold. PDFs can contain zero bytes, which the database refuses. */
 const descriptionIn = async (f: Upload) => (await textOf(f)).replaceAll('\0', '').slice(0, 30000).trim();
 
+/** BR-11: whether AI for jobs and for candidates is switched on, so the screens show its buttons only then. */
+jobs.get('/hiring-ai', hiring, (c) => c.json(hiringAi()));
+
 /** Reads a description (pasted or uploaded) and suggests field values. Nothing is saved. */
 jobs.post('/jobs/parse-jd', hiring, async (c) => {
   let text: string;
@@ -57,7 +63,7 @@ jobs.post('/jobs/parse-jd', hiring, async (c) => {
     text = await descriptionIn(await upload(c, ['txt', 'pdf', 'docx'], 'INC_JOB_002'));
     if (text.length < 20) throw new AppError('INC_JOB_002', 'No text could be read from that file. If it is a scan, paste the text instead.');
   } else text = (await body(c, z.object({ text: z.string().trim().min(20, 'Paste more of the job description first.').max(30000) }))).text;
-  return c.json({ text, ...readJobDescription(text) });
+  return c.json({ text, ...await readDescription(actor(c).tenantId, text) });
 });
 
 jobs.post('/jobs', hiring, async (c) => {
@@ -149,21 +155,13 @@ async function saveJob(tx: Tx, a: Actor, before: any, now: Record<string, any>, 
   await audit(tx, a, { type: 'job', id: j.id, action: 'updated', summary, before: earlier(before, now), after: now });
   if ('status' in now) await emit(tx, a.tenantId, 'job', j.id, 'job.status_changed', { tenant_id: a.tenantId, job_id: j.id, from: before.status, to: j.status });
   if ('jd_raw_text' in now) await emit(tx, a.tenantId, 'job', j.id, 'job.description_changed', { tenant_id: a.tenantId, job_id: j.id, version: j.version });
-  if (['must_have_skills', 'nice_to_have_skills', 'experience_min_yrs'].some((k) => k in now)) await rematch(tx, j);
+  if (['title', 'jd_raw_text', 'must_have_skills', 'nice_to_have_skills', 'experience_min_yrs'].some((k) => k in now)) await rescoreJob(tx, a, j.id);
   return j;
 }
 
-/** Match scores follow the job's skills, so they are recomputed when those change. */
-async function rematch(tx: Tx, job: any) {
-  for (const a of await tx.q('SELECT a.id, c.parsed_profile_json, c.total_experience_yrs FROM applications a JOIN candidates c ON c.id = a.candidate_id WHERE a.job_id = $1', [job.id])) {
-    const m = matchScore(job, { skills: a.parsed_profile_json?.skills ?? [], years: a.total_experience_yrs });
-    await tx.q('UPDATE applications SET ai_match_score = $2, ai_match_rationale = $3 WHERE id = $1', [a.id, m.score, m.why]);
-  }
-}
-
 /** What a file's text adds to a job without a description: the text, and the fields nobody has filled in yet. */
-function fillFrom(j: any, text: string) {
-  const r: any = readJobDescription(text), now: Record<string, any> = { jd_raw_text: text }, empty = (v: any) => v == null || v.length === 0;
+function fillFrom(j: any, text: string, r: any) {
+  const now: Record<string, any> = { jd_raw_text: text }, empty = (v: any) => v == null || v.length === 0;
   for (const k of ['location', 'work_mode', 'must_have_skills', 'nice_to_have_skills']) if (empty(j[k]) && !empty(r[k])) now[k] = r[k];
   // A range is filled whole or not at all, so the file never changes what a typed half means.
   for (const [min, max] of [['experience_min_yrs', 'experience_max_yrs'], ['ctc_min_inr', 'ctc_max_inr']]) {
@@ -179,18 +177,32 @@ jobs.post('/jobs/:id/documents', hiring, async (c) => {
   const f = await upload(c, ['txt', 'pdf', 'docx'], 'INC_JOB_002');
   const text = await descriptionIn(f), readable = text.length >= 20;
   const a = actor(c);
+  const needsText = await db(c, async (tx) => !(await editableJob(tx, id(c))).jd_raw_text);
+  const fields = readable && needsText && await readDescription(a.tenantId, text);
   const row = await db(c, async (tx) => {
-    const j = await editableJob(tx, id(c));
+    const j = await editableJob(tx, id(c)); // looked up again: someone may have typed a description meanwhile
     const key = await store(a.tenantId, `jobs/${j.id}`, f);
     const d = await tx.one(
       `INSERT INTO job_documents (tenant_id, job_id, file_name, mime_type, file_size_bytes, s3_bucket, s3_key, parse_status, uploaded_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, file_name, parse_status`,
       [a.tenantId, j.id, f.name, f.mime, f.data.length, config.bucket, key, readable ? 'completed' : 'failed', a.id]);
     await audit(tx, a, { type: 'job', id: j.id, action: 'file_added', summary: `Attached ${f.name}` });
     await emit(tx, a.tenantId, 'job', j.id, 'job.jd_uploaded', { file: f.name });
-    const { version } = readable && !j.jd_raw_text ? await saveJob(tx, a, j, fillFrom(j, text), `Filled in the job from ${f.name}`) : j;
+    const { version } = fields && !j.jd_raw_text ? await saveJob(tx, a, j, fillFrom(j, text, fields), `Filled in the job from ${f.name}`) : j;
     return { ...d, version };
   });
   return c.json(row, 201);
+});
+/** Has AI improve the saved description. A person keeps the result by saving it as the description, or ignores it. */
+jobs.post('/jobs/:id/enhance-description', hiring, async (c) => {
+  const a = actor(c), j = await db(c, (tx) => editableJob(tx, id(c)));
+  if (!j.jd_raw_text) throw new AppError('INC_SYS_001', 'Add a job description first, so there is something to improve.');
+  const description = await improveDescription(a.tenantId, j);
+  await db(c, async (tx) => {
+    await editableJob(tx, j.id);
+    await tx.q('UPDATE jobs SET jd_ai_enhanced_text = $2, updated_at = NOW() WHERE id = $1', [j.id, description]);
+    await audit(tx, a, { type: 'job', id: j.id, action: 'description_improved', summary: 'Asked AI to improve the description' });
+  });
+  return c.json({ description });
 });
 jobs.get('/job-documents/:id', hiring, async (c) => {
   const d = await db(c, (tx) => tx.one('SELECT * FROM job_documents WHERE id = $1', [id(c)]));
@@ -243,11 +255,14 @@ jobs.patch('/rounds/:id', hiring, async (c) => {
     if (cols.some((k) => k !== 'title') && await booked(tx, 'round_id', r.id)) throw new AppError('INC_JOB_006');
     await assertAllowed(tx, r.tenant_id, [now.interview_mode]);
     if (now.kit_status === 'approved') {
-      const q = await tx.one('SELECT COUNT(*)::int AS n FROM job_round_questions WHERE round_id = $1', [r.id]);
-      if (!q!.n) throw new AppError('INC_JOB_003', 'Add at least one question before approving this round.');
+      const q = (await tx.one(`SELECT COUNT(*) FILTER (WHERE review_status = 'accepted')::int AS accepted, COUNT(*) FILTER (WHERE review_status = 'suggested')::int AS waiting FROM job_round_questions WHERE round_id = $1`, [r.id]))!;
+      if (q.waiting) throw new AppError('INC_JOB_003', 'Accept or remove the AI suggestions before approving this round.');
+      if (!q.accepted) throw new AppError('INC_JOB_003', 'Add at least one question before approving this round.');
     }
-    const out = await tx.one(`UPDATE job_rounds SET ${setters(now)}, updated_at = NOW() WHERE id = $1 RETURNING *`, [r.id, ...Object.values(now)]);
-    await audit(tx, actor(c), { type: 'job', id: r.job_id, action: 'round_updated', summary: now.kit_status === 'approved' ? `Approved the questions for ${r.title}` : `Updated the round ${r.title}`, before: earlier(r, now), after: now });
+    const accepted = r.suggested_passing_score != null && now.passing_score === r.suggested_passing_score;
+    const clear = 'passing_score' in now ? ', suggested_passing_score = NULL, suggested_passing_reason = NULL' : ''; // accepted or replaced
+    const out = await tx.one(`UPDATE job_rounds SET ${setters(now)}${clear}, updated_at = NOW() WHERE id = $1 RETURNING *`, [r.id, ...Object.values(now)]);
+    await audit(tx, actor(c), { type: 'job', id: r.job_id, action: 'round_updated', summary: now.kit_status === 'approved' ? `Approved the questions for ${r.title}` : `Updated the round ${r.title}`, before: earlier(r, now), after: accepted ? { ...now, suggested_passing_reason: r.suggested_passing_reason } : now });
     return out;
   }));
 });
@@ -275,12 +290,14 @@ const unapproved = (r: any) => { if (r.kit_status === 'approved') throw new AppE
 /** Questions are copied into the round, so later edits to the bank never change a round. */
 async function addQuestions(tx: Tx, tenantId: string, r: any, list: any[]) {
   unapproved(r);
+  const added: any[] = [];
   let n = (await tx.one('SELECT COALESCE(MAX(question_order), 0)::int AS n FROM job_round_questions WHERE round_id = $1', [r.id]))!.n;
   for (const q of list) {
-    await tx.q(
-      `INSERT INTO job_round_questions (tenant_id, job_id, round_id, source_bank_id, question_order, question_type, source_origin, question_text, sample_answer, scoring_rubric) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [tenantId, r.job_id, r.id, q.bank_id ?? null, ++n, q.question_type, q.origin, q.question_text, q.sample_answer || null, q.scoring_rubric ?? null]);
+    added.push(await tx.one(
+      `INSERT INTO job_round_questions (tenant_id, job_id, round_id, source_bank_id, question_order, question_type, source_origin, question_text, sample_answer, scoring_rubric, review_status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+      [tenantId, r.job_id, r.id, q.bank_id ?? null, ++n, q.question_type, q.origin, q.question_text, q.sample_answer || null, q.scoring_rubric ?? null, q.origin === 'ai_generated' ? 'suggested' : 'accepted']));
   }
+  return added;
 }
 
 jobs.post('/rounds/:id/questions', hiring, async (c) => {
@@ -329,20 +346,30 @@ jobs.post('/rounds/:id/suggest', hiring, async (c) => {
   return c.json({ added }, 201);
 });
 
-/** Has AI suggest questions and a pass mark for a round. Until an AI router is connected it says so, after the usual checks. */
+/** Has AI suggest questions and a pass mark for a round. They count only once a person accepts them. */
 jobs.post('/rounds/:id/generate-questions', hiring, async (c) => {
-  await db(c, async (tx) => unapproved(await getRound(tx, id(c))));
-  throw new AppError('INC_AI_001', 'AI is not connected yet. Write the questions yourself, or pick them from the bank.');
+  const a = actor(c);
+  const open = async (tx: Tx) => { const r = await getRound(tx, id(c)); unapproved(r); return r; };
+  const [r, j] = await db(c, async (tx) => { const r = await open(tx); return [r, await getJob(tx, r.job_id)]; });
+  if (!j.jd_raw_text) throw new AppError('INC_SYS_001', 'Add a job description first. The questions are based on it.');
+  const { questions: found, ...suggested } = await suggestQuestions(a.tenantId, j, r);
+  return c.json(await db(c, async (tx) => {
+    await open(tx); // checked again: the round may have been approved, or the job closed, while the AI was working
+    const questions = await addQuestions(tx, a.tenantId, r, found.map((q) => ({ ...q, origin: 'ai_generated' })));
+    await tx.q(`UPDATE job_rounds SET ${setters(suggested)}, updated_at = NOW() WHERE id = $1`, [r.id, ...Object.values(suggested)]);
+    await audit(tx, a, { type: 'job', id: r.job_id, action: 'questions_suggested', summary: `Asked AI for questions for ${r.title}`, after: { questions: questions.length, ...suggested } });
+    return { questions, ...suggested };
+  }), 201);
 });
 
 jobs.patch('/questions/:id', hiring, async (c) => {
-  const b = await body(c, questionFields.partial());
+  const b = await body(c, questionFields.partial().extend({ review_status: z.literal('accepted').optional() }));
   await db(c, async (tx) => {
     const q = await editable(tx, id(c));
     const now = changed(q, b);
     if (!Object.keys(now).length) return;
     await tx.q(`UPDATE job_round_questions SET ${setters(now)} WHERE id = $1`, [q.id, ...Object.values(now)]);
-    await audit(tx, actor(c), { type: 'job', id: q.job_id, action: 'question_updated', summary: `Edited a question in ${q.round}`, before: earlier(q, now), after: now });
+    await audit(tx, actor(c), { type: 'job', id: q.job_id, action: 'question_updated', summary: `${now.review_status ? 'Accepted an AI question' : 'Edited a question'} in ${q.round}`, before: earlier(q, now), after: now });
   });
   return c.json({ ok: true });
 });

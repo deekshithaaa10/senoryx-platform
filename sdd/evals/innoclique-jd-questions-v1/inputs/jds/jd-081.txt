@@ -1,0 +1,18 @@
+Position: Data Engineer
+Company: Velvetpine Retail
+Location: Visakhapatnam (Remote)
+Experience: 1-3 yrs
+CTC: ₹6–12 LPA
+Notice period: Immediate joiners preferred
+Mandatory skills: Advanced SQL, Workflow orchestration with Airflow, Data modelling for analytics (star schema), A cloud data warehouse (Snowflake, BigQuery or Redshift), Git
+Good to have: dbt, Terraform
+Other requirements: Bachelor's degree in Engineering, Computer Science, Statistics or similar
+
+Job Description:
+1. Build and maintain batch and streaming pipelines that feed our analytics platform
+2. Model raw data into clean, documented tables that analysts can trust
+3. Monitor pipeline health and fix failures quickly
+4. Work with analysts and data scientists to understand what data they need
+5. Apply data privacy rules, including masking of personal data
+
+Benefits: 26 weeks of paid leave for birthing parents and 4 weeks for other parents; Flexible working hours; Free counselling sessions through our wellness partner

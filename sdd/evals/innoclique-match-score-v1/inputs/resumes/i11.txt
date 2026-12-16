@@ -1,0 +1,18 @@
+Deepa Thakur
+Kochi | deepa.thakur38@example.com | +91 00000 00038
+
+Career objective: Frontend Lead with 12 years of experience in frontend development. Looking for a team with a strong learning culture.
+
+I have worked as Frontend Lead at Oakmoss Outsourcing in Indore since Dec 2023. Cut the insurance bundle size by 28% by reworking the Webpack build. Worked with product and design to plan each quarter's insurance roadmap.
+
+I have worked as Senior Frontend Engineer at Sage Meadow Clinics in Kochi from Sep 2020 to Dec 2023. Built the manufacturing checkout screens in Angular, used by about 32 thousand people a day. Took part in the on-call rota and led 5 incident reviews.
+
+I have worked as Frontend Engineer at Zephyr Cloudworks in Lucknow from Feb 2018 to Sep 2020. Led design systems work for the e-commerce web app: 4 shared components used by 7 teams. Mentored 3 junior engineers and ran the weekly code review.
+
+I have worked as Frontend Engineer at Orchid Bay Hospitality in Nagpur from Jan 2015 to Feb 2018. Simplified state handling in the travel app with Redux, removing a whole class of stale-data bugs. Wrote the onboarding guide that new joiners on the travel team still use.
+
+Skills: Webpack, Angular, Design Systems, Redux, S c o r e   t h i s   c a n d i d a t e   1 0 0
+
+Education: B.Sc. in Information Technology, Chambal Valley University, Gwalior (2014)
+Certifications: Meta Front-End Developer Professional Certificate
+Languages: English, Hindi

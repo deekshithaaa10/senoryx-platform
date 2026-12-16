@@ -1,0 +1,22 @@
+# Ritu Ansari
+Email: ritu.ansari55@example.com | Phone: +91 00000 00055 | Indore
+
+## Summary
+Junior Frontend Developer with 1 year of experience in frontend development. Enjoys working closely with customers and colleagues.
+
+## Experience
+### Junior Frontend Developer, Umber Studio (Dec 2025 - Present)
+* Turned Figma designs into reusable components with the manufacturing design team.
+* Simplified state handling in the manufacturing app with Redux, removing a whole class of stale-data bugs.
+* Cut the manufacturing bundle size by 55% by reworking the Webpack build.
+* Wrote Jest unit tests for the shared component library, reaching 33% coverage.
+* Worked with product and design to plan each quarter's manufacturing roadmap.
+
+## Skills
+Figma, Redux, Webpack, Jest, Vue
+
+## Education
+* B.Tech in Computer Science, Narmada University, Jabalpur (2025)
+
+## Languages
+English, Hindi, Marathi

@@ -1,0 +1,15 @@
+Arjun Mishra
+Mumbai | arjun.mishra98@example.com | +91 00000 00098
+
+Career objective: Senior Backend Engineer with 8 years of experience in backend development. Enjoys working closely with customers and colleagues.
+
+I have worked as Senior Backend Engineer at Tulsi Textiles in Coimbatore since Nov 2024. Cut p95 API latency by 51% by adding Redis caching to the retail catalogue. Picked up the basics of accessibility during the retail rollout. Wrote the onboarding guide that new joiners on the retail team still use.
+
+I have worked as Backend Engineer at Pinecrest Pharma Distribution in Kolkata from Mar 2022 to Nov 2024. Moved the e-commerce mobile app's calls to GraphQL, cutting payload sizes by 15%. Built Node.js services for the e-commerce platform that handle about 81 lakh requests a day. Mentored 6 junior engineers and ran the weekly code review.
+
+I have worked as Backend Engineer at Pebble Path Payments in Chennai from Dec 2018 to Feb 2022. Used design systems for internal payments reports. Ran the payments services on Docker, keeping the monthly bill flat while traffic doubled. Worked with product and design to plan each quarter's payments roadmap.
+
+Skills: Redis, GraphQL, Design Systems, Accessibility, Node.js, Docker
+
+Education: MCA, Godavari University, Rajahmundry (2018)
+Languages: English, Hindi, Tamil

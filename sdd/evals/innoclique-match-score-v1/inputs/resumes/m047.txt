@@ -1,0 +1,36 @@
+LALTHANZUALA MENON
+Chennai | lalthanzuala.menon11@example.com | +91 00000 00011
+
+PROFESSIONAL SUMMARY
+QA Automation Engineer with 3 years of experience in software testing.
+
+SKILLS
+| Skill | Years | Level |
+|---|---|---|
+| Selenium | 4 | Strong |
+| Java | 4 | Good |
+| Test Automation | 5 | Good |
+| Postman | 2 | Working |
+| SQL | 3 | Good |
+| Playwright | 5 | Working |
+
+WORK EXPERIENCE
+QA Automation Engineer | Bluegill Logistics, Mumbai
+Aug 2025 - Present
+- Built a Selenium suite of about 10 hundred tests for the lending web app.
+- Led test automation for 4 lending releases with no critical bugs reaching customers.
+- Used SQL to check lending data after each release.
+- Worked with product and design to plan each quarter's lending roadmap.
+
+Junior QA Engineer | Cobalt Crest BPO, Pune
+Nov 2023 - Jun 2025
+- Wrote the test framework for the edtech services in Java.
+- Built Postman collections that cover every edtech API.
+- Moved the edtech regression pack to Playwright, cutting run time by 39%.
+- Took part in the on-call rota and led 7 incident reviews.
+
+EDUCATION
+MCA, Brahmaputra Valley University, Guwahati (2022)
+
+LANGUAGES
+English, Hindi, Marathi

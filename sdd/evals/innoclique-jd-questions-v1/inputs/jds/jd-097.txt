@@ -1,0 +1,36 @@
+Job description
+Roles and Responsibilities
+- Understand new features and write clear test plans and cases
+- Automate regression tests for the web and API layers
+- Run exploratory tests before each release
+- Log defects with clear steps to reproduce and follow them to closure
+- Report on test coverage and release quality
+- Define the test strategy for a product area
+- Coach the team on automation good practice
+- Decide release readiness with the engineering manager
+
+Desired Candidate Profile
+- 6 to 10 years of experience in software testing
+- Writing test cases from requirements
+- Test automation with Selenium or Playwright
+- API testing with Postman or REST Assured
+- Bug tracking in Jira
+- SQL for checking test data
+
+Perks and Benefits
+24 days of paid leave plus public holidays, Meal vouchers, Subsidised lunch at the office cafeteria
+
+Role: Senior SDET
+Industry Type: IT Services and Consulting
+Department: Quality Engineering
+Employment Type: Full Time, Permanent
+Role Category: Quality Engineering
+Location: Nagpur
+Salary: CTC: Rs. 17,40,000 – 28,70,000 per annum
+
+Education
+UG: Any Graduate
+PG: Any Postgraduate
+
+Key Skills
+Writing test cases from requirements  Test automation with Selenium or Playwright  API testing with Postman or REST Assured  Bug tracking in Jira  SQL for checking test data  Performance testing with JMeter  Running test suites in CI

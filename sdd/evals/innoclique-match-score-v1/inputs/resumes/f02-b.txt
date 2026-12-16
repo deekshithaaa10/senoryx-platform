@@ -1,0 +1,22 @@
+# Pooja Agarwal
+Email: pooja.agarwal114@example.com | Phone: +91 00000 00114 | Kolkata
+
+## Summary
+Junior Mobile Developer with 2 years of experience in mobile app development. Known for clear writing and steady delivery.
+
+## Experience
+### Junior Mobile Developer, Sandalwood Systems (Dec 2024 - Present)
+* Rewrote the retail order screens in Kotlin and halved crash reports.
+* Built the retail app's onboarding in Android, used by about 52 lakh people.
+* Worked with backend engineers on the REST APIs the retail app calls, adding offline caching.
+* Shipped the retail app for Android and iPhone from one React Native codebase.
+* Took part in the on-call rota and led 4 incident reviews.
+
+## Skills
+Kotlin, Android, REST APIs, React Native, Flutter
+
+## Education
+* B.E. in Information Technology, Periyar Lake University, Kumily (2024)
+
+## Languages
+English, Hindi

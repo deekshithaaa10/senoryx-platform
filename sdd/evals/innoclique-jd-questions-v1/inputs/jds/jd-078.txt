@@ -1,0 +1,32 @@
+# Business Analytics Intern
+
+**Indigo Kite Logistics** · Lucknow · Hybrid
+
+## About us
+Indigo Kite Logistics offers same-day and next-day delivery for e-commerce brands in 40 cities.
+
+## What you'll do
+- Build and maintain dashboards for sales, marketing and operations teams
+- Answer business questions with clear, accurate analysis
+- Check data quality and fix reporting errors at the source
+- Automate recurring reports
+- Work with business teams to define the metrics they track
+
+## What you bring
+- **Final-year students or graduates from the 2025 or 2026 batch**
+- **Advanced Excel (pivot tables, XLOOKUP)**
+- SQL
+- Basic statistics
+- Turning business questions into analysis
+- Presenting insights clearly
+- Bachelor's degree in Commerce, Economics, Statistics, Engineering or similar
+
+## Bonus points
+- Python for analysis
+- Google Analytics
+
+## Perks
+- 💰 Stipend of ₹21,000 a month for 2 months
+- Provident fund and gratuity as per law
+- Free counselling sessions through our wellness partner
+- Relocation support if you move cities to join us

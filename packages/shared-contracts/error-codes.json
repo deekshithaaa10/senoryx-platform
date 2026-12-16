@@ -104,6 +104,36 @@
     "retryable": false,
     "message": "Candidate record erased per DPDP/GDPR request."
   },
+  "INC_CAND_005": {
+    "http": 409,
+    "retryable": false,
+    "message": "This candidate has already applied to this job."
+  },
+  "INC_CAND_006": {
+    "http": 409,
+    "retryable": false,
+    "message": "This application can't move from its current stage to the one requested."
+  },
+  "INC_CAND_007": {
+    "http": 409,
+    "retryable": true,
+    "message": "This application was changed by someone else. Reload it."
+  },
+  "INC_CAND_008": {
+    "http": 409,
+    "retryable": false,
+    "message": "This job isn't accepting candidates."
+  },
+  "INC_CAND_009": {
+    "http": 400,
+    "retryable": false,
+    "message": "Unsupported or oversized resume file."
+  },
+  "INC_CAND_010": {
+    "http": 409,
+    "retryable": false,
+    "message": "These candidates can't be merged."
+  },
   "INC_SCHED_001": {
     "http": 409,
     "retryable": false,

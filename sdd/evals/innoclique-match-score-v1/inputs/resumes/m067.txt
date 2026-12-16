@@ -1,0 +1,27 @@
+# Siddharth Siddiqui
+Email: siddharth.siddiqui15@example.com | Phone: +91 00000 00015 | Lucknow
+
+## Summary
+Backend Engineer with 4 years of experience in backend development. Comfortable owning work end to end.
+
+## Experience
+### Backend Engineer, Pebble Path Payments (Jun 2024 - Present)
+* Used Python day to day on the payments team.
+* Tuned slow MySQL queries behind the payments reports, cutting page loads from 9 seconds to under 1.
+* Designed GraphQL for payments partners and wrote the public documentation.
+* Mentored 7 junior engineers and ran the weekly code review.
+
+### Junior Backend Developer, Wildflower Edtech (Dec 2022 - May 2024)
+* Worked with Django on travel projects.
+* Moved the travel mobile app's calls to REST APIs, cutting payload sizes by 17%.
+* Cut p95 API latency by 44% by adding Redis caching to the travel catalogue.
+* Wrote the onboarding guide that new joiners on the travel team still use.
+
+## Skills
+Python, Django, MySQL, REST APIs, GraphQL, Redis
+
+## Education
+* B.Sc. in Computer Science, Konkan Coast University, Ratnagiri (2022)
+
+## Languages
+English, Hindi

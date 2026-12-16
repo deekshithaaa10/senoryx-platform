@@ -1,0 +1,21 @@
+{
+  "id": "j06",
+  "family": "data_eng",
+  "title": "Senior Data Engineer (Streaming)",
+  "level": "senior",
+  "experience_min_yrs": 6,
+  "experience_max_yrs": 10,
+  "must_have_skills": [
+    "Kafka",
+    "Spark",
+    "Scala",
+    "Data Modeling"
+  ],
+  "nice_to_have_skills": [
+    "Databricks",
+    "AWS"
+  ],
+  "location": "Kochi",
+  "work_mode": "hybrid",
+  "jd_raw_text": "Neem Tree Finance is hiring a Senior Data Engineer (Streaming) in Kochi (hybrid).\n\nAbout the team\nOur data platform team of 10 looks after the warehouse and every pipeline into it.\n\nWhat you will do\n- Build and run the pipelines that feed our real estate reports.\n- Model data so analysts can trust it.\n- Keep data costs under control.\n- Work with analysts and data scientists.\n\nWhat you need\n- 6+ years of experience in data engineering.\n- Good working knowledge of Kafka.\n- Solid, recent work with Spark.\n- Solid, recent work with Scala.\n- Solid, recent work with data modeling.\n\nNice to have\n- Databricks\n- AWS\n\nWe judge applications on skills and experience only."
+}

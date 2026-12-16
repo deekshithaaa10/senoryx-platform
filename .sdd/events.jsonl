@@ -242,3 +242,5 @@
 {"at": "2026-12-15T18:35:07+00:00", "attempt": 1, "item": "C1", "item_type": "chore", "result": "passed", "stage": "plan", "type": "gate"}
 {"at": "2026-12-15T18:40:50+00:00", "attempt": 1, "coverage": 1.0, "item": "C1", "item_type": "chore", "result": "passed", "stage": "tests", "type": "gate"}
 {"at": "2026-12-15T19:00:02+00:00", "attempt": 1, "coverage": 1.0, "item": "C1", "item_type": "chore", "result": "failed", "stage": "build", "type": "gate"}
+{"at": "2026-12-16T10:36:48+00:00", "item": "C1", "kind": "accepted_test_changes", "reason": "Approved by the user in chat on 2026-12-16: C1.AC-1 test titles no longer include the environment name (now a describe block), so the trace checker can match them to the JUnit report. What each test checks is unchanged.", "target": null, "type": "exception"}
+{"at": "2026-12-16T10:40:24+00:00", "attempt": 2, "coverage": 1.0, "item": "C1", "item_type": "chore", "result": "passed", "stage": "build", "type": "gate"}

@@ -1,7 +1,7 @@
 // C1: the AWS setup, checked from the generated CloudFormation templates. Nothing is deployed and no AWS
 // account is needed. Function code is replaced by a one-line stub so the test does not have to build the app.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
 import { App, type Stack } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
@@ -17,8 +17,8 @@ function synth(name: EnvName) {
   return { built, templates, resources };
 }
 
-for (const name of NAMES) {
-  test(`C1.AC-1 ${name}: every stack is in ap-south-1 and the six stacks are there`, () => {
+for (const name of NAMES) describe(name, () => {
+  test('C1.AC-1 every stack is in ap-south-1 and the six stacks are there', () => {
     const { built } = synth(name);
     assert.deepEqual(built.stacks.map((s) => s.region), built.stacks.map(() => 'ap-south-1'));
     const names = built.stacks.map((s) => s.stackName).sort();
@@ -27,7 +27,7 @@ for (const name of NAMES) {
     }
   });
 
-  test(`C1.AC-1 ${name}: the database is private, encrypted, protected from deletion and backed up`, () => {
+  test('C1.AC-1 the database is private, encrypted, protected from deletion and backed up', () => {
     const { resources } = synth(name);
     const clusters = resources('AWS::RDS::DBCluster');
     assert.equal(clusters.length, 1);
@@ -47,7 +47,7 @@ for (const name of NAMES) {
     assert.doesNotMatch(JSON.stringify(groups[0].Properties.SubnetIds), /Public/);
   });
 
-  test(`C1.AC-1 ${name}: every bucket blocks public access and uses KMS`, () => {
+  test('C1.AC-1 every bucket blocks public access and uses KMS', () => {
     const { resources } = synth(name);
     const buckets = resources('AWS::S3::Bucket');
     assert.ok(buckets.length >= 1);
@@ -57,7 +57,7 @@ for (const name of NAMES) {
     }
   });
 
-  test(`C1.AC-1 ${name}: only the migration function can read the database owner secret`, () => {
+  test('C1.AC-1 only the migration function can read the database owner secret', () => {
     const { templates, resources } = synth(name);
     const owner = resources('AWS::SecretsManager::Secret').filter((s) => /owner/i.test(s.Properties.Description ?? ''));
     const service = resources('AWS::SecretsManager::Secret').filter((s) => /non-owner|service login/i.test(s.Properties.Description ?? ''));
@@ -83,7 +83,7 @@ for (const name of NAMES) {
     for (const f of fns) assert.ok(f.Properties.Environment?.Variables?.DB_SECRET_ARN, `${f.id} gets a database secret`);
   });
 
-  test(`C1.AC-1 ${name}: there is a monthly budget alert`, () => {
+  test('C1.AC-1 there is a monthly budget alert', () => {
     const { resources } = synth(name);
     const budgets = resources('AWS::Budgets::Budget');
     assert.equal(budgets.length, 1);
@@ -94,7 +94,7 @@ for (const name of NAMES) {
     assert.ok(b.NotificationsWithSubscribers.every((n: any) => n.Subscribers.length >= 1));
   });
 
-  test(`C1.AC-1 ${name}: functions run on ARM64 Node.js 22 with tracing, and logs are kept a limited time`, () => {
+  test('C1.AC-1 functions run on ARM64 Node.js 22 with tracing, and logs are kept a limited time', () => {
     const { resources } = synth(name);
     const fns = resources('AWS::Lambda::Function').filter((f) => /^(Api|Worker|Migrator)Function/.test(f.id));
     assert.equal(fns.length, 3);
@@ -109,7 +109,7 @@ for (const name of NAMES) {
     assert.ok(days.every((d) => d === (name === 'production' ? 30 : 14)), JSON.stringify(days));
   });
 
-  test(`C1.AC-1 ${name}: alarms go to a topic, and the worker runs every minute`, () => {
+  test('C1.AC-1 alarms go to a topic, and the worker runs every minute', () => {
     const { resources } = synth(name);
     assert.ok(resources('AWS::CloudWatch::Alarm').length >= 3);
     for (const a of resources('AWS::CloudWatch::Alarm')) assert.ok(a.Properties.AlarmActions?.length, `${a.id} notifies someone`);
@@ -117,7 +117,7 @@ for (const name of NAMES) {
     assert.ok(rules.some((r) => r.Properties.ScheduleExpression === 'rate(1 minute)'));
     assert.ok(resources('AWS::SQS::Queue').length >= 1, 'a dead-letter queue for failed runs');
   });
-}
+});
 
 test('C1.AC-1 production keeps at least 7 days of continuous backup and two NAT gateways', () => {
   const { resources } = synth('production');

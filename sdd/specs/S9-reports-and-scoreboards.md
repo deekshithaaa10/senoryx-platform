@@ -34,6 +34,7 @@ Recruiters and org admins compare candidates for a job and read the evidence beh
 - **BR-1**: Only scorecards confirmed by a person count towards the ranking — ACs: AC-1
 - **BR-2**: A ranking never changes a candidate's stage — ACs: AC-1
 - **BR-3**: The four weights of a job always add up to 100 — ACs: AC-3
+- **BR-4**: A report compares a score with the pass mark of its own round (`job_rounds.passing_score`, S2 section 4), never with the job's ranking target. The weight `ai_screening_weight_pct` counts the AI interview score and is called "AI interview" — ACs: AC-7
 
 ## 6. Requirements
 - **REQ-1**: Rank a job's candidates by weighted score and refresh the ranking after each submitted scorecard — ACs: AC-1, AC-2
@@ -96,9 +97,17 @@ Recruiters and org admins compare candidates for a job and read the evidence beh
 - Then the interviewer receives HTTP 403 `INC_AUTH_002` and the Tenant B recruiter receives HTTP 404
 - Test level: integration
 
+### AC-7: The round's pass mark and the AI interview weight
+- Covers: REQ-3, BR-4
+- Given a job with ranking target 75, a round with pass mark 70, and a submitted score of 73
+- When a recruiter opens the Reports list, the report and the Ranking tab
+- Then the list and the report use pass mark 70, the report says the score is above it, and the Ranking tab calls `ai_screening_weight_pct` "AI interview"
+- Test level: integration
+
 ## 12. Open questions
 - How is the weighted total calculated? The database has weights for technical (45), behavioural (25), communication (15) and AI screening (15), but interviewers also rate problem solving and role fit, which have no weight, and each round has its own weight too.
-- Which pass mark applies? There are three: the job's benchmark (75), the round's passing score (70) and the scoreboard's minimum (75).
+- Which pass mark applies to the weighted total on the Ranking tab: the job's benchmark (75) or the scoreboard's minimum (75)? A single round's score uses the round's pass mark (BR-4).
 
 ## 13. Change log
 - 2026-12-02: split out of S4. Added the Reports screen, weights, export and access rules.
+- 2026-12-18: added BR-4 and AC-7 after bug B1: reports use the round's pass mark, and the AI screening weight is called "AI interview".

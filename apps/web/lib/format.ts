@@ -23,6 +23,11 @@ export const mmss = (ms: number) => `${String(Math.floor(ms / 60_000)).padStart(
 export const initials = (s = '') => s.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** The round's pass mark is the lowest score that passes (S9 BR-4). It is empty when the round was removed. */
+export const passNote = (score: number, mark?: number | null) =>
+  mark == null ? 'This round has no pass score.' : `${score > mark ? 'Above' : score < mark ? 'Below' : 'Meets'} the pass score of ${mark}.`;
+export const RANKING_WEIGHTS = [['technical_weight_pct', 'Technical and problem solving'], ['behavioral_weight_pct', 'Behaviour and role fit'], ['communication_weight_pct', 'Communication'], ['ai_screening_weight_pct', 'AI interview']] as const;
+
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | '';
 export const STAGES = ['applied', 'shortlisted', 'screening', 'interview', 'reviewed', 'offer', 'hired', 'rejected', 'withdrawn'] as const;
 const words: Record<string, string> = {

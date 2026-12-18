@@ -8,7 +8,7 @@ import { JobForm, MODES, Options, POOLS } from '@/components/job-form';
 import { QuestionForm } from '@/components/question-form';
 import { Badge, Button, Card, Check, Confirm, Empty, Facts, Field, Load, Modal, PageHead, RowLink, Score, SearchBox, Skills, Status, Tabs, Timeline, useAction, useTab } from '@/components/ui';
 import { del, patch, post, put, sendFile, useApi } from '@/lib/api';
-import { count, date, label, lakh } from '@/lib/format';
+import { count, date, label, lakh, RANKING_WEIGHTS } from '@/lib/format';
 
 export default function JobPage() {
   const { id } = useParams<{ id: string }>(), job = useApi(`/jobs/${id}`);
@@ -135,11 +135,10 @@ function Candidates({ id, onAdd }: { id: string; onAdd: () => void }) {
   );
 }
 
-const WEIGHTS = [['technical_weight_pct', 'Technical and problem solving'], ['behavioral_weight_pct', 'Behaviour and role fit'], ['communication_weight_pct', 'Communication'], ['ai_screening_weight_pct', 'Skill match with the resume']] as const;
 function Ranking({ id }: { id: string }) {
   const data = useApi(`/jobs/${id}/scoreboard`), [w, setW] = useState<any>(null), { busy, run } = useAction();
-  const total = w ? WEIGHTS.reduce((n, [k]) => n + Number(w[k] || 0), 0) : 100;
-  const save = () => run(async () => { await put(`/jobs/${id}/scoreboard-config`, Object.fromEntries([...WEIGHTS.map(([k]) => k), 'min_pass_score'].map((k) => [k, Number(w[k])]))); await data.mutate(); setW(null); }, 'Ranking updated.');
+  const total = w ? RANKING_WEIGHTS.reduce((n, [k]) => n + Number(w[k] || 0), 0) : 100;
+  const save = () => run(async () => { await put(`/jobs/${id}/scoreboard-config`, Object.fromEntries([...RANKING_WEIGHTS.map(([k]) => k), 'min_pass_score'].map((k) => [k, Number(w[k])]))); await data.mutate(); setW(null); }, 'Ranking updated.');
   return (
     <Load from={data}>{(d) => (
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
@@ -152,11 +151,11 @@ function Ranking({ id }: { id: string }) {
         </Card>
         <Card title="What counts" action={!w && <Button size="sm" onClick={() => setW(d.config)}>Change</Button>}>
           {w ? <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
-            {WEIGHTS.map(([k, t]) => <Field key={k} label={`${t} (%)`}><input className="input" type="number" min={0} max={100} required value={w[k]} onChange={(e) => setW({ ...w, [k]: e.target.value })} /></Field>)}
+            {RANKING_WEIGHTS.map(([k, t]) => <Field key={k} label={`${t} (%)`}><input className="input" type="number" min={0} max={100} required value={w[k]} onChange={(e) => setW({ ...w, [k]: e.target.value })} /></Field>)}
             <Field label="Score to pass"><input className="input" type="number" min={0} max={100} required value={w.min_pass_score} onChange={(e) => setW({ ...w, min_pass_score: e.target.value })} /></Field>
             <p className={total === 100 ? 'text-muted' : 'text-bad'}>Adds up to {total}%{total !== 100 && '. It must be 100%.'}</p>
             <div className="flex gap-2"><Button kind="primary" type="submit" busy={busy} disabled={total !== 100}>Save</Button><Button onClick={() => setW(null)}>Cancel</Button></div>
-          </form> : <Facts rows={[...WEIGHTS.map(([k, t]) => [t, <b key={k} className="num">{d.config[k]}%</b>] as [string, any]), ['Score to pass', <b key="p" className="num">{d.config.min_pass_score}</b>]]} />}
+          </form> : <Facts rows={[...RANKING_WEIGHTS.map(([k, t]) => [t, <b key={k} className="num">{d.config[k]}%</b>] as [string, any]), ['Score to pass', <b key="p" className="num">{d.config.min_pass_score}</b>]]} />}
         </Card>
       </div>
     )}</Load>

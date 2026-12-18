@@ -82,7 +82,7 @@ const payExpert = (tx: Tx, userId: string, interviewId: string) => tx.q(
    SELECT e.id, $2::uuid, 'EXP-' || to_char(NOW(), 'YYMM') || '-' || upper(substr(md5($2::uuid::text), 1, 6)), e.payout_rate_inr, round(e.payout_rate_inr * 0.10, 2), round(e.payout_rate_inr * 0.90, 2)
      FROM expert_profiles e WHERE e.user_id = $1 ON CONFLICT DO NOTHING`, [userId, interviewId]);
 
-const CARD = `SELECT s.*, c.full_name AS candidate, j.title AS job, j.benchmark_score, i.scheduled_start_at, i.duration_seconds, r.title AS round, u.full_name AS reviewer, d.full_name AS decided_by, a.stage
+const CARD = `SELECT s.*, c.full_name AS candidate, j.title AS job, j.benchmark_score, i.scheduled_start_at, i.duration_seconds, r.title AS round, r.passing_score, u.full_name AS reviewer, d.full_name AS decided_by, a.stage
   FROM scorecards s JOIN candidates c ON c.id = s.candidate_id JOIN jobs j ON j.id = s.job_id JOIN interviews i ON i.id = s.interview_id JOIN applications a ON a.id = s.application_id
   LEFT JOIN job_rounds r ON r.id = i.round_id LEFT JOIN users u ON u.id = s.reviewer_user_id LEFT JOIN users d ON d.id = s.human_reviewed_by`;
 

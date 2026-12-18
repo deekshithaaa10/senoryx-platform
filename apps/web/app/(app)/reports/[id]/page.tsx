@@ -6,7 +6,7 @@ import { Board } from '@/components/board';
 import { useMe } from '@/components/shell';
 import { Button, Card, Facts, Load, PageHead, Score, Status, Timeline, useAction } from '@/components/ui';
 import { post, useApi } from '@/lib/api';
-import { date, label, mmss, when } from '@/lib/format';
+import { date, label, mmss, passNote, when } from '@/lib/format';
 
 export default function Report() {
   const { id } = useParams<{ id: string }>(), me = useMe(), data = useApi(`/scorecards/${id}`), { busy, run } = useAction(), hiring = ['org_admin', 'recruiter'].includes(me.role);
@@ -28,7 +28,7 @@ export default function Report() {
           <div className="space-y-5">
             <Card>
               <div className="num text-[3rem] font-[640] leading-none">{s.overall_score}<span className="text-[1rem] font-normal text-dim"> / 100</span></div>
-              <p className="mt-2 text-muted">{s.overall_score >= s.benchmark_score ? 'Above' : 'Below'} the pass score of {s.benchmark_score}.</p>
+              <p className="mt-2 text-muted">{passNote(s.overall_score, s.passing_score)}</p>
               <div className="mt-5 border-t pt-4"><Facts rows={[[s.human_reviewed_at ? 'Decision' : 'Recommendation', <Status key="r" v={s.recommendation} />], ['Interviewer', s.reviewer], ['Interviewed', when(s.scheduled_start_at)], ['Length', s.duration_seconds && `${Math.round(s.duration_seconds / 60)} min`], ['Stage', label(s.stage)], ['Decided by', s.decided_by && `${s.decided_by}, ${date(s.human_reviewed_at)}`]]} /></div>
             </Card>
             {hiring && <Card title={s.human_reviewed_at ? 'Change the decision' : 'Your decision'} sub="A person always decides. The score is only a guide." className="print:hidden"><div className="grid gap-2">

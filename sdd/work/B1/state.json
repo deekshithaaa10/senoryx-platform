@@ -36,26 +36,35 @@
       "errors": []
     },
     "build": {
-      "status": "failed",
-      "attempts": 1,
-      "at": "2026-12-18T07:18:59+00:00",
+      "status": "passed",
+      "attempts": 4,
+      "at": "2026-12-18T09:32:12+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/B1/gates/build-typecheck-20261218T071451Z.log",
-          "sdd/work/B1/gates/build-test-20261218T071513Z.log"
+          "sdd/work/B1/gates/build-typecheck-20261218T092855Z.log",
+          "sdd/work/B1/gates/build-test-20261218T092914Z.log"
         ],
         "coverage": 1.0,
-        "changed_files": 11
+        "changed_files": 13
       },
-      "errors": [
-        "test command failed (exit 1) \u2014 see sdd/work/B1/gates/build-test-20261218T071513Z.log"
-      ]
+      "errors": []
     },
     "eval": {
       "status": "skipped"
     },
     "review": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-18T09:35:30+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/B1/gates/review-typecheck-20261218T093225Z.log",
+          "sdd/work/B1/gates/review-test-20261218T093240Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 13
+      },
+      "errors": []
     },
     "ship": {
       "status": "pending"
@@ -67,5 +76,5 @@
   "test_hashes": {
     "tests/b1-report-pass-mark.test.ts": "87ac89afeb779a4c"
   },
-  "updated_at": "2026-12-18T07:18:59+00:00"
+  "updated_at": "2026-12-18T09:35:30+00:00"
 }

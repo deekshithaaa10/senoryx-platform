@@ -54,7 +54,8 @@ const stageOf = async (p: Person) => (await inNorth('SELECT stage FROM applicati
 const interviewRow = async (id: string) => (await inNorth('SELECT status, version, scheduled_start_at, interviewer_user_id FROM interviews WHERE id = $1', [id]))[0];
 const emailsTo = async (email: string) => { await drain(); return (await inNorth(`SELECT body FROM local_messages WHERE recipient = $1 AND channel = 'email' ORDER BY created_at`, [email])).map((m) => m.body as string); };
 const time = (d: string | Date) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(d));
-/** So many days from now in India, at this hour. Each test uses its own day, because an interviewer cannot be in two places. */
+/** So many days from now in India, at this hour. Each test uses its own day, because an interviewer cannot be in two places.
+ * Avery's next sample interview is 1 to 3 days from now, depending on the weekday, so bookings start at day 4. */
 const at = (days: number, hour: number) => new Date(`${new Date(Date.now() + 5.5 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10)}T${String(hour).padStart(2, '0')}:00:00+05:30`).toISOString();
 /** The same day the way people write it, like "5 January". */
 const dayName = (days: number) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(new Date(at(days, 12)));
@@ -149,7 +150,7 @@ test('S6.AC-8 schedule: what the API refuses is never shown as done', async () =
 });
 
 test('S6.AC-9 reschedule: keeps what was not mentioned, tells the candidate, and stops when a teammate was faster', async () => {
-  const job = await makeJob('Payments Engineer'), chitra = await makePerson('Chitra Nambiar', job), iv = await book(chitra, job, at(3, 11)), say = chat(jordan);
+  const job = await makeJob('Payments Engineer'), chitra = await makePerson('Chitra Nambiar', job), iv = await book(chitra, job, at(7, 11)), say = chat(jordan);
   await drain();
   let r = await say("Reschedule Chitra's interview to 4pm because the panel is busy");
   assert.equal(r.status, 'needs_confirmation');
@@ -157,7 +158,7 @@ test('S6.AC-9 reschedule: keeps what was not mentioned, tells the candidate, and
   assert.equal(time((await interviewRow(iv)).scheduled_start_at), '11:00');
   r = await say('yes');
   assert.equal(r.status, 'succeeded'); assert.match(r.text, /The invitation is on its way/);
-  assert.equal(new Date((await interviewRow(iv)).scheduled_start_at).toISOString(), at(3, 16));
+  assert.equal(new Date((await interviewRow(iv)).scheduled_start_at).toISOString(), at(7, 16));
   assert.equal((await inNorth('SELECT reason FROM interview_reschedule_logs WHERE interview_id = $1', [iv]))[0].reason, 'the panel is busy');
   assert.match((await emailsTo(chitra.email)).at(-1)!, /new time/);
 
@@ -167,25 +168,25 @@ test('S6.AC-9 reschedule: keeps what was not mentioned, tells the candidate, and
   assert.equal((await say('never mind')).status, 'cancelled');
   r = await say("Reschedule Chitra's interview");
   assert.deepEqual([r.status, /Which day/.test(r.text)], ['needs_details', true]);
-  r = await say(dayName(3));
+  r = await say(dayName(7));
   assert.deepEqual([r.status, /Which one\?|another day/.test(r.text)], ['needs_details', true]);
   r = await say('2pm');
   assert.equal(r.status, 'needs_confirmation');
 
   // Priya moves it first. The old question no longer fits, so nothing is overwritten.
-  is(await priya.post(`/interviews/${iv}/reschedule`, { starts_at: at(3, 18) }), 200);
+  is(await priya.post(`/interviews/${iv}/reschedule`, { starts_at: at(7, 18) }), 200);
   const late = is(await jordan.yes(r), 200);
   assert.deepEqual([late.status, /changed after you asked/.test(late.text)], ['failed', true]);
-  assert.equal(new Date((await interviewRow(iv)).scheduled_start_at).toISOString(), at(3, 18));
+  assert.equal(new Date((await interviewRow(iv)).scheduled_start_at).toISOString(), at(7, 18));
 
   // Avery is already booked at 9 pm that day. The API refuses, and nothing looks moved.
   const second = await makePerson('Charulata Iyengar', job);
-  await book(second, job, at(3, 21));
+  await book(second, job, at(7, 21));
   r = await say("Reschedule Chitra's interview to 9pm");
   assert.match(r.text, /has not marked this time as free/);
   r = await say('yes');
   assert.deepEqual([r.status, /overlapping/.test(r.text)], ['failed', true]);
-  assert.equal(new Date((await interviewRow(iv)).scheduled_start_at).toISOString(), at(3, 18));
+  assert.equal(new Date((await interviewRow(iv)).scheduled_start_at).toISOString(), at(7, 18));
 
   r = await say("Change Chitra's interview to Nikhil");
   assert.match(r.text, /with Nikhil Menon instead of Avery Brooks/);

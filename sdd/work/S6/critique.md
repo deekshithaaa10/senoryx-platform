@@ -217,8 +217,8 @@ critiqued: 2026-12-15
 - Problem: (a) AC-1 and NFR-3 want the log line of an AI call with its values and the trace id, and NFR-3 wants one for every agent run. No test reads a log line. The tests check only the rows in the database. (b) AC-17 wants one critical alert for the org admins and an interview that has not changed. The test checks only the task.
 - Evidence: llm-router-service.ts:111-114; ops-agents-service.ts:29 and :168; tests/queue-copilot.test.ts:300-342, :147-183 and :278-286.
 - Suggested fix: keep the wording, and add these checks in the test stage.
-- Status: open
-- Resolution: The wording stays. The checks are added in the tests stage.
+- Status: resolved
+- Resolution: The wording stays. (b) was already checked by tests/queue-copilot.test.ts, "S6.AC-17 compliance…", which looks for one critical alert for the org admin. The rest was added on 2026-12-21 in tests/s6-log-lines.test.ts: the log line of an AI call (model, tokens, fallback_used and the trace id of the request, the same as the bill), the log line of an agent run (agent name and the trace id of the booking it put right), and that the consent check leaves the whole interview and its participants unchanged.
 - Accepted by:
 
 ### F-22 [low] How long a chat and an open question last is not said

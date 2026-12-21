@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { z } from 'zod';
 import { connectAi, type AiAnswer, type AiRequest } from '../../packages/server-kit/ai.ts';
 import { isLocal } from '../../packages/server-kit/config.ts';
@@ -14,6 +15,15 @@ export const llmRouter = service();
 
 /** How long a model rests after a call where nothing worked. */
 const COOL_DOWN_SECONDS = 30;
+/** The most one Copilot model may be given. Copilot gives all its models 8 s together, so one silent model with more would use them all. */
+const COPILOT_MODEL_MS = 4000;
+
+/** When the time for every AI call of one request ends. It is set only inside this process, never from outside. */
+const requestTime = new AsyncLocalStorage<number>();
+/** Runs `fn` with `ms` for all the AI calls made for it together, including those of pages it calls in this process. */
+export const withAiTime = <T>(ms: number, fn: () => Promise<T>) => requestTime.run(Math.min(performance.now() + ms, requestTime.getStore() ?? Infinity), fn);
+/** Whether the time set by `withAiTime()` has run out. */
+export const aiTimeIsUp = () => performance.now() >= (requestTime.getStore() ?? Infinity);
 /** Models that think first need room for it on top of the answer. They are billed for what they use, not for the room. */
 const THINKING_ROOM = { low: 1000, medium: 4000, high: 8000 };
 /** Room for the longest sensible answer to each task. It also caps what one call can cost. */
@@ -62,7 +72,7 @@ const circuits = {
  * `cost` gives the most a call can cost: for this request, and for the shortest request there could be.
  */
 async function firstAnswer<T>(tenantId: string, taskType: string, cost: (m: Model) => { most: number; least: number }, ask: (m: Model, signal: AbortSignal) => Promise<T>, timeoutMs = Infinity) {
-  const deadline = performance.now() + timeoutMs;
+  const deadline = Math.min(performance.now() + timeoutMs, requestTime.getStore() ?? Infinity);
   const { policy, allowed } = await route(tenantId, taskType), limit = policy.max_cost_inr_per_call;
   const affordable = allowed.filter((m) => cost(m).most <= limit);
   if (!affordable.length) {
@@ -75,12 +85,15 @@ async function firstAnswer<T>(tenantId: string, taskType: string, cost: (m: Mode
   const failed: Model[] = [];
   let asked = false, outOfTime = false;
   for (const m of affordable) {
-    if (rests(m) && !(await circuits.mayTest(taskType, m))) continue;
+    // After a model was asked, the next one is asked only with a quarter of its own limit left, so it has time to answer.
     const left = deadline - performance.now();
-    if ((outOfTime = left <= 0)) break;
+    if ((outOfTime = left <= 0 || (asked && left < policy.max_latency_ms / 4))) break;
+    // A resting model's one test is used only when the model is really asked.
+    if (rests(m) && !(await circuits.mayTest(taskType, m))) continue;
     asked = true;
     const fallbackUsed = m !== affordable[0];
-    const signal = AbortSignal.timeout(Math.ceil(Math.min(policy.max_latency_ms, left))), started = performance.now();
+    const given = Math.min(policy.max_latency_ms, deadline - performance.now());
+    const signal = AbortSignal.timeout(Math.max(0, Math.ceil(given))), started = performance.now();
     try {
       const late = new Promise<never>((_, no) => signal.addEventListener('abort', () => no(new ProviderError('Timed out', 504)), { once: true }));
       const answer = await Promise.race([ask(m, signal), late]);
@@ -90,8 +103,8 @@ async function firstAnswer<T>(tenantId: string, taskType: string, cost: (m: Mode
       const status = err instanceof ProviderError ? err.status : 502;
       log('warn', 'ai_provider_failed', { 'gen_ai.system': m.provider, 'gen_ai.request.model': m.model, task_type: taskType, status, message: err.message });
       if (err instanceof ProviderError && err.used) await meter(tenantId, taskType, { model: m, fallbackUsed, ms: Math.round(performance.now() - started) }, err.used.inputTokens, err.used.outputTokens);
-      // The caller's time ran out before the model's own limit, so this says nothing about the model.
-      if ((outOfTime = signal.aborted && left < policy.max_latency_ms)) break;
+      // The caller's time ran out before the model had three quarters of its own limit, so this says nothing about the model (S6 EC-10).
+      if ((outOfTime = signal.aborted && given < policy.max_latency_ms * 0.75)) break;
       // It answered, even if only to say no. So it is up, and others can go on using it.
       if (status === 400 || status === 422) { if (rests(m)) await circuits.close(taskType, m); } else failed.push(m);
       if (status === 400) throw new AppError('INC_AI_001', 'The AI model could not handle this request.');
@@ -218,6 +231,7 @@ llmRouter.put('/internal/llm/routes/:task', internal, async (c) => {
   const task = c.req.param('task');
   const b = await body(c, z.object({ models: z.array(named).min(1, 'Choose at least one model.').max(5), max_latency_ms: z.number().int().min(500).max(60_000).optional(), max_cost_inr_per_call: z.number().positive().max(1000).optional() }));
   if (task === 'embedding' && b.models.length > 1) throw new AppError('INC_SYS_001', 'Search needs exactly one model: results from two models cannot be compared.');
+  if (task === 'copilot' && (b.max_latency_ms ?? 0) > COPILOT_MODEL_MS) throw new AppError('INC_SYS_001', `A Copilot model can be given at most ${COPILOT_MODEL_MS} ms, because Copilot gives all its models 8 seconds together.`);
   const chain = await withSystem(async (tx) => {
     const known = await tx.q<Model>('SELECT * FROM ai_models');
     const found = b.models.map((w) => {

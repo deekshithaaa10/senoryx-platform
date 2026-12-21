@@ -1,7 +1,7 @@
 ---
 item: S6
 spec: sdd/specs/S6-intelligent-layer-action-copilot-multi-llm-route.md
-critiqued: 2026-12-15
+critiqued: 2026-12-21
 ---
 
 # Spec critique — S6
@@ -77,8 +77,8 @@ critiqued: 2026-12-15
 - Problem: each model may take 4,000 ms, and up to three are asked in turn, so one Copilot answer can take 12 seconds before it fails. REQ-7 describes one time limit for the whole call, but Copilot does not use it. The 4 seconds are met only while the first model works.
 - Evidence: 400_queue_alerts_copilot.sql:112-115 (4,000 ms, three models); copilot-agent-service.ts:116-124 (no `timeoutMs`); packages/server-kit/ai.ts:13.
 - Suggested fix: say what a person waits at most when a model is down, for example "a Copilot answer, or the message that AI is not available, comes within 8 s", and that Copilot passes this limit to `aiComplete()`. Add it to AC-1 or AC-14.
-- Status: open
-- Resolution: Waits for a decision on the longest time a person should wait when a model is down.
+- Status: resolved
+- Resolution: Akhil chose a limit of 8 s on 2026-12-21. NFR-1, EC-10 and AC-28 say that a person waits at most 8 s for a Copilot answer or for the message that AI took too long, and that Copilot passes this limit to the router (REQ-7).
 - Accepted by:
 
 ### F-8 [medium] The 120 ms for search leave out the slowest step
@@ -389,4 +389,64 @@ critiqued: 2026-12-15
 - Suggested fix: each topic in the guide holds the name of its page, for example the menu name, the answer sends it with the link, and the panel shows it ("Open Settings and team").
 - Status: resolved
 - Resolution: Akhil chose "apply the fix" on 2026-12-15. Section 4: the Copilot panel names the page that a link opens.
+- Accepted by:
+
+### F-39 [high] A Copilot answer can still take much longer than 8 s
+- Category: contradiction
+- Where: NFR-1, EC-10, AC-28
+- Problem: NFR-1 promises an answer, or the message that AI is not available, within 8 s. But the 8 s cover only the one AI call that works out what the person wants. Finding people and searching jobs then ask a second AI model for the search vector, with that task's own 8 s, and several things to look at (EC-4) can do this up to four times. So "Find people who know React" can take about 16 s, and can then fail with HTTP 502 `INC_AI_002` instead of the 503 in EC-10. The database work before and after the AI call also comes on top, and AC-28 itself allows up to 9 s.
+- Evidence: services/intelligent/copilot-agent-service.ts:135-143 (the only `aiComplete()` call), :193-202 (the tool and up to three more reads run after it); services/intelligent/copilot-tools.ts:136 and :226 (`/copilot/search`); services/intelligent/search-index.ts:125 (`embed()` with no time passed); services/intelligent/llm-router-service.ts:166 (`embed` gives `firstAnswer` no `timeoutMs`); db/migrations/400_queue_alerts_copilot.sql:118 (embedding 8,000 ms); AC-28 "in less than 9 s".
+- Suggested fix: decide which is meant. Either (a) NFR-1: "Copilot's 8 s start when the request arrives and cover every AI call in it, also the vector for search by meaning. Each call gets what is left", with a case in AC-28 where the vector model never answers; or (b) NFR-1: "the AI call that works out a Copilot request gets at most 8 s for all its models together. Search by meaning in the same request adds at most its own 8 s", and say the same in the change-log line.
+- Status: resolved
+- Resolution: Akhil chose "cover the whole request" on 2026-12-21. EC-10 and NFR-1: the 8 s start when the request arrives and also cover the search model's call for find_candidates and list_jobs. AC-28 checks "Find people who know Kafka" with a search model that never answers.
+- Accepted by:
+
+### F-40 [medium] The second model never gets its whole 4 s, so it never rests
+- Category: conflict_with_current_behaviour
+- Where: EC-10, AC-28, section 12 (line of 2026-12-21)
+- Problem: the 8 s start before the models are looked up in the database. When the first model uses its whole 4 s, the second gets 4 s minus that work: a few ms, more on a slow computer. The code then counts it as cut short (`left < max_latency_ms`), so it never rests, even when it had 3,999 ms and the timer, rounded up, gave it the full 4,000. When every model hangs, the first request rests only the first model. The next requests within 30 s still ask the other models and wait another 4 to 8 s each, where EC-1 and AC-1 say that such calls return at once without asking a model. The change log's "the second still gets its whole 4 s" is not true.
+- Evidence: services/intelligent/llm-router-service.ts:65-66 (deadline set before `route()`), :79, :83 (`Math.ceil(Math.min(policy.max_latency_ms, left))`), :94 (`left < policy.max_latency_ms`), :100 (only `failed` models rest).
+- Suggested fix: write the exact rule. Recommended: "A model counts as cut short only when it had less than its own limit minus 250 ms. Otherwise it rests as in EC-1." Then the second model in AC-28 rests too, and AC-28's Then says "both models rest". Or keep the code and write in EC-10: "A model asked with less than its whole limit left never rests, so when every model hangs, the first two requests wait up to 8 s before calls stop at once." Correct the change-log line either way.
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-21. EC-10: a model given its whole limit, or at most 250 ms less, rests as in EC-1; only a model given less does not. Changed later on 2026-12-21 to "at least three quarters of its limit", because 250 ms made AC-28 fail on a busy computer; Akhil chose it. The change-log line now says "almost all of its 4 s". AC-28 checks that Gemini and OpenAI both rest.
+- Accepted by:
+
+### F-41 [medium] A model is asked with a few ms left, and a resting model loses its test
+- Category: missing_edge_case
+- Where: EC-10, EC-1
+- Problem: the code asks the next model whenever any time is left, even 1 ms. That model cannot answer in time, but the provider may still charge for the call. The code also takes a resting model's one test before it looks at the time. When the time is then gone or almost gone, that model is not asked or is cut short, yet it rests 30 s more, which EC-10 says a cut-short model does not do. Example: the first model answers HTTP 503 after 3.95 s, the second hangs for its whole 4 s, and the third is asked with about 50 ms.
+- Evidence: services/intelligent/llm-router-service.ts:78 (`mayTest`, which sets `opened_at = NOW()` at :53-54) runs before the time check at :79-80; :83 (any time left, rounded up, becomes the timer).
+- Suggested fix: add to EC-10: "A model is asked only when at least a quarter of its own limit is left (1 s for Copilot). Otherwise the call ends as when the 8 s have run out. A resting model's test is used only when that model is really asked."
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-21. EC-10: another model is asked only while at least a quarter of its own limit is left (1 s for copilot). EC-1: a resting model's test is used only when that model is really asked.
+- Accepted by:
+
+### F-42 [medium] A limit of 8 s or more for each model stops Copilot from ever falling back
+- Category: missing_edge_case
+- Where: EC-10, REQ-1, NFR-1
+- Problem: a platform admin may set the time limit for each model of a task anywhere from 500 ms to 60 s. If the `copilot` task gets 8 s or more, the first model is always cut short by Copilot's 8 s. By EC-10 it then never rests, and the next model is never asked. When the first model hangs, every Copilot request waits 8 s and fails, although the other models work. The spec does not tie the two numbers together.
+- Evidence: services/intelligent/llm-router-service.ts:219 (`max_latency_ms` from 500 to 60,000 for any task), :83, :94; db/migrations/400_queue_alerts_copilot.sql:114 (4,000 ms today).
+- Suggested fix: add to REQ-1 or EC-10: "For the task `copilot`, `PUT /internal/llm/routes/copilot` refuses a `max_latency_ms` above 4,000 with HTTP 400 `INC_SYS_001`, so that at least two models fit in the 8 s", and add that case to AC-28. Or keep the 8 s in `llm_routing_policies` beside the limit for each model, and check the two together when either is saved.
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-21. EC-10: PUT /internal/llm/routes/copilot refuses a limit above 4,000 ms with HTTP 400 INC_SYS_001; AC-28 checks 5,000 ms.
+- Accepted by:
+
+### F-43 [medium] "Nothing is saved as done" does not say what is saved
+- Category: testability
+- Where: EC-10, AC-28
+- Problem: a test cannot tell whether a `failed` row is allowed. In the code the request leaves no row in `copilot_actions` at all, yet it counts toward the 120 an hour (REQ-10), and a request that was waiting for a detail or a yes stays as it was. After a reload the question and the message are gone, although EC-5 says the chat comes back. None of this is written, and AC-28 does not check a request that was waiting.
+- Evidence: services/intelligent/copilot-agent-service.ts:92-102 and :114 (`openSession` counts the request before any AI call); :135-143 (`aiComplete()` is outside the `try` at :196, so `finish()` at :150-164 never runs); :158 (a waiting request is replaced only inside `finish()`); :279-286 (`GET /copilot/history` reads only `copilot_actions`); apps/web/components/copilot.tsx:46 and :53 (the question and the red message exist only in the open panel).
+- Suggested fix: EC-10: "... no row is added to `copilot_actions`. The request counts toward the 120 an hour. A request that waits for a detail or a yes is not changed, so the next message can still answer it or say yes (BR-3, EC-5). After a reload the question that failed is not shown." Add to AC-28: a booking waits for a yes, the AI time runs out on a correction to it, and a typed "yes" afterwards still books it. If the question should stay in the chat, say so and save a `failed` row instead.
+- Status: resolved
+- Resolution: Akhil chose "keep it as failed" on 2026-12-21. EC-10: a request that AI could not answer is saved in copilot_actions as failed with the message, stays in the chat after a reload (EC-5), and counts toward the 120 an hour; a request waiting for a detail or a yes stays as it was. AC-28 checks the saved row and that a typed "yes" still makes a waiting booking.
+- Accepted by:
+
+### F-44 [medium] AC-28 does not name its models, its company or its request, and waits for a rest that does not happen
+- Category: testability
+- Where: AC-28
+- Problem: the task `copilot` has Gemini and Bedrock in India and OpenAI, outside India, between them. A company that has not allowed AI outside India gets only two models, so "the second model" is Bedrock, there is no third, and "the third model is not asked" proves nothing. "After the models have rested" waits for a rest that does not happen: when the second model answers, no model rests. If a test makes the first model rest anyway, it is skipped in the second request and the Then no longer holds. "Asks Copilot something" also does not say which action, and an action that searches by meaning adds another AI call to the 6 s (see F-39).
+- Evidence: db/migrations/400_queue_alerts_copilot.sql:106-109 and :113; services/intelligent/llm-router-service.ts:41 (only models in India for such a company), :88 (a good answer returns before :100 rests anything); tests/queue-copilot.test.ts:339 ("only the two providers in India were asked"); AC-1's Given names its own three models.
+- Suggested fix: Given: "Tenant A allows AI outside India; the task `copilot` uses Gemini, then OpenAI, then Bedrock, each with 4 s; no model is resting; Gemini never answers, and OpenAI answers after 1 s". When: "a recruiter asks 'Show my jobs', and then asks it again while OpenAI also never answers". Then: "Bedrock is not asked; Gemini rests and OpenAI does not" (or both rest, see F-40).
+- Status: resolved
+- Resolution: Akhil chose "apply the fix" on 2026-12-21. AC-28 now names Tenant A allowing AI outside India, Gemini then OpenAI then Bedrock with 4 s each, nothing resting, and the requests "Show my jobs" and "Find people who know Kafka", and says which models rest and that Bedrock is not asked.
 - Accepted by:

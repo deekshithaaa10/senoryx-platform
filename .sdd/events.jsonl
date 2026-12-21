@@ -253,3 +253,32 @@
 {"at": "2026-12-18T09:28:29+00:00", "attempt": 3, "coverage": 1.0, "item": "B1", "item_type": "bug", "result": "failed", "stage": "build", "type": "gate"}
 {"at": "2026-12-18T09:32:12+00:00", "attempt": 4, "coverage": 1.0, "item": "B1", "item_type": "bug", "result": "passed", "stage": "build", "type": "gate"}
 {"at": "2026-12-18T09:35:30+00:00", "attempt": 1, "coverage": 1.0, "item": "B1", "item_type": "bug", "result": "passed", "stage": "review", "type": "gate"}
+{"at": "2026-12-21T06:21:21+00:00", "item": "S6", "reason": "Critique F-7: Copilot has no overall time limit, so a person can wait about 12 seconds when models are slow. Akhil chose a limit of 8 seconds on 2026-12-21.", "stage": "spec", "type": "rework"}
+{"at": "2026-12-21T06:21:59+00:00", "attempt": 3, "item": "S6", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-21T06:31:09+00:00", "attempt": 3, "item": "S6", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-21T06:31:23+00:00", "attempt": 3, "item": "S6", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-21T06:31:23+00:00", "by": "Akhil", "gate": "spec", "item": "S6", "type": "approval"}
+{"at": "2026-12-21T06:33:02+00:00", "attempt": 4, "item": "S6", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-21T06:38:45+00:00", "item": "S6", "reason": "AC-28 said Gemini rests after the first request, but EC-1 rests models only when every model fails; also a missing full stop in EC-1. Found by the red AC-28 test on 2026-12-21.", "stage": "spec", "type": "rework"}
+{"at": "2026-12-21T06:38:47+00:00", "attempt": 4, "item": "S6", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-21T06:38:48+00:00", "attempt": 4, "item": "S6", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-21T06:40:31+00:00", "attempt": 4, "item": "S6", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-21T06:40:31+00:00", "by": "Akhil", "gate": "spec", "item": "S6", "type": "approval"}
+{"at": "2026-12-21T06:40:32+00:00", "attempt": 5, "item": "S6", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-21T06:47:17+00:00", "attempt": 5, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "failed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-21T06:53:25+00:00", "attempt": 6, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "failed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-21T06:53:48+00:00", "item": "S6", "kind": "allow_green", "reason": "Behaviour already exists in main, merged in pull request 5 (the site guide). Akhil allowed it on 2026-12-21: Yes, allow it.", "target": "AC-27", "type": "exception"}
+{"at": "2026-12-21T06:58:20+00:00", "attempt": 7, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-21T07:08:49+00:00", "attempt": 7, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "failed", "stage": "build", "type": "gate"}
+{"at": "2026-12-21T07:28:13+00:00", "item": "S6", "reason": "EC-10's 250 ms rule made AC-28 fail when the computer was busy (OpenAI got about 3.7 s and did not rest). Akhil chose on 2026-12-21: a model rests if it had at least three quarters of its limit.", "stage": "spec", "type": "rework"}
+{"at": "2026-12-21T07:28:15+00:00", "attempt": 5, "item": "S6", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-21T07:28:15+00:00", "attempt": 5, "item": "S6", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-21T07:28:26+00:00", "attempt": 5, "item": "S6", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-21T07:28:26+00:00", "by": "Akhil", "gate": "spec", "item": "S6", "type": "approval"}
+{"at": "2026-12-21T07:28:27+00:00", "attempt": 6, "item": "S6", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-21T07:28:28+00:00", "item": "S6", "kind": "allow_green", "reason": "Built under the earlier approved spec on 2026-12-21, after its red run passed the tests gate (attempt 7). Only EC-10's rest rule changed since. Akhil allowed it on 2026-12-21: Yes, allow it.", "target": "AC-28", "type": "exception"}
+{"at": "2026-12-21T07:32:48+00:00", "attempt": 8, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-21T07:38:50+00:00", "attempt": 8, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "passed", "stage": "build", "type": "gate"}
+{"at": "2026-12-21T07:39:24+00:00", "item": "S6", "overall_accuracy": 1.0, "passed": true, "suite": "innoclique-copilot-v1", "type": "eval_run"}
+{"at": "2026-12-21T07:39:38+00:00", "item": "S6", "overall_accuracy": 1.0, "passed": true, "suite": "innoclique-copilot-v2", "type": "eval_run"}
+{"at": "2026-12-21T07:39:38+00:00", "attempt": 3, "item": "S6", "item_type": "story", "result": "passed", "stage": "eval", "type": "gate"}

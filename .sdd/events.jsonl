@@ -289,3 +289,20 @@
 {"at": "2026-12-21T08:33:53+00:00", "attempt": 1, "coverage": 1.0, "item": "B2", "item_type": "bug", "result": "passed", "stage": "tests", "type": "gate"}
 {"at": "2026-12-21T08:38:13+00:00", "attempt": 1, "coverage": 1.0, "item": "B2", "item_type": "bug", "result": "passed", "stage": "build", "type": "gate"}
 {"at": "2026-12-21T08:42:08+00:00", "attempt": 1, "coverage": 1.0, "item": "B2", "item_type": "bug", "result": "passed", "stage": "review", "type": "gate"}
+{"ai": false, "at": "2026-12-21T07:36:43+00:00", "escaped": false, "item": "C3", "item_type": "chore", "parent": null, "release": null, "type": "item_created"}
+{"at": "2026-12-21T07:37:00+00:00", "attempt": 1, "item": "C3", "item_type": "chore", "result": "failed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-21T07:37:07+00:00", "attempt": 2, "item": "C3", "item_type": "chore", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-21T07:37:27+00:00", "attempt": 1, "item": "C3", "item_type": "chore", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-21T07:54:50+00:00", "item": "C3", "kind": "allow_green", "reason": "Deekshitha agreed on 21 Dec 2026: AC-2 guards the on-screen layout, which already works, so its test passes before the fix", "target": "AC-2", "type": "exception"}
+{"at": "2026-12-21T07:57:49+00:00", "attempt": 1, "coverage": 1.0, "item": "C3", "item_type": "chore", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-21T08:02:01+00:00", "attempt": 1, "coverage": 1.0, "item": "C3", "item_type": "chore", "result": "passed", "stage": "build", "type": "gate"}
+{"at": "2026-12-21T08:05:42+00:00", "attempt": 1, "coverage": 1.0, "item": "C3", "item_type": "chore", "result": "passed", "stage": "review", "type": "gate"}
+{"ai": false, "at": "2026-12-21T08:08:56+00:00", "escaped": false, "item": "C4", "item_type": "chore", "parent": null, "release": null, "type": "item_created"}
+{"at": "2026-12-21T08:09:23+00:00", "attempt": 1, "item": "C4", "item_type": "chore", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-21T08:09:23+00:00", "attempt": 1, "item": "C4", "item_type": "chore", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-21T08:10:41+00:00", "item": "C4", "kind": "allow_green", "reason": "Deekshitha agreed on 21 Dec 2026: AC-2 guards the dark theme on screen, which already works, so its test passes before the fix", "target": "AC-2", "type": "exception"}
+{"at": "2026-12-21T08:13:54+00:00", "attempt": 1, "coverage": 1.0, "item": "C4", "item_type": "chore", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-21T08:17:50+00:00", "attempt": 1, "coverage": 1.0, "item": "C4", "item_type": "chore", "result": "failed", "stage": "build", "type": "gate"}
+{"at": "2026-12-21T08:18:08+00:00", "item": "C4", "kind": "accepted_scope", "reason": "Deekshitha agreed on 21 Dec 2026: shell.tsx is the C3 change (commit 7363c29) on the same branch, already checked and reviewed under C3", "target": "apps/web/components/shell.tsx", "type": "exception"}
+{"at": "2026-12-21T08:21:26+00:00", "attempt": 2, "coverage": 1.0, "item": "C4", "item_type": "chore", "result": "passed", "stage": "build", "type": "gate"}
+{"at": "2026-12-21T08:24:31+00:00", "attempt": 1, "coverage": 1.0, "item": "C4", "item_type": "chore", "result": "passed", "stage": "review", "type": "gate"}

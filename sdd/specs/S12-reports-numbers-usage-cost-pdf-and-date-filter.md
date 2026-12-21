@@ -32,8 +32,9 @@ What exists today:
 - Usage costs are written by Akhil's router to `ai_provider_usage_logs.estimated_cost_inr`
   (`services/intelligent/llm-router-service.ts:109`). Akhil's only reader of them is `/internal/llm/budgets` (line 249),
   which is internal and covers the current month only. No customer-facing cost report exists.
-- The report page hides its buttons when printed (`apps/web/app/(app)/reports/[id]/page.tsx`, `print:hidden`), but the
-  app's menu and top bar (`apps/web/components/shell.tsx:52` and `:72`, Deekshitha's layout) have no print rules.
+- The report page hides its buttons when printed (`apps/web/app/(app)/reports/[id]/page.tsx`, `print:hidden`). Since
+  Deekshitha's C3 and C4 (merged into main on 21 December 2026), the app layout (`apps/web/components/shell.tsx`) hides
+  its menu, top bar and Copilot on paper, and printing always uses the light colours.
 - Akhil's Copilot calls `GET /reports/summary?days=`, reads `funnel` and `interviewers`, and links to
   `/reports?tab=numbers&days=30` (`services/intelligent/copilot-tools.ts:349-356`). Akhil was told about the change of
   the `days` window (EC-1) on 21 December 2026 and agreed, asking that any whole number of days from 1 to 365 keeps
@@ -45,6 +46,8 @@ are left out. The 23 findings of the critique (`sdd/work/S12/critique.md`) were 
 Deekshitha's review the same day: the PDF is made by the browser's own print (no PDF library), and spending comes
 through Akhil's API, never by reading his table. Akhil replied the same day that he adds that API as a function,
 `aiUsage`, in `packages/server-kit/ai.ts` next to `aiComplete()`, as new S6 work, and asked which numbers Reports needs.
+Suhas sent them, and Akhil built `aiUsage` as S6 AC-29, merged into main the same day. Deekshitha read S12 the same day
+and agreed to it.
 
 ## 2. Scope
 ### In scope
@@ -60,7 +63,7 @@ through Akhil's API, never by reading his table. Akhil replied the same day that
 - Making the interviewers table and the interviews chart follow the job filter. They stay "All jobs", as today.
 - PDF files made by the server, and PDF versions of the CSV downloads.
 - Spending per job. Usage records have no job.
-- Changing how usage costs are recorded, building Akhil's `aiUsage` function (Akhil builds it in S6, section 4), changing Copilot,
+- Changing how usage costs are recorded, building Akhil's `aiUsage` function (Akhil built it in S6, AC-29), changing Copilot,
   and changing the app layout's print rules (Deekshitha's, section 4).
 
 ## 3. Interfaces (inputs / outputs)
@@ -110,9 +113,10 @@ Spending, through Akhil's API:
   organization's spending. `from` and `to` are India calendar days, both included; Reports turns `days` into them
   before calling. Suhas told Akhil on 21 December 2026 that Reports needs exactly the shape and rules below and nothing
   more (no amounts per day, task or model). Akhil counts failed calls that still used tokens, because they were paid for.
-- Until `aiUsage` is merged, the spending card, `GET /reports/usage` and the `usage` CSV are built against sample numbers
-  in the same shape, returned by a stand-in in `reporting-analytics-service` that is deleted when `aiUsage` arrives.
-  AC-4, AC-5 and the spending parts of AC-7 and AC-9 pass only with Akhil's function, so S12 is not shipped without it.
+- `aiUsage` is on main (S6 AC-29), so there is no stand-in. Reports checks the dates (ERR-1, at most 366 days) and the
+  caller (ERR-2) before calling it, so its own `INC_SYS_001` errors (its limit is 1,827 days) never reach the screen.
+- Tests call the real `aiUsage`, with usage records put in by the test, as Akhil's `tests/ai-usage.test.ts` does. They
+  do not swap it with `connectAiUsage()`, because AC-4 and AC-5 check that Reports passes his rounded strings on unchanged.
 - `GET /reports/usage` returns what `aiUsage` returns:
 ```
 { "range": { "from", "to" }, "total_inr": "1234.50", "unpriced_records": n,
@@ -120,7 +124,8 @@ Spending, through Akhil's API:
 ```
 - The function counts the caller's `ai_provider_usage_logs` rows whose `recorded_at` is in the range.
 - `months` lists every calendar month (India time) that overlaps the range, oldest first, with `"0.00"` and no kinds
-  when nothing was recorded. `kinds` lists only the kinds with records that month, largest amount first.
+  when nothing was recorded. `kinds` lists only the kinds with priced records that month (even one that rounds to
+  `"0.00"`), largest amount first, ties by kind name.
 - Every amount (kind, month, total) is rounded half up to 2 decimals from its own exact sum, in SQL
   (`ROUND(SUM(estimated_cost_inr), 2)::text`), never in JavaScript, and sent as a string. So a total can differ from the
   sum of the rounded rows by a few paise.
@@ -136,8 +141,9 @@ Printing (the PDF):
   All jobs", "From <d Mon yyyy> to <d Mon yyyy>" and "Printed on <d Mon yyyy, h:mm am/pm> India time by <name>". The
   cards print with the same figures, "All jobs" under the cards that ignore the job, and for org admins the Spending
   card.
-- Hiding the app's menu, top bar and Copilot when printing is a change to Deekshitha's layout (`shell.tsx`). Suhas asked
-  her for it on 21 December 2026. Until it is merged, they also appear on the printout.
+- Deekshitha's layout hides the app's menu, top bar and Copilot on paper (C3), and prints in the light colours when the
+  dark theme is on (C4). Both were merged into main on 21 December 2026. S12 hides only the Numbers tab's own filters,
+  tabs and buttons.
 
 CSV downloads (the existing columns and the existing protection against formulas):
 - `funnel`: applications created in the range, for the job when given. The 7 stage rows, then "rejected",
@@ -337,3 +343,6 @@ that organization is inserted by SQL with an explicit `created_at`, `scheduled_s
 - 2026-12-21: after Akhil's reply, spending comes from `aiUsage({ tenantId, from, to })` in `packages/server-kit/ai.ts`
   (his S6 work), with a stand-in of sample numbers until it is merged; EC-1 and AC-8 keep every `days` from 1 to 365
   and the field names Copilot reads.
+- 2026-12-21: Akhil's `aiUsage` (S6 AC-29) and Deekshitha's print rules (C3, C4) were merged into main. The stand-in is
+  removed, tests call the real `aiUsage`, `kinds` follows it (priced kinds only, ties by name), and section 4 says the
+  layout already hides the menu, top bar and Copilot on paper. Deekshitha read S12 and agreed to it.

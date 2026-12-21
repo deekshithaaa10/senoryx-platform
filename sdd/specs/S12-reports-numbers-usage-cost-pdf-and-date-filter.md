@@ -35,14 +35,16 @@ What exists today:
 - The report page hides its buttons when printed (`apps/web/app/(app)/reports/[id]/page.tsx`, `print:hidden`), but the
   app's menu and top bar (`apps/web/components/shell.tsx:52` and `:72`, Deekshitha's layout) have no print rules.
 - Akhil's Copilot calls `GET /reports/summary?days=`, reads `funnel` and `interviewers`, and links to
-  `/reports?tab=numbers&days=30` (`services/intelligent/copilot-tools.ts:349-356`). Suhas tells Akhil about the change
-  of the `days` window (EC-1) before the build.
+  `/reports?tab=numbers&days=30` (`services/intelligent/copilot-tools.ts:349-356`). Akhil was told about the change of
+  the `days` window (EC-1) on 21 December 2026 and agreed, asking that any whole number of days from 1 to 365 keeps
+  working and that the fields Copilot reads keep their names. `tests/copilot-actions.test.ts` (S6.AC-13) checks this.
 
 Decisions taken by Suhas on 21 December 2026: only org admins see spending; the PDF is the Numbers page; the date
 filter has a start date, an end date and quick picks, and applies to the Numbers tab and the downloads; saved reports
 are left out. The 23 findings of the critique (`sdd/work/S12/critique.md`) were applied the same day. After
 Deekshitha's review the same day: the PDF is made by the browser's own print (no PDF library), and spending comes
-through Akhil's API, never by reading his table.
+through Akhil's API, never by reading his table. Akhil replied the same day that he adds that API as a function,
+`aiUsage`, in `packages/server-kit/ai.ts` next to `aiComplete()`, as new S6 work, and asked which numbers Reports needs.
 
 ## 2. Scope
 ### In scope
@@ -58,7 +60,7 @@ through Akhil's API, never by reading his table.
 - Making the interviewers table and the interviews chart follow the job filter. They stay "All jobs", as today.
 - PDF files made by the server, and PDF versions of the CSV downloads.
 - Spending per job. Usage records have no job.
-- Changing how usage costs are recorded, building Akhil's usage function (Akhil builds it, section 4), changing Copilot,
+- Changing how usage costs are recorded, building Akhil's `aiUsage` function (Akhil builds it in S6, section 4), changing Copilot,
   and changing the app layout's print rules (Deekshitha's, section 4).
 
 ## 3. Interfaces (inputs / outputs)
@@ -66,7 +68,7 @@ All routes are behind the existing sign-in. "Hiring staff" means recruiters and 
 
 - `GET /reports/summary?from=YYYY-MM-DD&to=YYYY-MM-DD&job_id=<uuid>`: hiring staff. Returns JSON (section 4).
   `days` still works when `from` and `to` are both absent (EC-1).
-- `GET /reports/usage?from=&to=`: org admins only. Returns JSON (section 4), taken from Akhil's usage function.
+- `GET /reports/usage?from=&to=`: org admins only. Returns JSON (section 4), taken from Akhil's `aiUsage` function.
 - `GET /reports/export?type=<type>&from=&to=&job_id=`: hiring staff. `type` is `scorecards`, `candidates`, `funnel`,
   `interviewers` or `usage` (org admins only). Returns CSV named `<type>-<from>-to-<to>.csv`.
 - Reports screen (`apps/web/app/(app)/reports/page.tsx`): the Numbers and Downloads tabs. The screen reads `from`, `to`
@@ -104,12 +106,14 @@ Dates:
 
 Spending, through Akhil's API:
 - `reporting-analytics-service` never reads `ai_provider_usage_logs`. It calls Akhil's function
-  `usageReport(tx, { from, to })`, exported by `services/intelligent/llm-router-service.ts` and run inside the caller's
-  tenant transaction, so it sees only the caller's organization. Suhas asked Akhil for it on 21 December 2026 with the
-  contract below. If Akhil names it differently, this spec is updated to his name and nothing else changes.
-- Until Akhil's function is merged, the spending card, `GET /reports/usage` and the `usage` CSV are built last. S12 is
-  not shipped without them.
-- `GET /reports/usage` returns what the function returns:
+  `aiUsage({ tenantId, from, to })`, exported by `packages/server-kit/ai.ts` (S6), which returns only that
+  organization's spending. `from` and `to` are India calendar days, both included; Reports turns `days` into them
+  before calling. Suhas told Akhil on 21 December 2026 that Reports needs exactly the shape and rules below and nothing
+  more (no amounts per day, task or model). Akhil counts failed calls that still used tokens, because they were paid for.
+- Until `aiUsage` is merged, the spending card, `GET /reports/usage` and the `usage` CSV are built against sample numbers
+  in the same shape, returned by a stand-in in `reporting-analytics-service` that is deleted when `aiUsage` arrives.
+  AC-4, AC-5 and the spending parts of AC-7 and AC-9 pass only with Akhil's function, so S12 is not shipped without it.
+- `GET /reports/usage` returns what `aiUsage` returns:
 ```
 { "range": { "from", "to" }, "total_inr": "1234.50", "unpriced_records": n,
   "months": [{ "month": "2026-12", "total_inr": "1200.00", "kinds": [{ "kind": "llm_inference", "inr": "1200.00" }] }] }
@@ -173,9 +177,12 @@ tables or migrations.
   `days` links working — ACs: AC-12, AC-13
 
 ## 7. Edge cases
-- **EC-1**: A caller that sends only `days`, or no dates, gets `funnel` and `interviewers` in today's shape. The window
-  becomes the `days` calendar days ending today in India time, so it can count a little less than the old rolling
-  window on its first day — ACs: AC-8
+- **EC-1**: A caller that sends only `days` (any whole number from 1 to 365; Copilot sends, for example, 1, 14 and 30),
+  or no dates, gets `funnel` and `interviewers` in today's shape, with the names Copilot reads: `funnel.total`,
+  `funnel.stages` (`stage`, `now`), `funnel.rejected`, `funnel.withdrawn`, and `interviewers` (`interviewer`,
+  `interviews`, `feedback_given`, `avg_score`). The window becomes the `days` calendar days ending today in India time,
+  so it can count a little less than the old rolling window on its first day. S6.AC-13 in
+  `tests/copilot-actions.test.ts` keeps passing — ACs: AC-8
 - **EC-2**: Interviews and applications at the edges of the range: 00:00 on `from` and 23:59 on `to` (India time) are
   in, and 23:59 on the day before `from` and 00:00 on the day after `to` are out, even though those are different UTC
   days — ACs: AC-2
@@ -269,9 +276,9 @@ that organization is inserted by SQL with an explicit `created_at`, `scheduled_s
 
 ### AC-8: Old callers keep working
 - Covers: EC-1
-- Given applications created 10 days ago and 40 days ago
-- When a recruiter calls `GET /reports/summary?days=30`, `GET /reports/summary` with no dates and `GET /reports/summary?days=abc`
-- Then the first funnel counts 1 and the other two count 2, all in today's `funnel` shape, and `range.to` is today in India time
+- Given applications created 10 days ago and 40 days ago, and one `completed` interview by Avery Test 5 days ago
+- When a recruiter calls `GET /reports/summary?days=30`, `?days=14`, with no dates, and `?days=abc`
+- Then the first two funnels count 1 and the other two count 2; every answer has `funnel.total`, `funnel.stages` with `stage` and `now`, `funnel.rejected`, `funnel.withdrawn`, and one `interviewers` row with `interviewer`, `interviews`, `feedback_given` and `avg_score`; and `range.to` is today in India time
 - Test level: integration
 
 ### AC-9: Who sees what
@@ -327,3 +334,6 @@ that organization is inserted by SQL with an explicit `created_at`, `scheduled_s
   EC-6 and AC-11 removed, and the PDF parts of AC-9, AC-10 and AC-14 removed. Spending now comes through Akhil's
   `usageReport` function instead of reading `ai_provider_usage_logs` (section 4, REQ-3). The layout's print rules are
   asked of Deekshitha. S9's change log records the date filter move.
+- 2026-12-21: after Akhil's reply, spending comes from `aiUsage({ tenantId, from, to })` in `packages/server-kit/ai.ts`
+  (his S6 work), with a stand-in of sample numbers until it is merged; EC-1 and AC-8 keep every `days` from 1 to 365
+  and the field names Copilot reads.

@@ -1,0 +1,94 @@
+{
+  "id": "C4",
+  "type": "chore",
+  "title": "Print in light colours when the dark theme is on",
+  "ai": false,
+  "parent": null,
+  "children": [],
+  "related": null,
+  "escaped": false,
+  "found_in_release": null,
+  "doc": "sdd/specs/C4-print-in-light-colours-when-the-dark-theme-is-on.md",
+  "created_at": "2026-12-21T08:08:56+00:00",
+  "stages": {
+    "spec": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T08:09:23+00:00",
+      "evidence": {
+        "acs": 2,
+        "requirements": 4,
+        "spec_hash": "40cf6d0de383670d"
+      },
+      "errors": []
+    },
+    "plan": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T08:09:23+00:00",
+      "evidence": {
+        "files_in_scope": [
+          "apps/web/app/globals.css"
+        ]
+      },
+      "errors": []
+    },
+    "tests": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T08:13:54+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/C4/gates/tests-test-20261221T081042Z.log"
+        ],
+        "coverage": 1.0,
+        "tagged_test_files": [
+          "tests/c4-print-light-colours.test.ts"
+        ]
+      },
+      "errors": []
+    },
+    "build": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-21T08:21:26+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/C4/gates/build-typecheck-20261221T081811Z.log",
+          "sdd/work/C4/gates/build-test-20261221T081829Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 16
+      },
+      "errors": []
+    },
+    "review": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T08:24:31+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/C4/gates/review-typecheck-20261221T082127Z.log",
+          "sdd/work/C4/gates/review-test-20261221T082141Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 16
+      },
+      "errors": []
+    },
+    "ship": {
+      "status": "pending"
+    }
+  },
+  "approvals": {},
+  "allow_green": {
+    "AC-2": "Deekshitha agreed on 21 Dec 2026: AC-2 guards the dark theme on screen, which already works, so its test passes before the fix"
+  },
+  "accepted_scope": {
+    "apps/web/components/shell.tsx": "Deekshitha agreed on 21 Dec 2026: shell.tsx is the C3 change (commit 7363c29) on the same branch, already checked and reviewed under C3"
+  },
+  "test_hashes": {
+    "tests/c4-print-light-colours.test.ts": "2e7a5c5ec0485d19"
+  },
+  "updated_at": "2026-12-21T08:24:31+00:00"
+}

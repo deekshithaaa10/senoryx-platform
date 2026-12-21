@@ -47,9 +47,9 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const change = (v: string) => run(async () => { const [tenant_id, role] = v.split('|'); await post('/auth/switch', { tenant_id, role }); location.assign(homeFor(role)); });
 
   return (
-    <div className="min-h-dvh lg:pl-[248px]">
-      {open && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setOpen(false)} />}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r bg-[var(--side)] transition-transform lg:visible lg:translate-x-0 ${open ? '' : 'invisible -translate-x-full'}`}>
+    <div className="min-h-dvh lg:pl-[248px] print:pl-0">
+      {open && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden print:hidden" onClick={() => setOpen(false)} />}
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r bg-[var(--side)] transition-transform lg:visible lg:translate-x-0 print:hidden ${open ? '' : 'invisible -translate-x-full'}`}>
         <div className="flex h-[60px] items-center justify-between px-5"><Link href={homeFor(me.role)} aria-label="Senoryx home"><Logo className="h-[22px]" /></Link><button className="btn btn-ghost btn-icon lg:hidden" aria-label="Close menu" onClick={() => setOpen(false)}><X size={18} /></button></div>
         <div className="px-3 pb-3">
           {me.workspaces.length > 1 && me.tenant_id ? (
@@ -69,7 +69,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex h-[60px] items-center gap-3 border-b bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] px-4 backdrop-blur sm:px-7">
+      <header className="sticky top-0 z-20 flex h-[60px] items-center gap-3 border-b bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] px-4 backdrop-blur sm:px-7 print:hidden">
         <button className="btn btn-ghost btn-icon lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu size={20} /></button>
         <div className="flex-1">{hiring && <CommandBar go={(h) => router.push(h)} nav={nav} />}</div>
         {me.tenant_id && <button className="btn btn-ghost" aria-label="Copilot" aria-expanded={copilot} onClick={() => setCopilot(!copilot)}><Sparkles size={18} strokeWidth={1.8} /><span className="hidden sm:inline">Copilot</span></button>}
@@ -79,8 +79,8 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
           </Link>
         )}
       </header>
-      {copilot && <Copilot onClose={() => setCopilot(false)} />}
-      <main className="mx-auto max-w-[1240px] px-4 pb-16 pt-6 sm:px-7">{children}</main>
+      {copilot && <div className="print:hidden"><Copilot onClose={() => setCopilot(false)} /></div>}
+      <main className="mx-auto max-w-[1240px] px-4 pb-16 pt-6 sm:px-7 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }

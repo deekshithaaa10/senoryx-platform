@@ -1,0 +1,92 @@
+{
+  "id": "C3",
+  "type": "chore",
+  "title": "Hide the app menu, top bar and Copilot when printing",
+  "ai": false,
+  "parent": null,
+  "children": [],
+  "related": null,
+  "escaped": false,
+  "found_in_release": null,
+  "doc": "sdd/specs/C3-hide-the-app-menu-top-bar-and-copilot-when-print.md",
+  "created_at": "2026-12-21T07:36:43+00:00",
+  "stages": {
+    "spec": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-21T07:37:07+00:00",
+      "evidence": {
+        "acs": 2,
+        "requirements": 5,
+        "spec_hash": "57cf0cdd065dd872"
+      },
+      "errors": []
+    },
+    "plan": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T07:37:27+00:00",
+      "evidence": {
+        "files_in_scope": [
+          "apps/web/components/shell.tsx"
+        ]
+      },
+      "errors": []
+    },
+    "tests": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T07:57:49+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/C3/gates/tests-test-20261221T075456Z.log"
+        ],
+        "coverage": 1.0,
+        "tagged_test_files": [
+          "tests/c3-print-layout.test.ts"
+        ]
+      },
+      "errors": []
+    },
+    "build": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T08:02:01+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/C3/gates/build-typecheck-20261221T075834Z.log",
+          "sdd/work/C3/gates/build-test-20261221T075856Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 8
+      },
+      "errors": []
+    },
+    "review": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T08:05:42+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/C3/gates/review-typecheck-20261221T080212Z.log",
+          "sdd/work/C3/gates/review-test-20261221T080229Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 9
+      },
+      "errors": []
+    },
+    "ship": {
+      "status": "pending"
+    }
+  },
+  "approvals": {},
+  "allow_green": {
+    "AC-2": "Deekshitha agreed on 21 Dec 2026: AC-2 guards the on-screen layout, which already works, so its test passes before the fix"
+  },
+  "accepted_scope": {},
+  "test_hashes": {
+    "tests/c3-print-layout.test.ts": "e27d5fd21563dd19"
+  },
+  "updated_at": "2026-12-21T08:05:42+00:00"
+}

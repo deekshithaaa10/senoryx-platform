@@ -1,6 +1,6 @@
 ---
 item: S6
-planned: 2026-12-15
+planned: 2026-12-21
 ---
 
 # Plan — S6
@@ -21,6 +21,8 @@ Decisions, each with the alternative rejected:
 6. **Cancellations (BR-12)** are one more case in `recoverDelivery()`, so `delivery_recovery` stays the only code that reacts to a failed message.
 7. **The site guide (REQ-11, BR-13)** is a list in `services/intelligent/site-guide.ts`, and `site_help` is one more tool, so it goes through the same checks, history and limit as every other request. The topic ids are in the tool's description, so every prompt version, a company's own included, sees them in the list of tools that the prompt is given. Rejected: a table, which would need a migration and a screen to edit it, and a new prompt variable, which older and companies' own prompts would not have.
 8. **A request that stays open (EC-9)**: when Copilot looks for the last request, it passes over how-to answers. Their own rows stay in the history. Rejected: copying the open request into the how-to answer's row, which would make one request look like two.
+9. **Copilot's 8 s (EC-10, NFR-1)**: `/copilot/execute` sets a deadline when the request arrives and keeps it in an `AsyncLocalStorage` in the router module, which `firstAnswer()` reads as well as its own `timeoutMs`. Copilot's tools call the search page inside the same process, so its AI call sees the same deadline, and nothing about the search page or other callers changes. A request AI could not answer is saved as `failed` with a mark in `context_json`, and the search for the last request passes over it, as it does over how-to answers. Rejected: a header with the time left on the search page, which any caller could set, and passing the time through every tool.
+10. **aiUsage() (REQ-12, BR-14)** sits next to `aiComplete()` in `packages/server-kit/ai.ts` and works the same way: it checks the input there, so a stand-in gets the same checks, and passes the query to the router, which connects itself when it starts. The router sums one company's records with `withTenant` and an explicit `tenant_id` filter, in India time, and rounds every amount with `ROUND(numeric, 2)::text` in the database, because the database layer turns numbers into JavaScript numbers. The months of the range are listed in code, so empty months are there too. Rejected: letting Reports read the table, which ties it to columns only the router should know about; and a view, which does the same.
 
 ## Tasks
 1. **T1** — Router: what counts as a fallback, tokens of unusable answers · ACs: AC-1, AC-2, AC-11, AC-14, AC-18, AC-22 · files: `services/intelligent/llm-router-service.ts`, `services/intelligent/connections.ts`, `services/intelligent/providers.ts`
@@ -29,6 +31,8 @@ Decisions, each with the alternative rejected:
 4. **T4** — Copilot: the limit for one person, interrupted actions, erasure, and a search question without contact details · ACs: AC-3, AC-5, AC-6, AC-7, AC-8, AC-9, AC-12, AC-13, AC-19, AC-20, AC-24, AC-26 · files: `db/migrations/404_queue_and_ai_rules.sql`, `services/intelligent/copilot-agent-service.ts`, `services/intelligent/search-index.ts`, `packages/shared-contracts/error-codes.json`, `apps/web/components/copilot.tsx`
 5. **T5** — At least 100 cases in each suite, in the place where the eval gate looks · ACs: AC-3, AC-10 · files: `tests/evals/**`, `sdd/evals/**`
 6. **T6** — Copilot says how to use the website: the guide, the `site_help` tool, its answers for each role, the open request kept, the stand-in's topics, the panel's page names, and at least 24 eval cases · ACs: AC-27, AC-3 · files: `services/intelligent/site-guide.ts`, `services/intelligent/copilot-tools.ts`, `services/intelligent/copilot-agent-service.ts`, `services/intelligent/stand-in.ts`, `apps/web/components/copilot.tsx`, `sdd/evals/innoclique-copilot-v1/cases.jsonl`
+7. **T7** — Copilot never keeps someone waiting longer than 8 s: the deadline for the whole request, the 1 s rule, the three-quarters rule for resting and a resting model's test in `firstAnswer()`, "AI took too long to answer." also from the search, failed requests kept in the chat without closing the open one, and the 4,000 ms ceiling for a `copilot` model · ACs: AC-28, AC-1, AC-14 · files: `services/intelligent/llm-router-service.ts`, `services/intelligent/copilot-agent-service.ts`, `tests/copilot-time.test.ts`
+8. **T8** — aiUsage(): what a company spent between two India days, by month and kind, for Reports · ACs: AC-29 · files: `packages/server-kit/ai.ts`, `services/intelligent/llm-router-service.ts`, `tests/ai-usage.test.ts`
 
 ## Files in scope
 S5 and S6 are built together on the branch `AKHIL`, and the gate compares with `origin/main`. So both plans list the same files.
@@ -39,6 +43,7 @@ S5 and S6 are built together on the branch `AKHIL`, and the gate compares with `
 - services/core-node/work-queue-ops-service.ts
 - services/intelligent/ops-agents-service.ts
 - services/intelligent/llm-router-service.ts
+- packages/server-kit/ai.ts
 - services/intelligent/connections.ts
 - services/intelligent/providers.ts
 - services/intelligent/copilot-agent-service.ts
@@ -80,9 +85,12 @@ S5 and S6 are built together on the branch `AKHIL`, and the gate compares with `
 | AC-25 | integration | tests/s5-s6-rules.test.ts | the agent exists, the test is new |
 | AC-26 | integration | tests/s5-s6-rules.test.ts | new |
 | AC-27 | integration | tests/site-help.test.ts | new; the how-to cases in sdd/evals/innoclique-copilot-v1 count for AC-3 |
+| AC-28 | integration | tests/copilot-time.test.ts | new; takes about 25 s, because it waits for the real 8 s. The first request is asked in its own chat, because a request that succeeds after a booking question closes it (BR-3); the booking, the two failed requests and the "yes" share one chat. AC-1 and AC-14 in tests/queue-copilot.test.ts must stay green |
+| AC-29 | integration | tests/ai-usage.test.ts | new; puts its own records into `ai_provider_usage_logs` for two companies, after clearing the table, and calls `aiUsage()` directly |
 
 ## Risks / rollback
 - Migration 404 only adds columns, indexes and triggers, so the version before it still runs on the new database.
 - The evaluation asks more than 120 questions for one person, so its runner starts a new hour from time to time. The limit itself has its own test.
 - The score of the local stand-in proves the cases and the rules around the model, not the model. The baseline is set only with the model that will be used.
 - S5 and S6 are both at review. The site guide is S6 work only, so it is not in the S5 plan; review S5 against `main` as it was before this change, or after it is merged.
+- The 1 s rule applies only to a model after the first, so callers that pass a short `timeoutMs`, such as S2 and S3, still have their first model asked. If the 8 s turn out too short in real use, only the number in `copilot-agent-service.ts` changes.

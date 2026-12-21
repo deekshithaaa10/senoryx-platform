@@ -21,7 +21,7 @@ A role sees only its own modules. The menu and the API must both check.
 |---|---|---|---|---|---|---|---|---|
 | My Profile | Deekshitha |  |  |  |  | yes |  | Main build |
 | Settings & Team | Deekshitha |  | yes |  |  |  |  | Main build |
-| Reports | Deekshitha | yes | yes |  |  |  |  | Main build |
+| Reports | Suhas builds it (tasks 43 and 44); Deekshitha owns S9 | yes | yes |  |  |  |  | Main build |
 | Activity History | Deekshitha | yes | yes |  |  |  |  | Main build |
 | Organizations | Deekshitha |  |  |  |  |  | yes | Main build |
 | Overview (platform) | Deekshitha |  |  |  |  |  | yes | Main build |
@@ -73,4 +73,5 @@ Use these until the real part is ready. Never wait for another module.
 - Tell the people who use your API before you change it.
 - Number database changes from your own range: Deekshitha uses 100–199, Suhas uses 200–299, Praneeth uses 300–399, Akhil uses 400–499.
 - Deekshitha and Suhas review each other's work, and so do Praneeth and Akhil.
+- Reports (decided 21 December 2026): Suhas builds tasks 43 and 44, the Reports API in `reporting-analytics-service` and the Reports screens, including the PDF export and the date filter. Deekshitha still owns S9 and the scoreboard tables, and reviews this work. Suhas may write to `saved_reports` for these two tasks.
 - AI Voice and AI Avatar stay hidden (`ai_interviews` off) until S7 ships.

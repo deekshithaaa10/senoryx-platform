@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { z } from 'zod';
-import { connectAi, type AiAnswer, type AiRequest } from '../../packages/server-kit/ai.ts';
+import { connectAi, connectAiUsage, type AiAnswer, type AiRequest, type UsageQuery, type UsageReport } from '../../packages/server-kit/ai.ts';
 import { isLocal } from '../../packages/server-kit/config.ts';
 import { withSystem, withTenant } from '../../packages/server-kit/db.ts';
 import { AppError, notFound } from '../../packages/server-kit/errors.ts';
@@ -193,6 +193,44 @@ async function answerPrompt(r: AiRequest): Promise<AiAnswer> {
   return { ...done, prompt_version: p.version };
 }
 connectAi(answerPrompt);
+
+/** The India calendar months from the month of `from` to the month of `to`, like "2026-11". */
+function monthsBetween(from: string, to: string) {
+  const out: string[] = [];
+  let y = Number(from.slice(0, 4)), m = Number(from.slice(5, 7));
+  for (let month = from.slice(0, 7); month <= to.slice(0, 7); month = `${y}-${String(m).padStart(2, '0')}`) {
+    out.push(month);
+    if (++m > 12) { m = 1; y++; }
+  }
+  return out;
+}
+
+/**
+ * What `aiUsage()` in server-kit calls, after it has checked the query (S6 BR-14). It counts one company's records from 00:00
+ * on `from` up to 00:00 after `to`, in India time. Every amount is rounded and turned into text in the database, because the
+ * database layer turns numbers into JavaScript numbers, which would round 1.005 down.
+ */
+async function sumUsage(q: UsageQuery): Promise<UsageReport> {
+  return withTenant(q.tenantId, async (tx) => {
+    const p = [q.tenantId, q.from, q.to], month = `to_char(recorded_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM')`;
+    const range = `FROM ai_provider_usage_logs WHERE tenant_id = $1
+      AND recorded_at >= $2::date::timestamp AT TIME ZONE 'Asia/Kolkata' AND recorded_at < ($3::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'`;
+    const all = (await tx.one(`SELECT ROUND(COALESCE(SUM(estimated_cost_inr), 0), 2)::text AS inr, (COUNT(*) - COUNT(estimated_cost_inr))::int AS unpriced ${range}`, p))!;
+    const months = await tx.q(`SELECT ${month} AS month, ROUND(SUM(estimated_cost_inr), 2)::text AS inr ${range} AND estimated_cost_inr IS NOT NULL GROUP BY 1`, p);
+    // Largest first by the amount shown, and by name when two show the same.
+    const kinds = await tx.q(
+      `SELECT ${month} AS month, service_category AS kind, ROUND(SUM(estimated_cost_inr), 2)::text AS inr ${range} AND estimated_cost_inr IS NOT NULL
+        GROUP BY 1, 2 ORDER BY ROUND(SUM(estimated_cost_inr), 2) DESC, service_category`, p);
+    return {
+      total_inr: all.inr, unpriced_records: all.unpriced,
+      months: monthsBetween(q.from, q.to).map((m) => ({
+        month: m, total_inr: months.find((x) => x.month === m)?.inr ?? '0.00',
+        kinds: kinds.filter((x) => x.month === m).map((x) => ({ kind: x.kind, inr: x.inr })),
+      })),
+    };
+  });
+}
+connectAiUsage(sumUsage);
 
 llmRouter.post('/internal/llm/complete', internal, async (c) => {
   const b = await body(c, z.object({

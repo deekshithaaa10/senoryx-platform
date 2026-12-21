@@ -1,0 +1,80 @@
+{
+  "id": "B2",
+  "type": "bug",
+  "title": "Staging release fails on every push to main while the AWS deploy role is not set",
+  "ai": false,
+  "parent": null,
+  "children": [],
+  "related": "C1",
+  "escaped": false,
+  "found_in_release": null,
+  "doc": "sdd/work/B2/rca.md",
+  "created_at": "2026-12-21T08:29:40+00:00",
+  "stages": {
+    "triage": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-21T08:30:31+00:00",
+      "evidence": {
+        "root_cause": "environment"
+      },
+      "errors": []
+    },
+    "tests": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T08:33:53+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/B2/gates/tests-test-20261221T083034Z.log"
+        ],
+        "coverage": 1.0,
+        "tagged_test_files": [
+          "tests/b2-ci-skip-without-aws.test.ts"
+        ]
+      },
+      "errors": []
+    },
+    "build": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T08:38:13+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/B2/gates/build-typecheck-20261221T083422Z.log",
+          "sdd/work/B2/gates/build-test-20261221T083441Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 6
+      },
+      "errors": []
+    },
+    "eval": {
+      "status": "skipped"
+    },
+    "review": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T08:42:08+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/B2/gates/review-typecheck-20261221T083836Z.log",
+          "sdd/work/B2/gates/review-test-20261221T083854Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 8
+      },
+      "errors": []
+    },
+    "ship": {
+      "status": "pending"
+    }
+  },
+  "approvals": {},
+  "allow_green": {},
+  "accepted_scope": {},
+  "test_hashes": {
+    "tests/b2-ci-skip-without-aws.test.ts": "ed8c2490f90bbddc"
+  },
+  "updated_at": "2026-12-21T08:42:08+00:00"
+}

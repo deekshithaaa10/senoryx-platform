@@ -450,3 +450,63 @@ critiqued: 2026-12-21
 - Status: resolved
 - Resolution: Akhil chose "apply the fix" on 2026-12-21. AC-28 now names Tenant A allowing AI outside India, Gemini then OpenAI then Bedrock with 4 s each, nothing resting, and the requests "Show my jobs" and "Find people who know Kafka", and says which models rest and that Bedrock is not asked.
 - Accepted by:
+
+### F-45 [medium] AC-29's times do not say their time zone, and "India time" is not defined
+- Category: testability
+- Where: BR-14, EC-11, AC-29
+- Problem: only the first time in AC-29's Given says "India time". The tests run on PGlite, whose time zone is UTC, so a test that stores "23:59 on 30 October" as written stores 23:59 UTC, which is 05:29 on 31 October in India. Correct code then counts that ₹100 and returns "119.64", and the failing test pushes the developer towards UTC days. A JavaScript date written without an offset is read in the computer's own time zone, so the same test can pass on a computer in India and fail in CI. "23:59" also does not catch code that ends a day at 23:59:00 instead of just before 00:00 of the next day.
+- Evidence: AC-29 Given (spec line 329); packages/server-kit/db.ts:30 (PGlite is created without a time zone; `SHOW TimeZone` gives `UTC`); the router already uses `Asia/Kolkata` (services/intelligent/llm-router-service.ts:135, :146).
+- Suggested fix: BR-14: "India time is `Asia/Kolkata` (UTC+05:30). A record counts when `recorded_at` is at or after 00:00 of `from` and before 00:00 of the day after `to`, both in `Asia/Kolkata`." AC-29: write every time with its offset, and use the last moment of a day: `2026-10-30T23:59:59.999999+05:30`, `2026-10-31T23:59:59.999999+05:30`, `2026-11-01T00:00:00+05:30` and `2027-01-01T00:00:00+05:30`.
+- Status: resolved
+- Resolution: Akhil chose "apply all six" on 2026-12-21. BR-14 defines India time as Asia/Kolkata (UTC+05:30), from 00:00 on `from` up to, but not including, 00:00 on the day after `to`. AC-29 gives every time with +05:30 and uses 23:59:59.999999 for the end-of-day records.
+- Accepted by:
+
+### F-46 [medium] AC-29 cannot tell rounding in the database from rounding in JavaScript
+- Category: testability
+- Where: BR-14, AC-29
+- Problem: the database driver turns every NUMERIC into a JavaScript number, so an easy way to build this is to sum in SQL and round in JavaScript. `(1.005).toFixed(2)` and `Math.round(1.005 * 100) / 100` both give 1.00, and rounding half to even also gives 1.00, while PostgreSQL `ROUND(1.0050, 2)` gives 1.01. No sum in AC-29 ends in half a paisa (12.3456, 7.2930, 7.2970, 0.0040, 19.6426), so all of these pass it, and Reports could show a paisa less than the database.
+- Evidence: packages/server-kit/db.ts:17 (`1700: Number`); AC-29 Then (spec line 331); checked with Node and PGlite on 2026-12-21.
+- Suggested fix: BR-14: "rounded with PostgreSQL `ROUND(numeric, 2)`, so half a paisa goes up". AC-29: replace Tenant B's ₹5 record with two `recording` records of ₹1.0000 and ₹0.0050 on 2 November, and add "`aiUsage({ tenantId: Tenant B, from: "2026-11-02", to: "2026-11-02" })` returns `total_inr` `"1.01"` and one month, `2026-11`, with `"1.01"` (`recording` `"1.01"`)".
+- Status: resolved
+- Resolution: Akhil chose "apply all six" on 2026-12-21. BR-14 names ROUND(numeric, 2), turned into text in the database. AC-29 has Tenant B with recording ₹1.0000 and ₹0.0050 on 2 November and expects "1.01".
+- Accepted by:
+
+### F-47 [medium] The types of the inputs are not stated, and an empty company returns zeros
+- Category: missing_edge_case
+- Where: section 3, EC-11, AC-29
+- Problem: the spec never says what `from` and `to` are. AC-29 passes "2026-10-31", but a `Date`, "2026-10-31T00:00:00Z" or "2026-1-5" is not covered, and Reports builds these values from its own date filter. An empty or missing `tenantId` does not fail: `withTenant()` sets an empty tenant, row security then shows no rows, and every amount is "0.00", which looks like a real answer. EC-11 also does not say what message the error has, though Reports will show it beside its date filter.
+- Evidence: packages/server-kit/db.ts:70 (`tenantId ?? ''`); db/migrations/001_initial_schema.sql:33 (`NULLIF(current_setting('app.tenant_id', true), '')::UUID`); db/migrations/003_platform_extensions.sql:47 (`tenant_id = app_current_tenant_id()`).
+- Suggested fix: section 3: "`aiUsage({ tenantId: string, from: string, to: string })`, with `from` and `to` written as `YYYY-MM-DD`." EC-11: "A `tenantId` that is not a UUID, or a `from` or `to` that is missing or is not a real day written as `YYYY-MM-DD`, throws `INC_SYS_001` with a message that names the value and can be shown to the person, and reads nothing." Add both cases to AC-29: an empty `tenantId`, and `from: "2026-10-31T00:00:00Z"`.
+- Status: resolved
+- Resolution: Akhil chose "apply all six" on 2026-12-21. The interface states aiUsage({ tenantId: string, from: string, to: string }) with YYYY-MM-DD days. EC-11: a missing or non-UUID tenantId, a missing, malformed or non-existent day, from after to, or more than 1,827 days throws INC_SYS_001 with a message that can be shown. AC-29 adds an empty tenantId and 2026-10-31T00:00:00Z.
+- Accepted by:
+
+### F-48 [medium] Which kinds a month lists, and their order when amounts tie, is unclear
+- Category: ambiguity
+- Where: section 4, BR-14, AC-29
+- Problem: (1) BR-14 says only that a month with no priced records has no kinds. In a month with priced records, a kind that has only unpriced records is not covered: a plain `GROUP BY service_category` gives it a NULL sum, which shows as null or breaks. The router always writes a price, so unpriced records come from other writers, such as S7. AC-29's unpriced record is `llm_inference`, which has a priced record in the same month, so the test cannot see this. (2) "largest first" and "the same amount" do not say whether the exact sum or the shown amount is meant. With `ai_voice` ₹1.226 and `recording` ₹1.234 both show "1.23": by exact sum `recording` comes first, by shown amount and then name `ai_voice` does.
+- Evidence: db/migrations/001_initial_schema.sql:963 (`estimated_cost_inr` may be empty); services/intelligent/llm-router-service.ts:120-123 (the router always writes a price); sdd/specs/S7-ai-voice-and-ai-avatar-interviewer.md:34 (S7 writes `ai_provider_usage_logs`); AC-29 Given (spec line 329).
+- Suggested fix: BR-14: "`kinds` lists only the kinds with at least one priced record in that month, by the shown amount, largest first, and by `kind` when the shown amounts are equal." AC-29: make the 3 November record without a price `transcription`, add `ai_avatar` ₹0.0010 on 4 November, and expect `2026-11` with `"7.30"` (`ai_voice` `"7.29"`, then `ai_avatar` `"0.00"`, then `llm_inference` `"0.00"`) and no `transcription`. The totals stay "7.30" and "19.64".
+- Status: resolved
+- Resolution: Akhil chose "apply all six" on 2026-12-21. BR-14: kinds lists only kinds with at least one priced record, ordered by the amount shown and then by name. AC-29: the unpriced record is transcription, ai_avatar ₹0.0010 is added, and November expects ai_voice "7.29", then ai_avatar and llm_inference "0.00", and no transcription.
+- Accepted by:
+
+### F-49 [low] The five-year limit does not say how days are counted, and AC-29 does not test its edge
+- Category: testability
+- Where: EC-11, AC-29
+- Problem: "more than five years (1,827 days) from `from` to `to`" can mean 1,827 days between the two days, or 1,827 days counting both. 2024-01-01 to 2029-01-01 is 1,827 days apart but 1,828 days counting both, so one reading answers it and the other throws. AC-29 only says "more than five years", so a test with ten years passes either way.
+- Evidence: EC-11 (spec line 116); AC-29 When (spec line 330).
+- Suggested fix: EC-11: "more than 1,827 days, counting both `from` and `to`". AC-29: "2024-01-01 to 2028-12-31 (1,827 days) is answered, and 2024-01-01 to 2029-01-01 (1,828 days) throws `INC_SYS_001`".
+- Status: resolved
+- Resolution: Akhil chose "apply all six" on 2026-12-21. EC-11 says longer than 1,827 days, counting both from and to. AC-29: 2024-01-01 to 2028-12-31 returns 60 months; 2024-01-01 to 2029-01-01 throws.
+- Accepted by:
+
+### F-50 [low] "Can differ by a paisa" is too small, and the range total is not mentioned
+- Category: ambiguity
+- Where: BR-14
+- Problem: each amount is rounded on its own, so a month's kinds can be several paise away from the month's total, and the months several paise away from `total_inr`. Seven kinds of ₹0.0049 each show "0.00", while their month shows "0.03". Sixty months of ₹0.0049 each show "0.00", while `total_inr` is "0.29". From this sentence, Reports may check, or tell people, that its rows add up to within a paisa.
+- Evidence: BR-14 (spec line 89); seven values of `service_category` (db/migrations/001_initial_schema.sql:959); a five-year range touches up to 61 months (EC-11).
+- Suggested fix: BR-14: "... so the kinds of a month may add up to a few paise more or less than the month's total, and the months to a few paise more or less than `total_inr`."
+- Status: resolved
+- Resolution: Akhil chose "apply all six" on 2026-12-21. BR-14 says the kinds of a month, and the months of the range, can differ from their total by a few paise.
+- Accepted by:

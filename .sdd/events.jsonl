@@ -290,3 +290,16 @@
 {"at": "2026-12-21T08:38:13+00:00", "attempt": 1, "coverage": 1.0, "item": "B2", "item_type": "bug", "result": "passed", "stage": "build", "type": "gate"}
 {"at": "2026-12-21T08:42:08+00:00", "attempt": 1, "coverage": 1.0, "item": "B2", "item_type": "bug", "result": "passed", "stage": "review", "type": "gate"}
 {"at": "2026-12-21T08:50:38+00:00", "item": "S5", "kind": "accepted_test_changes", "reason": "Three changes to frozen tests, each kept: (1) copilot-actions.test.ts, the S6.AC-9 reschedule test booked Avery 3 days ahead and clashed with a sample interview on Fridays; it now books 7 days ahead (80853b4, PR 7). (2) queue-copilot.test.ts, Suhas's change on 2026-12-15 (51f11e5): the AC-19 test expects a merge to be refused with 409 INC_CAND_010, because S3 BR-9 refuses to merge people with interviews; checked in PR 6. (3) Akhil's commit 580b792 on 2026-12-14, 54 minutes after S5's tests were frozen, changed queue-copilot.test.ts and s5-s6-rules.test.ts; the frozen version is not in git. Akhil accepted all three on 2026-12-21: Record all three.", "target": null, "type": "exception"}
+{"at": "2026-12-21T08:56:35+00:00", "item": "S6", "reason": "Suhas asked on 2026-12-21 for aiUsage() in packages/server-kit/ai.ts, so Reports (tasks 43 and 44) reads AI spending through Akhil's function instead of his table.", "stage": "spec", "type": "rework"}
+{"at": "2026-12-21T08:56:36+00:00", "attempt": 6, "item": "S6", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-21T09:04:45+00:00", "attempt": 6, "item": "S6", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-21T09:05:25+00:00", "attempt": 6, "item": "S6", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-21T09:05:25+00:00", "by": "Akhil", "gate": "spec", "item": "S6", "type": "approval"}
+{"at": "2026-12-21T09:05:25+00:00", "attempt": 7, "item": "S6", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-21T09:09:48+00:00", "attempt": 9, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-21T09:15:50+00:00", "attempt": 9, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "failed", "stage": "build", "type": "gate"}
+{"at": "2026-12-21T09:21:01+00:00", "attempt": 10, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "failed", "stage": "build", "type": "gate"}
+{"at": "2026-12-21T09:26:32+00:00", "attempt": 11, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "passed", "stage": "build", "type": "gate"}
+{"at": "2026-12-21T09:27:08+00:00", "item": "S6", "overall_accuracy": 1.0, "passed": true, "suite": "innoclique-copilot-v1", "type": "eval_run"}
+{"at": "2026-12-21T09:27:24+00:00", "item": "S6", "overall_accuracy": 1.0, "passed": true, "suite": "innoclique-copilot-v2", "type": "eval_run"}
+{"at": "2026-12-21T09:27:24+00:00", "attempt": 4, "item": "S6", "item_type": "story", "result": "passed", "stage": "eval", "type": "gate"}

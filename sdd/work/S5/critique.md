@@ -137,8 +137,8 @@ critiqued: 2026-12-14
 - Problem: (a) AC-2 wants both deliveries to carry the trace id of the booking request. The trace is tested for a message that a recruiter writes, not for a booking. (b) AC-3 wants a recruiter task to be missing from the interviewer's list and to return HTTP 404 on a claim. No test lists or claims a recruiter task as an interviewer.
 - Evidence: tests/real-providers.test.ts:214-219 (counts and link only); tests/queue-copilot.test.ts:127-138 (`/notifications/send`) and :108-125 (a shared task).
 - Suggested fix: keep both lines in the ACs and add the two checks in the test stage.
-- Status: open
-- Resolution: Both lines stay in the ACs. The checks are added in the tests stage.
+- Status: resolved
+- Resolution: Both lines stay in the ACs. Checked on 2026-12-21 that both checks exist and pass: (a) tests/real-providers.test.ts, "S5.AC-2 a booked interview sends one email and one SMS…", checks that both deliveries carry the trace id of the booking request; (b) tests/s5-s6-rules.test.ts, "S5.AC-3 only the owner…", checks that an interviewer does not see the recruiter task and gets HTTP 404 when claiming it.
 - Accepted by:
 
 ### F-14 [medium] In-app alerts do not go through the outbox and are not in the delivery list

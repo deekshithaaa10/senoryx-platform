@@ -8,6 +8,7 @@ import { log } from '../../packages/server-kit/log.ts';
 import { traceId, traceparent, withTrace } from '../../packages/server-kit/trace.ts';
 import { Answer, unpin, type Args, type Call, type Choice, type Memory, type Pending, type Reply, type Shown } from './copilot-finding.ts';
 import { TOOLS, examples, toolList } from './copilot-tools.ts';
+import { aiTimeIsUp, withAiTime } from './llm-router-service.ts';
 
 // A conversation in, one action at a time out. The AI model only chooses a tool and copies the words. Rules in this file,
 // copilot-finding.ts and copilot-tools.ts decide what happens: who may do it, who is meant, what is still missing, and
@@ -73,9 +74,11 @@ function readIntent(text: string): Intent {
 }
 
 /** What is kept with each message, so that the next one can build on it. */
-interface Context { args: Args; question?: string; need?: string; choices?: Choice[]; shown?: Shown[]; about?: Memory['about'] }
+interface Context { args: Args; question?: string; need?: string; choices?: Choice[]; shown?: Shown[]; about?: Memory['about']; unanswered?: boolean }
 interface Past { id: string; tool: string | null; status: string; message: string; seconds: number; context: Context | null }
 const CONFIRM_SECONDS = 15 * 60, ANSWER_SECONDS = 60 * 60, LOST_SECONDS = 2 * 60, HOURLY = 120;
+/** The longest a person waits for an answer, or for the message that AI took too long. It covers every AI call of a request (S6 NFR-1, EC-10). */
+const AI_WAIT_MS = 8000;
 /** The last messages of this chat, newest first. */
 const pastOf = (c: Ctx, session: string) => db(c, (tx) => tx.q<Past>(
   `SELECT id, tool_called AS tool, execution_status AS status, prompt_text AS message, EXTRACT(EPOCH FROM NOW() - created_at)::float AS seconds, context_json AS context
@@ -108,14 +111,15 @@ const closeLost = (tx: Tx, userId: string | null) => tx.q(
     WHERE user_id = $1 AND execution_status = 'running' AND COALESCE(running_since, created_at) < NOW() - $2 * INTERVAL '1 second'`,
   [userId, LOST_SECONDS, 'I was interrupted while doing this, so I do not know whether it was done. Check it before you ask again.']);
 
-copilot.post('/copilot/execute', copilotUser, async (c) => {
+copilot.post('/copilot/execute', copilotUser, (c) => withAiTime(AI_WAIT_MS, async () => {
   const b = await body(c, z.object({ message: z.string().trim().min(1, 'Type what you need.').max(4000, 'That is too long. Keep it under 4,000 characters.'), session_id: z.uuid().optional(), channel: z.enum(['chat', 'voice']).default('chat') }));
   const a = actor(c), role = ROLE_LABEL[a.role] ?? a.role, now = new Date(), started = performance.now();
   const session = await openSession(c, b.session_id, b.channel);
   await db(c, (tx) => closeLost(tx, a.id));
 
-  // A how-to answer leaves the request before it as it was (EC-9), so it is passed over here. It stays in the history.
-  const past = await pastOf(c, session), last = past.find((p) => p.tool !== 'site_help');
+  // A how-to answer, or a request AI could not answer, leaves the request before it as it was (EC-9, EC-10), so it is passed over here.
+  // It stays in the history.
+  const past = await pastOf(c, session), last = past.find((p) => p.tool !== 'site_help' && !p.context?.unanswered);
   const waiting = last?.status === 'needs_confirmation', asked = last?.status === 'needs_details' && last.seconds < ANSWER_SECONDS;
   // "Cancel" alone drops what is open. When that is cancelling an interview it could mean either, so it is asked again.
   const yes = YES.test(b.message), no = NO.test(b.message) || ((waiting || asked) && last.tool !== 'cancel_interview' && /^cancel(?: (?:that|it|this))?[.! ]*$/i.test(b.message));
@@ -125,6 +129,16 @@ copilot.post('/copilot/execute', copilotUser, async (c) => {
 
   /** The request that still needs something, or that waits for a yes and may be corrected. */
   const open = last?.tool && last.context && (asked || (waiting && last.seconds < CONFIRM_SECONDS)) ? { ...last.context, tool: last.tool } : null;
+  /** AI could not answer, in time or at all. The request stays in the chat as failed, and a request that was open stays open (EC-10). */
+  const unanswered = async (err: unknown, by: string | null = null): Promise<never> => {
+    if (!(err instanceof AppError) || (err.code !== 'INC_AI_001' && err.code !== 'INC_AI_002')) throw err;
+    const text = aiTimeIsUp() ? 'AI took too long to answer.' : err.code === 'INC_AI_001' ? err.message : 'AI is not answering right now. Try again in a minute.';
+    await db(c, (tx) => tx.q(
+      `INSERT INTO copilot_actions (tenant_id, session_id, user_id, prompt_text, resolved_intent, tool_called, execution_status, response_summary, context_json, trace_id) VALUES ($1,$2,$3,$4,$5,$6,'failed',$7,$8,$9)`,
+      [a.tenantId, session, a.id, b.message, by ?? 'none', by, text, JSON.stringify({ args: {}, unanswered: true }), traceId()]));
+    log('warn', 'copilot_command', { 'innoclique.tenant_id': a.tenantId, 'innoclique.agent_name': 'copilot', tool: by ?? 'none', status: 'failed', ms: Math.round(performance.now() - started) });
+    throw new AppError('INC_AI_001', text);
+  };
   let ai: Awaited<ReturnType<typeof aiComplete>> | null = null, want: Intent;
   const plain = yes || no, chosen = asked && open?.choices?.find((x) => sameText(x.label, b.message));
   // A bare yes or no answers no question that asks for a detail, so the model has nothing to work out.
@@ -136,11 +150,11 @@ copilot.post('/copilot/execute', copilotUser, async (c) => {
       tenantId: a.tenantId, prompt: 'copilot', variables: {
         command: b.message, role, now: new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(now), tools: toolList,
         // What the person typed and which tool it became. Text from resumes is never sent here, so it cannot steer the model.
-        earlier: past.slice(0, 6).reverse().map((p) => `"${p.message.slice(0, 300)}" -> ${p.tool ?? 'none'}`).join('\n'),
+        earlier: past.filter((p) => !p.context?.unanswered).slice(0, 6).reverse().map((p) => `"${p.message.slice(0, 300)}" -> ${p.tool ?? 'none'}`).join('\n'),
         last_list: lastList.map((x, i) => `${i + 1}. ${x.type === 'work_queue' ? 'task' : x.type}: ${x.name}`).join('\n'),
         unfinished: open ? JSON.stringify({ tool: open.tool, args: Object.fromEntries(Object.entries(open.args).map(([k, v]) => [k, unpin(v ?? '')])), missing: waiting ? 'nothing, it waits for a yes' : open.need, question: waiting ? undefined : open.question }) : '',
       },
-    });
+    }).catch((err) => unanswered(err));
     want = readIntent(ai.text);
   }
   const goesOn = open !== null && want.continues && want.tool === open.tool;
@@ -206,10 +220,11 @@ copilot.post('/copilot/execute', copilotUser, async (c) => {
   } catch (err) {
     if (err instanceof Answer) return c.json(await finish(err.reply.need ? 'needs_details' : 'not_done', err.reply, args));
     if (err instanceof Refused) return err.code === 'INC_AUTH_002' ? refuse() : c.json(await finish('failed', { text: err.message }, args));
+    if (err instanceof AppError && (err.code === 'INC_AI_001' || err.code === 'INC_AI_002')) return unanswered(err, tool.name);
     await finish('failed', { text: 'Something went wrong.' }, args);
     throw err;
   }
-});
+}));
 
 // ---- Confirming -------------------------------------------------------------------------------------
 type Send = ReturnType<typeof caller>;

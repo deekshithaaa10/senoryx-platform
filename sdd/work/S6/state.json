@@ -13,27 +13,27 @@
   "stages": {
     "spec": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-15T10:47:26+00:00",
+      "attempts": 5,
+      "at": "2026-12-21T07:28:15+00:00",
       "evidence": {
-        "acs": 27,
-        "requirements": 39,
-        "spec_hash": "48216b004c6b2266"
+        "acs": 28,
+        "requirements": 41,
+        "spec_hash": "e65f95aa2a92636d"
       },
       "errors": []
     },
     "critique": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-15T10:59:12+00:00",
+      "attempts": 5,
+      "at": "2026-12-21T07:28:15+00:00",
       "evidence": {
-        "acs": 27,
-        "requirements": 40,
-        "spec_hash": "57a5ed4765514319",
-        "findings": 38,
+        "acs": 28,
+        "requirements": 41,
+        "spec_hash": "e65f95aa2a92636d",
+        "findings": 44,
         "by_severity": {
-          "high": 4,
-          "medium": 26,
+          "high": 5,
+          "medium": 31,
           "low": 8
         }
       },
@@ -41,15 +41,15 @@
     },
     "approve_spec": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-15T10:59:35+00:00",
+      "attempts": 5,
+      "at": "2026-12-21T07:28:26+00:00",
       "evidence": {},
       "errors": []
     },
     "plan": {
       "status": "passed",
-      "attempts": 3,
-      "at": "2026-12-15T11:00:06+00:00",
+      "attempts": 6,
+      "at": "2026-12-21T07:28:27+00:00",
       "evidence": {
         "files_in_scope": [
           "db/migrations/404_queue_and_ai_rules.sql",
@@ -75,18 +75,20 @@
     },
     "tests": {
       "status": "passed",
-      "attempts": 4,
-      "at": "2026-12-15T11:05:45+00:00",
+      "attempts": 8,
+      "at": "2026-12-21T07:32:48+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S6/gates/tests-test-20261215T110410Z.log"
+          "sdd/work/S6/gates/tests-test-20261221T072841Z.log"
         ],
         "coverage": 1.0,
         "tagged_test_files": [
           "tests/copilot-actions.test.ts",
+          "tests/copilot-time.test.ts",
           "tests/queue-copilot.test.ts",
           "tests/real-providers.test.ts",
           "tests/s5-s6-rules.test.ts",
+          "tests/s6-log-lines.test.ts",
           "tests/site-help.test.ts"
         ]
       },
@@ -94,31 +96,31 @@
     },
     "build": {
       "status": "passed",
-      "attempts": 6,
-      "at": "2026-12-15T11:16:51+00:00",
+      "attempts": 8,
+      "at": "2026-12-21T07:38:50+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S6/gates/build-typecheck-20261215T111430Z.log",
-          "sdd/work/S6/gates/build-test-20261215T111454Z.log"
+          "sdd/work/S6/gates/build-typecheck-20261221T073435Z.log",
+          "sdd/work/S6/gates/build-test-20261221T073504Z.log"
         ],
         "coverage": 1.0,
-        "changed_files": 14
+        "changed_files": 9
       },
       "errors": []
     },
     "eval": {
       "status": "passed",
-      "attempts": 2,
-      "at": "2026-12-15T11:17:34+00:00",
+      "attempts": 3,
+      "at": "2026-12-21T07:39:38+00:00",
       "evidence": {
         "suites": {
           "innoclique-copilot-v1": {
-            "run": "20261215T111719Z",
+            "run": "20261221T073924Z",
             "passed": true,
             "overall_accuracy": 1.0
           },
           "innoclique-copilot-v2": {
-            "run": "20261215T111734Z",
+            "run": "20261221T073938Z",
             "passed": true,
             "overall_accuracy": 1.0
           }
@@ -136,9 +138,9 @@
   "approvals": {
     "spec": {
       "by": "Akhil",
-      "at": "2026-12-15T10:59:35+00:00",
-      "note": "Approved in chat on 2026-12-15: Copilot answers how-to questions about the website from a written site guide (REQ-11, BR-13, EC-8, EC-9, AC-27), after critique F-26 to F-38.",
-      "hash": "57a5ed4765514319"
+      "at": "2026-12-21T07:28:26+00:00",
+      "note": "Approved EC-10's three-quarters rest rule on 2026-12-21, after the 250 ms rule made AC-28 fail on a busy computer.",
+      "hash": "e65f95aa2a92636d"
     }
   },
   "allow_green": {
@@ -165,17 +167,21 @@
     "AC-22": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.",
     "AC-23": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.",
     "AC-24": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.",
-    "AC-26": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine."
+    "AC-26": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.",
+    "AC-27": "Behaviour already exists in main, merged in pull request 5 (the site guide). Akhil allowed it on 2026-12-21: Yes, allow it.",
+    "AC-28": "Built under the earlier approved spec on 2026-12-21, after its red run passed the tests gate (attempt 7). Only EC-10's rest rule changed since. Akhil allowed it on 2026-12-21: Yes, allow it."
   },
   "accepted_scope": {
     "services/intelligent/stand-in.ts": "Agreed by Akhil on 2026-12-14: the evaluation cases showed 10 ordinary sentences that the local stand-in misread. The labels stayed, the stand-in was fixed."
   },
   "test_hashes": {
-    "tests/copilot-actions.test.ts": "12e8494ca26712fa",
-    "tests/queue-copilot.test.ts": "a20ad4cd8f9fc7ab",
+    "tests/copilot-actions.test.ts": "63b45a6aba935019",
+    "tests/copilot-time.test.ts": "d16e9b2d4360e79e",
+    "tests/queue-copilot.test.ts": "26fa570c588bab35",
     "tests/real-providers.test.ts": "8094c9bec96b6ce4",
     "tests/s5-s6-rules.test.ts": "2ae6567775b80720",
+    "tests/s6-log-lines.test.ts": "ba0b5171ec8871f7",
     "tests/site-help.test.ts": "08f08e5890fbf0e5"
   },
-  "updated_at": "2026-12-15T11:17:34+00:00"
+  "updated_at": "2026-12-21T07:39:38+00:00"
 }

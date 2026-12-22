@@ -34,6 +34,7 @@ const { app } = await import('../services/gateway/app.ts');
 const { closeDb, migrate, withSystem, withTenant } = await import('../packages/server-kit/db.ts');
 const { emit } = await import('../packages/server-kit/records.ts');
 const { seed } = await import('../services/gateway/seed.ts');
+const { opsSweep } = await import('../services/intelligent/ops-agents-service.ts');
 const { relayOutbox, runJobs } = await import('../services/workers/index.ts');
 
 interface Res { status: number; body: any }
@@ -55,7 +56,7 @@ async function signIn(email: string) {
   return c;
 }
 
-let recruiter: Client, admin: Client, north: string, avery: string, n = 0;
+let recruiter: Client, admin: Client, north: string, avery: string, nikhil: string, n = 0;
 const everywhere = (sql: string, p: unknown[] = []) => withSystem((tx) => tx.q(sql, p));
 /** Runs SQL as the database's owner: only for triggers that make a step of the worker fail. */
 const asOwner = (...sql: string[]) => withSystem(async (tx) => { await tx.q('RESET ROLE'); for (const s of sql) await tx.q(s); });
@@ -78,7 +79,8 @@ before(async () => {
   await everywhere('UPDATE outbox_events SET published_at = NOW()'); // the sample messages are not part of these tests
   [recruiter, admin] = await Promise.all(['jordan@northstar.example', 'isha@northstar.example'].map(signIn));
   north = is(await admin.get('/me'), 200).tenant_id;
-  avery = is(await admin.get('/team'), 200).find((t: any) => t.full_name.startsWith('Avery')).id;
+  const team = is(await admin.get('/team'), 200);
+  [avery, nikhil] = ['Avery', 'Nikhil'].map((name) => team.find((t: any) => t.full_name.startsWith(name)).id);
   emails.length = texts.length = 0;
 });
 after(async () => { mock.restoreAll(); await closeDb(); });
@@ -196,5 +198,56 @@ test('S5.AC-26 nothing is sent or kept about a candidate who was erased', async 
   assert.equal(got('Hello Rosalind'), 0);
   for (const t of ['notification_deliveries', 'outbox_events', 'background_jobs', 'job_dead_letters']) {
     assert.deepEqual((await everywhere(`SELECT x::text AS row FROM ${t} x`)).filter((r) => /Rosalind|Thackeray|9700088881/i.test(r.row as string)), [], t);
+  }
+});
+
+test('S5.AC-26 the scheduling and consent checks keep nothing about a candidate who is erased while they run', async () => {
+  await everywhere(`UPDATE interviews SET status = 'cancelled' WHERE status IN ('invited', 'scheduled', 'reschedule_requested')`); // so that both interviewers are free
+  const job = is(await recruiter.post('/jobs', { title: 'Data Engineer', jd_raw_text: 'Build pipelines with Python and PostgreSQL.', must_have_skills: ['Python'], status: 'open', rounds: [{ title: 'Technical interview', interview_mode: 'human_video', duration_minutes: 45 }] }), 201);
+  const round = is(await recruiter.get(`/jobs/${job.id}`), 200).rounds[0];
+  is(await recruiter.post(`/rounds/${round.id}/questions`, { question_text: 'What is a join?', sample_answer: 'Explains keys.' }), 201);
+  is(await recruiter.call('PATCH', `/rounds/${round.id}`, { kit_status: 'approved' }), 200);
+  const soon = (minutes: number) => `status = 'scheduled', scheduled_start_at = NOW() + INTERVAL '${minutes} minutes', scheduled_end_at = NOW() + INTERVAL '${minutes + 45} minutes'`;
+  const cases = [
+    { set: soon(600), names: ['Ingrid Halvorsen', 'Casimir Belgrave'], done: 'cancelled', runs: 1 },
+    { set: soon(60), names: ['Philippa Ravenscroft', 'Barnaby Quillfeather'], done: 'cancelled', runs: 1 },
+    { set: `status = 'completed', actual_started_at = NOW() - INTERVAL '2 hours', actual_ended_at = NOW() - INTERVAL '1 hour'`, names: ['Wilhelmina Oakhurst', 'Thaddeus Merriweather'], done: 'completed', runs: 2 },
+  ];
+  for (const { set, names, done, runs } of cases) {
+    const both: { name: string; cand: string; iv: string }[] = [];
+    for (const [k, name] of names.entries()) {
+      const cand = await person(name), application = is(await recruiter.post('/applications', { candidate_id: cand.id, job_id: job.id }), 201), starts = new Date(Date.now() + (100 + ++n) * 86_400_000);
+      starts.setUTCHours(10, 0, 0, 0);
+      const iv = is(await recruiter.post('/interviews', { application_id: application.id, round_id: round.id, interviewer_user_id: [avery, nikhil][k], starts_at: starts.toISOString() }), 201);
+      both.push({ name, cand: cand.id, iv: iv.id });
+    }
+    await drain();
+    const ivs = both.map((b) => b.iv), list = ivs.map((id) => `'${id}'`).join(', ');
+    await everywhere(`UPDATE interviews SET ${set} WHERE id = ANY($1::uuid[])`, [ivs]);
+    await everywhere(`UPDATE interview_assignments SET created_at = NOW() - INTERVAL '2 hours' WHERE interview_id = ANY($1::uuid[])`, [ivs]);
+    await everywhere(`UPDATE interview_participants SET joined_at = NOW() - INTERVAL '2 hours' WHERE participant_type = 'candidate' AND interview_id = ANY($1::uuid[])`, [ivs]);
+    // The check has read both names. When it is done with the first interview, the candidate of the other one is erased.
+    await asOwner(`CREATE OR REPLACE FUNCTION test_erase_other() RETURNS TRIGGER AS $$ DECLARE other UUID; BEGIN
+        SELECT c.id INTO other FROM interviews i JOIN candidates c ON c.id = i.candidate_id WHERE i.id IN (${list}) AND i.id <> NEW.target_entity_id
+           AND NOT EXISTS (SELECT 1 FROM interviews y JOIN candidates x ON x.id = y.candidate_id WHERE y.id IN (${list}) AND x.erased_at IS NOT NULL);
+        IF other IS NOT NULL THEN
+          PERFORM redact_candidate(id, full_name, email::text, phone_e164) FROM candidates WHERE id = other;
+          UPDATE candidates SET full_name = 'Erased candidate', email = 'erased-' || id || '@erased.invalid', phone_e164 = NULL, erased_at = NOW() WHERE id = other;
+          UPDATE interviews SET status = 'cancelled' WHERE candidate_id = other AND status = 'scheduled';
+        END IF; RETURN NULL; END $$ LANGUAGE plpgsql SECURITY DEFINER`,
+      `CREATE TRIGGER test_erase_other AFTER INSERT ON ops_agent_runs FOR EACH ROW WHEN (NEW.target_entity_id IN (${list})) EXECUTE FUNCTION test_erase_other()`);
+    await opsSweep(); await drain();
+    await asOwner('DROP TRIGGER test_erase_other ON ops_agent_runs');
+
+    const erased = (await everywhere('SELECT id FROM candidates WHERE id = ANY($1::uuid[]) AND erased_at IS NOT NULL', [both.map((b) => b.cand)])).map((c) => c.id);
+    assert.equal(erased.length, 1, names.join());
+    const gone = both.find((b) => b.cand === erased[0])!, stays = both.find((b) => b !== gone)!;
+    const about = new RegExp(gone.name.split(' ').join('|'), 'i');
+    for (const table of ['work_queue_tasks', 'work_queue_events', 'alerts', 'notification_deliveries', 'outbox_events', 'background_jobs', 'job_dead_letters', 'entity_audit_logs']) {
+      assert.deepEqual((await everywhere(`SELECT x::text AS row FROM ${table} x`)).filter((x) => about.test(x.row as string)), [], `${gone.name}: ${table}`);
+    }
+    assert.equal((await everywhere('SELECT status FROM interviews WHERE id = $1', [gone.iv]))[0].status, done);
+    assert.equal((await everywhere('SELECT id FROM ops_agent_runs WHERE target_entity_id = ANY($1::uuid[])', [ivs])).length, runs);
+    assert.ok((await everywhere('SELECT detail FROM alerts WHERE entity_id = $1', [stays.iv])).some((a) => a.detail.includes(stays.name)), 'the other interview is handled as before');
   }
 });

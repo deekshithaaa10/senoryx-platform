@@ -115,12 +115,12 @@
     },
     "review": {
       "status": "passed",
-      "attempts": 1,
-      "at": "2026-12-22T15:46:15+00:00",
+      "attempts": 2,
+      "at": "2026-12-22T15:57:22+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S5/gates/review-typecheck-20261222T154111Z.log",
-          "sdd/work/S5/gates/review-test-20261222T154141Z.log"
+          "sdd/work/S5/gates/review-typecheck-20261222T155301Z.log",
+          "sdd/work/S5/gates/review-test-20261222T155332Z.log"
         ],
         "coverage": 1.0,
         "changed_files": 21
@@ -169,5 +169,5 @@
     "tests/s5-s6-rules.test.ts": "2ae6567775b80720",
     "tests/webhook-alerts.test.ts": "ac2f9a248aa32cb6"
   },
-  "updated_at": "2026-12-22T15:46:15+00:00"
+  "updated_at": "2026-12-22T15:57:22+00:00"
 }

@@ -371,3 +371,5 @@
 {"at": "2026-12-22T15:19:55+00:00", "attempt": 7, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}
 {"at": "2026-12-22T15:29:27+00:00", "attempt": 4, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "passed", "stage": "build", "type": "gate"}
 {"at": "2026-12-22T15:46:15+00:00", "attempt": 1, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "passed", "stage": "review", "type": "gate"}
+{"at": "2026-12-22T15:49:43+00:00", "item": "S5", "reason": "NFR-2 also covers the scheduling and consent checks", "stage": "review", "type": "rework"}
+{"at": "2026-12-22T15:57:22+00:00", "attempt": 2, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "passed", "stage": "review", "type": "gate"}

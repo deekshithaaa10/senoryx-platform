@@ -160,6 +160,7 @@ async function watchSchedule() {
   for (const i of waiting) await withTenant(i.tenant_id, async (tx) => {
     const key = `answer:${i.close ? 'task' : 'nudge'}:${i.id}:${i.interviewer_user_id}:${new Date(i.scheduled_start_at).getTime()}`;
     if (await handled(tx, key)) return;
+    if ((await holdCandidate(tx, i.candidate_id))?.erased_at) return; // erased since the list was read, so the interview is off
     const at = when(i.scheduled_start_at), run = { key, agent: 'scheduling_sla' as const, trigger: 'interview.unanswered', issue: 'The interviewer has not accepted or declined', type: 'interview', id: i.id };
     if (!i.close) {
       await alert(tx, i.tenant_id, { users: [i.interviewer_user_id] }, { severity: 'warning', title: 'Can you take this interview?', detail: `${i.full_name}, ${i.title}, ${at}. Please accept or decline it.`, type: 'interview', id: i.id });
@@ -182,7 +183,7 @@ async function watchSchedule() {
 /** Checks that the rules other parts of the product enforce really held. A miss always goes to an admin. */
 async function watchCompliance() {
   const missing = await withSystem((tx) => tx.q(
-    `SELECT i.id, i.tenant_id, i.candidate_id, i.job_id, c.full_name FROM interviews i JOIN candidates c ON c.id = i.candidate_id JOIN tenant_settings s ON s.tenant_id = i.tenant_id
+    `SELECT i.id, i.tenant_id, i.candidate_id, i.job_id FROM interviews i JOIN tenant_settings s ON s.tenant_id = i.tenant_id
       WHERE i.status = 'completed' AND i.actual_ended_at > NOW() - INTERVAL '24 hours' AND EXISTS (SELECT 1 FROM interview_participants p WHERE p.interview_id = i.id AND p.participant_type = 'candidate' AND p.joined_at IS NOT NULL)
         AND EXISTS (SELECT 1 FROM (VALUES ('recording_transcription', TRUE), ('data_processing_dpdp', s.require_dpdp_consent), ('ai_face_anti_spoof', s.require_anti_spoof)) AS need(type, wanted)
              WHERE need.wanted AND NOT EXISTS (SELECT 1 FROM consent_records r WHERE r.interview_id = i.id AND r.subject_id = i.candidate_id AND r.consent_type = need.type AND r.granted))
@@ -190,9 +191,10 @@ async function watchCompliance() {
   for (const i of missing) await withTenant(i.tenant_id, async (tx) => {
     const key = `consent:${i.id}`;
     if (await handled(tx, key)) return;
-    const task = await queueTask(tx, i.tenant_id, { category: 'system_issue', team: 'org_admin', title: `Consent is missing for ${i.full_name}'s interview`, detail: 'The interview finished, but one of the consents you require was not recorded. Do not use the recording until this is sorted out.', jobId: i.job_id, candidateId: i.candidate_id, interviewId: i.id, dueHours: 4 });
-    await alert(tx, i.tenant_id, { roles: ['org_admin'] }, { severity: 'critical', title: 'Consent is missing for an interview', detail: `${i.full_name}. See the task in the Work Queue.`, type: 'interview', id: i.id });
-    await record(tx, i.tenant_id, { key, agent: 'compliance_integrity', trigger: 'interview.completed', issue: 'A required consent was not recorded', severity: 'critical', action: 'Asked an admin to look at it', outcome: 'escalated_to_queue', taskId: task.id, type: 'interview', id: i.id, history: `Opened a task, because a required consent is missing for ${i.full_name}'s interview` });
+    const name = (await holdCandidate(tx, i.candidate_id))!.full_name; // as it is now, not as it was when the list was read
+    const task = await queueTask(tx, i.tenant_id, { category: 'system_issue', team: 'org_admin', title: `Consent is missing for ${name}'s interview`, detail: 'The interview finished, but one of the consents you require was not recorded. Do not use the recording until this is sorted out.', jobId: i.job_id, candidateId: i.candidate_id, interviewId: i.id, dueHours: 4 });
+    await alert(tx, i.tenant_id, { roles: ['org_admin'] }, { severity: 'critical', title: 'Consent is missing for an interview', detail: `${name}. See the task in the Work Queue.`, type: 'interview', id: i.id });
+    await record(tx, i.tenant_id, { key, agent: 'compliance_integrity', trigger: 'interview.completed', issue: 'A required consent was not recorded', severity: 'critical', action: 'Asked an admin to look at it', outcome: 'escalated_to_queue', taskId: task.id, type: 'interview', id: i.id, history: `Opened a task, because a required consent is missing for ${name}'s interview` });
   });
 
   const overdue = await withSystem((tx) => tx.q(

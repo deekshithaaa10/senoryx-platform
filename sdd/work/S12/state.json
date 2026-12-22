@@ -47,10 +47,34 @@
       "errors": []
     },
     "plan": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T10:28:55+00:00",
+      "evidence": {
+        "files_in_scope": [
+          "services/core-node/reporting-analytics-service.ts",
+          "apps/web/app/(app)/reports/page.tsx",
+          "apps/web/lib/format.ts"
+        ]
+      },
+      "errors": []
     },
     "tests": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-21T10:48:24+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/S12/gates/tests-test-20261221T104145Z.log"
+        ],
+        "coverage": 1.0,
+        "tagged_test_files": [
+          "tests/s12-report-dates.test.ts",
+          "tests/s12-reports-speed.test.ts",
+          "tests/s12-reports.test.ts"
+        ]
+      },
+      "errors": []
     },
     "build": {
       "status": "pending"
@@ -75,6 +99,10 @@
   },
   "allow_green": {},
   "accepted_scope": {},
-  "test_hashes": {},
-  "updated_at": "2026-12-21T10:26:33+00:00"
+  "test_hashes": {
+    "tests/s12-report-dates.test.ts": "417f2061dae2263f",
+    "tests/s12-reports-speed.test.ts": "b4beb1c9dbbd6474",
+    "tests/s12-reports.test.ts": "e85c398e7d398993"
+  },
+  "updated_at": "2026-12-21T10:48:24+00:00"
 }

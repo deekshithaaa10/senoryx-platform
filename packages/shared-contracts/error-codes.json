@@ -253,5 +253,40 @@
     "http": 500,
     "retryable": true,
     "message": "Unexpected internal server error."
+  },
+  "INC_SYS_004": {
+    "http": 429,
+    "retryable": true,
+    "message": "Too many requests. Retry after the seconds in Retry-After."
+  },
+  "INC_SYS_005": {
+    "http": 409,
+    "retryable": true,
+    "message": "A request with this Idempotency-Key is still running. Retry shortly."
+  },
+  "INC_SYS_006": {
+    "http": 422,
+    "retryable": false,
+    "message": "This Idempotency-Key was already used with a different request."
+  },
+  "INC_SYS_007": {
+    "http": 503,
+    "retryable": true,
+    "message": "The request didn't finish in time. Retry with the same Idempotency-Key."
+  },
+  "INC_ATS_001": {
+    "http": 404,
+    "retryable": false,
+    "message": "ATS key, webhook or delivery not found."
+  },
+  "INC_ATS_002": {
+    "http": 409,
+    "retryable": false,
+    "message": "This company already has 5 webhooks."
+  },
+  "INC_ATS_003": {
+    "http": 409,
+    "retryable": false,
+    "message": "This delivery can't be resent."
   }
 }

@@ -50,6 +50,7 @@ export async function sendEmail(m: { to: string; subject: string; body: string; 
     return { status: 'sent', providerId: r.MessageId ?? null };
   } catch (err: any) {
     if (['MessageRejected', 'BadRequestException'].includes(err.name)) return refused(`Amazon refused this email: ${String(err.message).slice(0, 200)}`);
+    if ([401, 403].includes(err.$metadata?.httpStatusCode) || err.name === 'CredentialsProviderError') throw new SendError('Amazon SES did not accept our sign-in. Check the AWS access of this server.', 'setup');
     if (err.$metadata?.httpStatusCode) throw new SendError(`Amazon SES answered ${err.name}`);
     throw noAnswer('Amazon SES', err);
   }

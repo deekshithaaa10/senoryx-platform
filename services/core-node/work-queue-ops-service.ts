@@ -16,10 +16,10 @@ queue.get('/work-queue', team, async (c) => {
   const a = actor(c);
   const view = c.req.query('view') ?? 'open';
   return c.json(await db(c, (tx) => tx.q(
-    `SELECT t.*, u.full_name AS owner, d.full_name AS completed_by_name,
+    `SELECT t.*, u.full_name AS owner, d.full_name AS completed_by_name, i.interviewer_user_id,
             (SELECT json_agg(json_build_object('type', e.event_type, 'actor', x.full_name, 'to', y.full_name, 'note', e.note, 'at', e.created_at) ORDER BY e.created_at DESC)
                FROM work_queue_events e LEFT JOIN users x ON x.id = e.actor_user_id LEFT JOIN users y ON y.id = e.to_user_id WHERE e.task_id = t.id) AS events
-       FROM work_queue_tasks t LEFT JOIN users u ON u.id = t.claimed_by_user_id LEFT JOIN users d ON d.id = t.completed_by
+       FROM work_queue_tasks t LEFT JOIN users u ON u.id = t.claimed_by_user_id LEFT JOIN users d ON d.id = t.completed_by LEFT JOIN interviews i ON i.id = t.interview_id
       WHERE (t.queue_team = ANY($1::text[]) OR t.claimed_by_user_id = $2)
         AND (($3 = 'open' AND t.status IN ('open','claimed')) OR ($3 = 'mine' AND t.status = 'claimed' AND t.claimed_by_user_id = $2) OR ($3 = 'completed' AND t.status = 'completed'))
       ORDER BY CASE WHEN $3 = 'completed' THEN t.completed_at END DESC, t.due_at NULLS LAST LIMIT 200`, [teamsOf(a), a.id, view])));

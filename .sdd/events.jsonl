@@ -338,3 +338,36 @@
 {"at": "2026-12-22T10:16:43+00:00", "item": "S6", "overall_accuracy": 1.0, "passed": true, "suite": "innoclique-copilot-v2", "type": "eval_run"}
 {"at": "2026-12-22T10:16:43+00:00", "attempt": 5, "item": "S6", "item_type": "story", "result": "passed", "stage": "eval", "type": "gate"}
 {"at": "2026-12-22T10:21:20+00:00", "attempt": 1, "coverage": 1.0, "item": "S6", "item_type": "story", "result": "passed", "stage": "review", "type": "gate"}
+{"at": "2026-12-22T08:14:36+00:00", "item": "S5", "reason": "F-18: S10 needs S5 to alert org admins when a webhook gives up (ats.webhook_failed), and needs seven error codes and two event names in the shared contracts.", "stage": "spec", "type": "rework"}
+{"at": "2026-12-22T08:14:38+00:00", "attempt": 2, "item": "S5", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-22T08:21:02+00:00", "attempt": 2, "item": "S5", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-22T08:25:13+00:00", "attempt": 2, "item": "S5", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-22T08:25:13+00:00", "by": "Akhil", "gate": "spec", "item": "S5", "type": "approval"}
+{"at": "2026-12-22T08:25:14+00:00", "attempt": 2, "item": "S5", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-22T08:29:53+00:00", "attempt": 4, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "failed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-22T10:30:09+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them", "target": "AC-3", "type": "exception"}
+{"at": "2026-12-22T10:30:10+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them", "target": "AC-6", "type": "exception"}
+{"at": "2026-12-22T10:30:10+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them", "target": "AC-7", "type": "exception"}
+{"at": "2026-12-22T10:30:11+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them", "target": "AC-12", "type": "exception"}
+{"at": "2026-12-22T10:30:12+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them", "target": "AC-13", "type": "exception"}
+{"at": "2026-12-22T10:30:12+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them", "target": "AC-14", "type": "exception"}
+{"at": "2026-12-22T10:30:13+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them", "target": "AC-15", "type": "exception"}
+{"at": "2026-12-22T10:30:14+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them", "target": "AC-16", "type": "exception"}
+{"at": "2026-12-22T10:34:27+00:00", "attempt": 5, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "failed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-22T10:34:45+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier and on main; its test stays as it is. Akhil allowed it on 2026-12-22: Yes, record it", "target": "AC-17", "type": "exception"}
+{"at": "2026-12-22T14:45:18+00:00", "attempt": 6, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-22T14:50:00+00:00", "item": "S5", "kind": "accepted_test_changes", "reason": "The set-up of AC-18 made Priya an org admin after Priya signed in, and the app ends a sign-in when the role changes. Priya now signs in again; the checks are unchanged. Akhil allowed it on 2026-12-22: Yes, correct it", "target": null, "type": "exception"}
+{"at": "2026-12-22T14:55:18+00:00", "attempt": 2, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "failed", "stage": "build", "type": "gate"}
+{"at": "2026-12-22T14:55:47+00:00", "item": "S5", "kind": "accepted_test_changes", "reason": "Two corrections in AC-18, with every check unchanged. Priya signs in again after becoming an org admin, because the app ends a sign-in when the role changes (Akhil on 2026-12-22: Yes, correct it). One title has no quotation marks any more, because the report escapes them twice and the gate then cannot find the test (Akhil on 2026-12-22: Yes, change the title)", "target": null, "type": "exception"}
+{"at": "2026-12-22T15:01:03+00:00", "attempt": 3, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "failed", "stage": "build", "type": "gate"}
+{"at": "2026-12-22T15:02:15+00:00", "item": "S5", "reason": "The review of S5 on 2026-12-22 found ten problems in the older code. Akhil decided to fix all ten, and some rules need exact words first", "stage": "spec", "type": "rework"}
+{"at": "2026-12-22T15:02:17+00:00", "attempt": 3, "item": "S5", "item_type": "story", "result": "passed", "stage": "spec", "type": "gate"}
+{"at": "2026-12-22T15:09:47+00:00", "attempt": 3, "item": "S5", "item_type": "story", "result": "passed", "stage": "critique", "type": "gate"}
+{"at": "2026-12-22T15:10:09+00:00", "attempt": 3, "item": "S5", "item_type": "story", "result": "passed", "stage": "approve_spec", "type": "gate"}
+{"at": "2026-12-22T15:10:09+00:00", "by": "Akhil", "gate": "spec", "item": "S5", "type": "approval"}
+{"at": "2026-12-22T15:15:28+00:00", "attempt": 3, "item": "S5", "item_type": "story", "result": "passed", "stage": "plan", "type": "gate"}
+{"at": "2026-12-22T15:15:49+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier on 2026-12-22, after its tests had failed first; the rules were reopened for other changes. Akhil allowed it on 2026-12-22: Yes, record them", "target": "AC-18", "type": "exception"}
+{"at": "2026-12-22T15:15:51+00:00", "item": "S5", "kind": "allow_green", "reason": "Built earlier on 2026-12-22, after its tests had failed first; the rules were reopened for other changes. Akhil allowed it on 2026-12-22: Yes, record them", "target": "AC-19", "type": "exception"}
+{"at": "2026-12-22T15:19:55+00:00", "attempt": 7, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "passed", "stage": "tests", "type": "gate"}
+{"at": "2026-12-22T15:29:27+00:00", "attempt": 4, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "passed", "stage": "build", "type": "gate"}
+{"at": "2026-12-22T15:46:15+00:00", "attempt": 1, "coverage": 1.0, "item": "S5", "item_type": "story", "result": "passed", "stage": "review", "type": "gate"}

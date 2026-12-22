@@ -13,46 +13,47 @@
   "stages": {
     "spec": {
       "status": "passed",
-      "attempts": 1,
-      "at": "2026-12-02T08:37:45+00:00",
+      "attempts": 3,
+      "at": "2026-12-22T15:02:17+00:00",
       "evidence": {
-        "acs": 4,
-        "requirements": 12,
-        "spec_hash": "65c5e1bb7aa2452a"
+        "acs": 27,
+        "requirements": 37,
+        "spec_hash": "f770197007dfc330"
       },
       "errors": []
     },
     "critique": {
       "status": "passed",
-      "attempts": 1,
-      "at": "2026-12-14T16:51:52+00:00",
+      "attempts": 3,
+      "at": "2026-12-22T15:09:47+00:00",
       "evidence": {
-        "acs": 17,
-        "requirements": 30,
-        "spec_hash": "c1abf9ca26188859",
-        "findings": 21,
+        "acs": 27,
+        "requirements": 37,
+        "spec_hash": "9f431502c1fa6cda",
+        "findings": 34,
         "by_severity": {
-          "high": 4,
-          "medium": 14,
-          "low": 3
+          "high": 5,
+          "medium": 23,
+          "low": 6
         }
       },
       "errors": []
     },
     "approve_spec": {
       "status": "passed",
-      "attempts": 1,
-      "at": "2026-12-14T16:52:35+00:00",
+      "attempts": 3,
+      "at": "2026-12-22T15:10:09+00:00",
       "evidence": {},
       "errors": []
     },
     "plan": {
       "status": "passed",
-      "attempts": 1,
-      "at": "2026-12-14T16:55:56+00:00",
+      "attempts": 3,
+      "at": "2026-12-22T15:15:28+00:00",
       "evidence": {
         "files_in_scope": [
           "db/migrations/404_queue_and_ai_rules.sql",
+          "db/rollback/404_queue_and_ai_rules.sql",
           "services/workers/index.ts",
           "services/core-node/notification-service.ts",
           "services/core-node/work-queue-ops-service.ts",
@@ -63,42 +64,49 @@
           "services/intelligent/copilot-agent-service.ts",
           "services/intelligent/search-index.ts",
           "packages/shared-contracts/error-codes.json",
+          "packages/shared-contracts/events.json",
+          "apps/web/lib/alerts.ts",
+          "apps/web/app/(app)/alerts/page.tsx",
+          "apps/web/app/(app)/queue/page.tsx",
+          "apps/web/lib/queue.ts",
+          "packages/server-kit/senders.ts",
           "apps/web/components/copilot.tsx",
-          "README.md",
-          "docs/S5-S6-implementation.md"
+          "README.md"
         ]
       },
       "errors": []
     },
     "tests": {
       "status": "passed",
-      "attempts": 3,
-      "at": "2026-12-14T17:26:34+00:00",
+      "attempts": 7,
+      "at": "2026-12-22T15:19:55+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S5/gates/tests-test-20261214T172502Z.log"
+          "sdd/work/S5/gates/tests-test-20261222T151554Z.log"
         ],
         "coverage": 1.0,
         "tagged_test_files": [
           "tests/copilot-actions.test.ts",
           "tests/queue-copilot.test.ts",
           "tests/real-providers.test.ts",
-          "tests/s5-s6-rules.test.ts"
+          "tests/s5-review.test.ts",
+          "tests/s5-s6-rules.test.ts",
+          "tests/webhook-alerts.test.ts"
         ]
       },
       "errors": []
     },
     "build": {
       "status": "passed",
-      "attempts": 1,
-      "at": "2026-12-14T17:51:40+00:00",
+      "attempts": 4,
+      "at": "2026-12-22T15:29:27+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S5/gates/build-typecheck-20261214T174955Z.log",
-          "sdd/work/S5/gates/build-test-20261214T175016Z.log"
+          "sdd/work/S5/gates/build-typecheck-20261222T152353Z.log",
+          "sdd/work/S5/gates/build-test-20261222T152433Z.log"
         ],
         "coverage": 1.0,
-        "changed_files": 27
+        "changed_files": 18
       },
       "errors": []
     },
@@ -106,7 +114,18 @@
       "status": "skipped"
     },
     "review": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-22T15:46:15+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/S5/gates/review-typecheck-20261222T154111Z.log",
+          "sdd/work/S5/gates/review-test-20261222T154141Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 21
+      },
+      "errors": []
     },
     "ship": {
       "status": "pending"
@@ -115,9 +134,9 @@
   "approvals": {
     "spec": {
       "by": "Akhil",
-      "at": "2026-12-14T16:52:35+00:00",
-      "note": "Approved in chat on 2026-12-14",
-      "hash": "c1abf9ca26188859"
+      "at": "2026-12-22T15:10:09+00:00",
+      "note": "Approved the rules for the ten findings of the review (BR-4, BR-10, REQ-4, EC-5, EC-8, EC-13, EC-14, NFR-2, AC-20 to AC-27) on 2026-12-22.",
+      "hash": "9f431502c1fa6cda"
     }
   },
   "allow_green": {
@@ -128,15 +147,27 @@
     "AC-8": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
     "AC-9": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
     "AC-10": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
-    "AC-11": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23"
+    "AC-11": "Behaviour already exists in main. Akhil accepted it on 2026-12-14: Yes, accept all 23",
+    "AC-3": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them",
+    "AC-6": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them",
+    "AC-7": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them",
+    "AC-12": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them",
+    "AC-13": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them",
+    "AC-14": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them",
+    "AC-15": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them",
+    "AC-16": "Built earlier and on main; its tests stay as they are. Akhil allowed it on 2026-12-22: Yes, record them",
+    "AC-17": "Built earlier and on main; its test stays as it is. Akhil allowed it on 2026-12-22: Yes, record it",
+    "AC-18": "Built earlier on 2026-12-22, after its tests had failed first; the rules were reopened for other changes. Akhil allowed it on 2026-12-22: Yes, record them",
+    "AC-19": "Built earlier on 2026-12-22, after its tests had failed first; the rules were reopened for other changes. Akhil allowed it on 2026-12-22: Yes, record them"
   },
   "accepted_scope": {},
   "test_hashes": {
-    "tests/copilot-actions.test.ts": "12e8494ca26712fa",
-    "tests/queue-copilot.test.ts": "f71c3d5ee2934229",
+    "tests/copilot-actions.test.ts": "63b45a6aba935019",
+    "tests/queue-copilot.test.ts": "26fa570c588bab35",
     "tests/real-providers.test.ts": "8094c9bec96b6ce4",
-    "tests/s5-s6-rules.test.ts": "23e082c9e46b5fb1"
+    "tests/s5-review.test.ts": "467657f2737c1f34",
+    "tests/s5-s6-rules.test.ts": "2ae6567775b80720",
+    "tests/webhook-alerts.test.ts": "ac2f9a248aa32cb6"
   },
-  "updated_at": "2026-12-21T08:50:38+00:00",
-  "accepted_test_changes": "Three changes to frozen tests, each kept: (1) copilot-actions.test.ts, the S6.AC-9 reschedule test booked Avery 3 days ahead and clashed with a sample interview on Fridays; it now books 7 days ahead (80853b4, PR 7). (2) queue-copilot.test.ts, Suhas's change on 2026-12-15 (51f11e5): the AC-19 test expects a merge to be refused with 409 INC_CAND_010, because S3 BR-9 refuses to merge people with interviews; checked in PR 6. (3) Akhil's commit 580b792 on 2026-12-14, 54 minutes after S5's tests were frozen, changed queue-copilot.test.ts and s5-s6-rules.test.ts; the frozen version is not in git. Akhil accepted all three on 2026-12-21: Record all three."
+  "updated_at": "2026-12-22T15:46:15+00:00"
 }

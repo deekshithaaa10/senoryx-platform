@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useMe } from '@/components/shell';
 import { Badge, Button, Card, Empty, Field, Load, Modal, PageHead, Tabs, useAction, useTab } from '@/components/ui';
 import { post, useApi } from '@/lib/api';
+import { taskLink } from '@/lib/queue';
 import { ago, label, when } from '@/lib/format';
 
 export default function Queue() {
@@ -18,7 +19,7 @@ export default function Queue() {
       <Tabs value={tab} onChange={setTab} tabs={[['open', 'To do'], ['mine', 'Mine', mine.data?.length], ['completed', 'Done'], ...(hiring ? [['automatic', 'Automatic'] as [string, string]] : [])]} />
       {tab === 'automatic' ? <Automatic /> : <Load from={list}>{(rows) => rows.length ? <ul className="space-y-3">{rows.map((t) => {
         const late = t.status !== 'completed' && t.due_at && new Date(t.due_at) < new Date(), own = t.claimed_by_user_id === me.id;
-        const to = t.interview_id ? [`/interviews/${t.interview_id}`, 'Open interview'] : t.candidate_id && hiring ? [`/candidates/${t.candidate_id}`, 'Open candidate'] : t.job_id && hiring ? [`/jobs/${t.job_id}`, 'Open job'] : null;
+        const to = taskLink(t, me);
         return (
           <li key={t.id}><Card>
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">

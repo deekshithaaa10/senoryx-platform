@@ -47,3 +47,25 @@ export const tone = (s?: string | null): Tone =>
 
 /** Staff can open the room from 15 minutes before the start until it ends. */
 export const canJoin = (iv: any) => iv.status === 'in_progress' || (iv.status === 'scheduled' && new Date(iv.scheduled_start_at).getTime() - Date.now() < 15 * 60_000 && new Date(iv.scheduled_end_at).getTime() + 30 * 60_000 > Date.now());
+
+/** Rupees with 2 decimals and Indian digit grouping, like "₹1,23,456.50" (S12 BR-4). `inr()` above is unchanged. */
+export const rupees = (v: number | string) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
+
+/** The Reports quick picks and how many days each covers, ending today (S12 section 3). */
+export const QUICK_PICKS = { 'Last 30 days': 30, 'Last 90 days': 90, 'Last 12 months': 365 } as const;
+const dayMs = 86_400_000;
+const shift = (d: string, days: number) => new Date(Date.parse(`${d}T00:00:00Z`) + days * dayMs).toISOString().slice(0, 10);
+/** A quick pick, or an old link's `days` (1 to 365), as India calendar days ending `today`. Anything else is the last 90 days. */
+export function quickRange(pick: string, today = isoDay()) {
+  const n = (QUICK_PICKS as Record<string, number>)[pick] ?? (/^\d+$/.test(pick) && +pick >= 1 && +pick <= 365 ? +pick : 90);
+  return { from: shift(today, 1 - n), to: today };
+}
+/** The quick pick that gives exactly these dates today, or '' for dates chosen by hand. */
+export const pickOf = (from: string, to: string, today = isoDay()) =>
+  Object.keys(QUICK_PICKS).find((p) => { const r = quickRange(p, today); return r.from === from && r.to === to; }) ?? '';
+/** The one date mistake the screen catches itself (ERR-1). The server explains the others. */
+export const rangeProblem = (from: string, to: string) => (from && to && from > to ? 'The start date must be on or before the end date.' : '');
+/** Screen names of the kinds of spending (S12 section 4). */
+export const KIND_NAMES: Record<string, string> = { llm_inference: 'AI text', ai_voice: 'AI voice', ai_avatar: 'AI avatar', videosdk_room: 'Video rooms', recording: 'Recordings', transcription: 'Transcripts', anti_spoof: 'Identity checks' };
+/** "2026-12" as "Dec 2026". */
+export const monthName = (m: string) => new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m.slice(0, 7)}-01T00:00:00Z`));

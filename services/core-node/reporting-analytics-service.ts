@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { aiUsage } from '../../packages/server-kit/ai.ts';
 import { withSystem, type Tx } from '../../packages/server-kit/db.ts';
 import { AppError, forbidden, notFound } from '../../packages/server-kit/errors.ts';
 import { csv } from '../../packages/server-kit/files.ts';
-import { HIRING, INTERVIEWERS, actor, body, db, id, platformAdmin, service, staff } from '../../packages/server-kit/http.ts';
+import { HIRING, INTERVIEWERS, actor, body, db, id, platformAdmin, service, staff, type Ctx } from '../../packages/server-kit/http.ts';
 import { alert, audit, emit } from '../../packages/server-kit/records.ts';
 import { refreshScoreboard } from '../../packages/server-kit/scoreboard.ts';
 
@@ -145,39 +146,126 @@ reporting.put('/jobs/:id/scoreboard-config', hiring, async (c) => {
   }));
 });
 
-// ---- Reports ----------------------------------------------------------------------------
+// ---- Reports (S9, dates and spending by S12) ---------------------------------------------
 const STAGES = ['applied', 'shortlisted', 'screening', 'interview', 'reviewed', 'offer', 'hired'];
-async function funnel(tx: Tx, jobId: string, days: number) {
-  const rows = await tx.q(`SELECT stage, COUNT(*)::int AS n FROM applications WHERE ($1 = '' OR job_id::text = $1) AND created_at > NOW() - $2 * INTERVAL '1 day' GROUP BY stage`, [jobId, days]);
-  const at = Object.fromEntries(rows.map((r) => [r.stage, r.n]));
-  const total = rows.reduce((t, r) => t + r.n, 0);
-  return { total, rejected: at.rejected ?? 0, withdrawn: at.withdrawn ?? 0, stages: STAGES.map((s) => ({ stage: s, now: at[s] ?? 0 })) };
-}
-const byInterviewer = (tx: Tx, days: number) => tx.q(
-  `SELECT u.full_name AS interviewer, COUNT(*)::int AS interviews, COUNT(s.id)::int AS feedback_given, ROUND(AVG(EXTRACT(EPOCH FROM s.submitted_at - i.actual_ended_at) / 3600)::numeric, 1) AS avg_hours_to_feedback, ROUND(AVG(s.overall_score), 1) AS avg_score
-     FROM interviews i JOIN users u ON u.id = i.interviewer_user_id LEFT JOIN scorecards s ON s.interview_id = i.id AND s.reviewer_user_id = u.id
-    WHERE i.status = 'completed' AND i.scheduled_start_at > NOW() - $1 * INTERVAL '1 day' GROUP BY u.id ORDER BY interviews DESC, interviewer`, [days]);
-const byWeek = (tx: Tx, days: number) => tx.q(
-  `SELECT to_char(w, 'YYYY-MM-DD') AS week, (SELECT COUNT(*)::int FROM interviews i WHERE i.status = 'completed' AND date_trunc('week', i.scheduled_start_at) = w) AS completed,
-          (SELECT COUNT(*)::int FROM interviews i WHERE i.status IN ('cancelled','no_show') AND date_trunc('week', i.scheduled_start_at) = w) AS missed
-     FROM generate_series(date_trunc('week', NOW() - ($1 - 1) * INTERVAL '1 day'), date_trunc('week', NOW()), INTERVAL '1 week') w ORDER BY w`, [Math.min(days, 84)]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** India calendar days, both included (S12 section 4). `days` is how many there are. */
+interface Range { from: string; to: string; days: number }
+// The range runs from 00:00 India time on `from` (included) to 00:00 India time on the day after `to` (excluded).
+const IN_RANGE = (col: string, from: string, to: string) =>
+  `${col} >= (${from}::date::timestamp AT TIME ZONE 'Asia/Kolkata') AND ${col} < ((${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')`;
+
+/** A day that exists, written YYYY-MM-DD, as a day number; NaN when it is not one. */
+const dayNo = (v: string) => {
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN;
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === v ? ms / 86_400_000 : NaN;
+};
+const isoOf = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10);
+const indiaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 const daysOf = (v?: string) => z.coerce.number().int().min(1).max(365).catch(90).parse(v);
 
+/** The chosen dates (ERR-1). Without `from` and `to`, the `days` calendar days ending today in India time (EC-1). */
+function rangeOf(c: Ctx): Range {
+  const from = c.req.query('from') ?? '', to = c.req.query('to') ?? '';
+  if (!from && !to) {
+    const days = daysOf(c.req.query('days')), end = dayNo(indiaToday());
+    return { from: isoOf(end - days + 1), to: isoOf(end), days };
+  }
+  if ((from && Number.isNaN(dayNo(from))) || (to && Number.isNaN(dayNo(to)))) throw new AppError('INC_SYS_001', 'Write dates as YYYY-MM-DD.');
+  if (!from || !to) throw new AppError('INC_SYS_001', 'Give both a start and an end date.');
+  const days = dayNo(to) - dayNo(from) + 1;
+  if (days < 1) throw new AppError('INC_SYS_001', 'The start date must be on or before the end date.');
+  if (days > 366) throw new AppError('INC_SYS_001', 'Choose at most 366 days.');
+  return { from, to, days };
+}
+/** Weeks for 92 days or fewer, otherwise months (REQ-2). */
+const groupOf = (r: Range) => (r.days <= 92 ? 'week' : 'month');
+
+/** The chosen job, '' for all jobs. Only a live job of the caller's organization (ERR-3). */
+async function jobOf(c: Ctx, tx: Tx) {
+  const v = c.req.query('job_id') ?? '';
+  if (!v) return '';
+  if (!UUID.test(v)) throw new AppError('INC_SYS_001', 'Choose a job from the list.');
+  if (!(await tx.one('SELECT id FROM jobs WHERE id = $1 AND deleted_at IS NULL', [v]))) throw new AppError('INC_JOB_001');
+  return v;
+}
+
+async function funnel(tx: Tx, jobId: string, r: Range) {
+  const rows = await tx.q(`SELECT stage, COUNT(*)::int AS n FROM applications WHERE ($1 = '' OR job_id::text = $1) AND ${IN_RANGE('created_at', '$2', '$3')} GROUP BY stage`, [jobId, r.from, r.to]);
+  const at = Object.fromEntries(rows.map((x) => [x.stage, x.n]));
+  const total = rows.reduce((t, x) => t + x.n, 0);
+  return { total, rejected: at.rejected ?? 0, withdrawn: at.withdrawn ?? 0, stages: STAGES.map((s) => ({ stage: s, now: at[s] ?? 0 })) };
+}
+const byInterviewer = (tx: Tx, r: Range) => tx.q(
+  `SELECT u.full_name AS interviewer, COUNT(*)::int AS interviews, COUNT(s.id)::int AS feedback_given, ROUND(AVG(EXTRACT(EPOCH FROM s.submitted_at - i.actual_ended_at) / 3600)::numeric, 1) AS avg_hours_to_feedback, ROUND(AVG(s.overall_score), 1) AS avg_score
+     FROM interviews i JOIN users u ON u.id = i.interviewer_user_id LEFT JOIN scorecards s ON s.interview_id = i.id AND s.reviewer_user_id = u.id
+    WHERE i.status = 'completed' AND ${IN_RANGE('i.scheduled_start_at', '$1', '$2')} GROUP BY u.id ORDER BY interviews DESC, interviewer`, [r.from, r.to]);
+/** Every week (from Monday) or month of the range in India time, with zeros when empty. All jobs. */
+const periods = (tx: Tx, r: Range) => tx.q(
+  `WITH p AS (SELECT g::date AS start FROM generate_series(date_trunc($3::text, $1::date::timestamp), date_trunc($3::text, $2::date::timestamp), ('1 ' || $3::text)::interval) g),
+        i AS (SELECT date_trunc($3::text, scheduled_start_at AT TIME ZONE 'Asia/Kolkata')::date AS start,
+                     COUNT(*) FILTER (WHERE status = 'completed')::int AS completed, COUNT(*) FILTER (WHERE status IN ('cancelled','no_show'))::int AS missed
+                FROM interviews WHERE ${IN_RANGE('scheduled_start_at', '$1', '$2')} GROUP BY 1)
+   SELECT to_char(p.start, 'YYYY-MM-DD') AS start, COALESCE(i.completed, 0)::int AS completed, COALESCE(i.missed, 0)::int AS missed FROM p LEFT JOIN i USING (start) ORDER BY p.start`,
+  [r.from, r.to, groupOf(r)]);
+
 reporting.get('/reports/summary', hiring, async (c) => {
-  const days = daysOf(c.req.query('days'));
-  return c.json(await db(c, async (tx) => ({ funnel: await funnel(tx, c.req.query('job_id') ?? '', days), interviewers: await byInterviewer(tx, days), weeks: await byWeek(tx, days) })));
+  const r = rangeOf(c);
+  return c.json(await db(c, async (tx) => {
+    const job = await jobOf(c, tx);
+    return { range: { from: r.from, to: r.to, group: groupOf(r) }, funnel: await funnel(tx, job, r), interviewers: await byInterviewer(tx, r), periods: await periods(tx, r) };
+  }));
 });
 
+/** Spending comes only from Akhil's aiUsage (S6 AC-29); Reports never reads his table. Org admins only (BR-2). */
+reporting.get('/reports/usage', staff('org_admin'), async (c) => {
+  const r = rangeOf(c);
+  return c.json({ range: { from: r.from, to: r.to }, ...(await aiUsage({ tenantId: actor(c).tenantId, from: r.from, to: r.to })) });
+});
+
+const KINDS: Record<string, string> = { llm_inference: 'AI text', ai_voice: 'AI voice', ai_avatar: 'AI avatar', videosdk_room: 'Video rooms', recording: 'Recordings', transcription: 'Transcripts', anti_spoof: 'Identity checks' };
+const longDay = (d: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+const monthName = (m: string) => new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-01T00:00:00Z`));
+
 reporting.get('/reports/export', hiring, async (c) => {
-  const type = z.enum(['scorecards', 'funnel', 'interviewers', 'candidates']).parse(c.req.query('type'));
-  const days = daysOf(c.req.query('days'));
+  const type = z.enum(['scorecards', 'candidates', 'funnel', 'interviewers', 'usage']).parse(c.req.query('type'));
+  const a = actor(c);
+  if (type === 'usage' && a.role !== 'org_admin') throw forbidden();
+  const r = rangeOf(c);
+  // Read before the transaction below: aiUsage runs its own query.
+  const spend = type === 'usage' ? await aiUsage({ tenantId: a.tenantId, from: r.from, to: r.to }) : null;
   const out = await db(c, async (tx) => {
-    await audit(tx, actor(c), { type: 'report', id: actor(c).tenantId, action: 'exported', summary: `Exported the ${type} report` });
-    if (type === 'funnel') return csv(['Stage', 'Candidates'], [...(await funnel(tx, '', days)).stages.map((s) => [s.stage, s.now])]);
-    if (type === 'interviewers') return csv(['Interviewer', 'Interviews', 'Feedback given', 'Average hours to feedback', 'Average score'], (await byInterviewer(tx, days)).map((r) => [r.interviewer, r.interviews, r.feedback_given, r.avg_hours_to_feedback, r.avg_score]));
-    if (type === 'candidates') return csv(['Name', 'Email', 'Phone', 'Job', 'Stage', 'Match score'], (await tx.q(`SELECT c.full_name, c.email, c.phone_e164, j.title, a.stage, a.ai_match_score FROM candidates c LEFT JOIN applications a ON a.candidate_id = c.id LEFT JOIN jobs j ON j.id = a.job_id WHERE c.deleted_at IS NULL AND c.erased_at IS NULL ORDER BY c.full_name`)).map((r) => [r.full_name, r.email, r.phone_e164, r.title, r.stage, r.ai_match_score]));
-    return csv(['Candidate', 'Job', 'Round', 'Interviewer', 'Score', 'Recommendation', 'Decided by', 'Strengths', 'Areas to develop', 'Submitted'],
-      (await tx.q(`${CARD} ORDER BY s.submitted_at DESC`)).map((s) => [s.candidate, s.job, s.round, s.reviewer, s.overall_score, s.recommendation, s.decided_by, s.strengths, s.areas_to_develop, s.submitted_at]));
+    const job = await jobOf(c, tx);
+    const file = await (async () => {
+      if (type === 'funnel') {
+        const f = await funnel(tx, job, r);
+        return csv(['Stage', 'Candidates'], [...f.stages.map((s) => [s.stage, s.now]), ['rejected', f.rejected], ['withdrawn', f.withdrawn], ['Total', f.total]]);
+      }
+      if (type === 'interviewers') return csv(['Interviewer', 'Interviews', 'Feedback given', 'Average hours to feedback', 'Average score'], (await byInterviewer(tx, r)).map((x) => [x.interviewer, x.interviews, x.feedback_given, x.avg_hours_to_feedback, x.avg_score]));
+      if (type === 'candidates') {
+        const rows = job
+          ? await tx.q(`SELECT c.full_name, c.email, c.phone_e164, j.title, a.stage, a.ai_match_score FROM applications a JOIN candidates c ON c.id = a.candidate_id JOIN jobs j ON j.id = a.job_id
+                         WHERE a.job_id = $1 AND ${IN_RANGE('a.created_at', '$2', '$3')} AND c.deleted_at IS NULL AND c.erased_at IS NULL ORDER BY c.full_name`, [job, r.from, r.to])
+          : await tx.q(`SELECT c.full_name, c.email, c.phone_e164, j.title, a.stage, a.ai_match_score FROM candidates c LEFT JOIN applications a ON a.candidate_id = c.id LEFT JOIN jobs j ON j.id = a.job_id
+                         WHERE c.deleted_at IS NULL AND c.erased_at IS NULL AND ${IN_RANGE('c.created_at', '$1', '$2')} ORDER BY c.full_name`, [r.from, r.to]);
+        return csv(['Name', 'Email', 'Phone', 'Job', 'Stage', 'Match score'], rows.map((x) => [x.full_name, x.email, x.phone_e164, x.title, x.stage, x.ai_match_score]));
+      }
+      if (type === 'usage') {
+        const n = spend!.unpriced_records;
+        return csv(['Month', 'Kind', 'Amount (INR)'], [
+          ...spend!.months.flatMap((m) => m.kinds.map((k) => [monthName(m.month), KINDS[k.kind] ?? k.kind, k.inr])),
+          ['Total', '', spend!.total_inr], ...(n ? [['Not priced', '', `${n} ${n === 1 ? 'record' : 'records'}`]] : []),
+        ]);
+      }
+      return csv(['Candidate', 'Job', 'Round', 'Interviewer', 'Score', 'Recommendation', 'Decided by', 'Strengths', 'Areas to develop', 'Submitted'],
+        (await tx.q(`${CARD} WHERE ($1 = '' OR s.job_id::text = $1) AND ${IN_RANGE('s.submitted_at', '$2', '$3')} ORDER BY s.submitted_at DESC`, [job, r.from, r.to]))
+          .map((s) => [s.candidate, s.job, s.round, s.reviewer, s.overall_score, s.recommendation, s.decided_by, s.strengths, s.areas_to_develop, s.submitted_at]));
+    })();
+    await audit(tx, a, { type: 'report', id: a.tenantId, action: 'exported', summary: `Exported the ${type} report as CSV, ${longDay(r.from)} to ${longDay(r.to)}` });
+    return file;
   });
-  return c.body('﻿' + out, 200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${type}.csv"` });
+  return c.body('﻿' + out, 200, {
+    'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${type}-${r.from}-to-${r.to}.csv"`,
+    'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff',
+  });
 });

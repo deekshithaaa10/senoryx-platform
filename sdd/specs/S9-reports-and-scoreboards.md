@@ -111,3 +111,4 @@ Recruiters and org admins compare candidates for a job and read the evidence beh
 ## 13. Change log
 - 2026-12-02: split out of S4. Added the Reports screen, weights, export and access rules.
 - 2026-12-18: added BR-4 and AC-7 after bug B1: reports use the round's pass mark, and the AI screening weight is called "AI interview".
+- 2026-12-21: the date filter on Reports (the Numbers tab and every download, including the scorecards CSV) is covered by S12, agreed by Deekshitha. S9 had no date filter written in it, so nothing here changes.

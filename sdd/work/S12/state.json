@@ -1,0 +1,119 @@
+{
+  "id": "S12",
+  "type": "story",
+  "title": "Reports numbers, usage cost, PDF and date filter",
+  "ai": false,
+  "parent": "E1",
+  "children": [],
+  "related": null,
+  "escaped": false,
+  "found_in_release": null,
+  "doc": "sdd/specs/S12-reports-numbers-usage-cost-pdf-and-date-filter.md",
+  "created_at": "2026-12-21T06:22:54+00:00",
+  "stages": {
+    "spec": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-21T06:56:01+00:00",
+      "evidence": {
+        "acs": 13,
+        "requirements": 21,
+        "spec_hash": "63f8f06b5f7dd93b"
+      },
+      "errors": []
+    },
+    "critique": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-21T06:56:02+00:00",
+      "evidence": {
+        "acs": 13,
+        "requirements": 21,
+        "spec_hash": "63f8f06b5f7dd93b",
+        "findings": 23,
+        "by_severity": {
+          "high": 4,
+          "medium": 10,
+          "low": 9
+        }
+      },
+      "errors": []
+    },
+    "approve_spec": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-21T10:26:33+00:00",
+      "evidence": {},
+      "errors": []
+    },
+    "plan": {
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-21T10:28:55+00:00",
+      "evidence": {
+        "files_in_scope": [
+          "services/core-node/reporting-analytics-service.ts",
+          "apps/web/app/(app)/reports/page.tsx",
+          "apps/web/lib/format.ts"
+        ]
+      },
+      "errors": []
+    },
+    "tests": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-21T10:48:24+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/S12/gates/tests-test-20261221T104145Z.log"
+        ],
+        "coverage": 1.0,
+        "tagged_test_files": [
+          "tests/s12-report-dates.test.ts",
+          "tests/s12-reports-speed.test.ts",
+          "tests/s12-reports.test.ts"
+        ]
+      },
+      "errors": []
+    },
+    "build": {
+      "status": "passed",
+      "attempts": 2,
+      "at": "2026-12-22T10:25:56+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/S12/gates/build-typecheck-20261222T102439Z.log",
+          "sdd/work/S12/gates/build-test-20261222T102452Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 16
+      },
+      "errors": []
+    },
+    "eval": {
+      "status": "skipped"
+    },
+    "review": {
+      "status": "pending"
+    },
+    "ship": {
+      "status": "pending"
+    }
+  },
+  "approvals": {
+    "spec": {
+      "by": "Suhasvarma2003",
+      "at": "2026-12-21T10:26:33+00:00",
+      "note": "",
+      "hash": "5db889a1a5ec717c"
+    }
+  },
+  "allow_green": {},
+  "accepted_scope": {},
+  "test_hashes": {
+    "tests/s12-report-dates.test.ts": "417f2061dae2263f",
+    "tests/s12-reports-speed.test.ts": "b4beb1c9dbbd6474",
+    "tests/s12-reports.test.ts": "e85c398e7d398993"
+  },
+  "updated_at": "2026-12-22T10:25:56+00:00"
+}

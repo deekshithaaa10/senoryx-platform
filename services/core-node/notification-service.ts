@@ -60,7 +60,7 @@ const newerInvitation = (tx: Tx, d: any) => tx.one(
  * transaction is over, so an erasure waits for it. Take this lock before any other, as an erasure does.
  */
 export const holdCandidate = (tx: Tx, about: string | null) => tx.one(
-  `SELECT id, erased_at FROM candidates WHERE id IN (SELECT $1::uuid UNION SELECT candidate_id FROM interviews WHERE id = $1 UNION SELECT candidate_id FROM scorecards WHERE id = $1) FOR SHARE`, [about]);
+  `SELECT id, full_name, erased_at FROM candidates WHERE id IN (SELECT $1::uuid UNION SELECT candidate_id FROM interviews WHERE id = $1 UNION SELECT candidate_id FROM scorecards WHERE id = $1) FOR SHARE`, [about]);
 
 /** Retrying an invitation makes a new private link, because the old one was never stored. */
 notifications.post('/notification-deliveries/:id/retry', hiring, async (c) => {

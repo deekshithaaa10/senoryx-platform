@@ -79,11 +79,13 @@ interface Past { id: string; tool: string | null; status: string; message: strin
 const CONFIRM_SECONDS = 15 * 60, ANSWER_SECONDS = 60 * 60, LOST_SECONDS = 2 * 60, HOURLY = 120;
 /** The longest a person waits for an answer, or for the message that AI took too long. It covers every AI call of a request (S6 NFR-1, EC-10). */
 const AI_WAIT_MS = 8000;
-/** The last messages of this chat, newest first. */
+/** The last messages of this chat, newest first. The oldest of them is read only to know what the one after it answered. */
+const PAST = 12;
 const pastOf = (c: Ctx, session: string) => db(c, (tx) => tx.q<Past>(
   `SELECT id, tool_called AS tool, execution_status AS status, prompt_text AS message, EXTRACT(EPOCH FROM NOW() - created_at)::float AS seconds, context_json AS context
-     FROM copilot_actions WHERE session_id = $1 ORDER BY created_at DESC LIMIT 12`, [session]));
+     FROM copilot_actions WHERE session_id = $1 ORDER BY created_at DESC LIMIT ${PAST}`, [session]));
 
+/** The panel has the same two lines in copilot-lost.ts. */
 const YES = /^(?:yes|yep|yeah|sure|ok|okay|confirm|confirmed|do it|go ahead|please do|yes,? (?:please|do it|go ahead|confirm|thanks))[.! ]*$/i;
 const NO = /^(?:no|nope|stop|don'?t|do not|never ?mind|forget it|leave it|no,? (?:thanks|thank you|leave it|don'?t|stop|never ?mind))[.! ]*$/i;
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -133,13 +135,16 @@ copilot.post('/copilot/execute', copilotUser, (c) => withAiTime(AI_WAIT_MS, asyn
   const unanswered = async (err: unknown, by: string | null = null): Promise<never> => {
     if (!(err instanceof AppError) || (err.code !== 'INC_AI_001' && err.code !== 'INC_AI_002')) throw err;
     const text = aiTimeIsUp() ? 'AI took too long to answer.' : err.code === 'INC_AI_001' ? err.message : 'AI is not answering right now. Try again in a minute.';
-    await db(c, (tx) => tx.q(
-      `INSERT INTO copilot_actions (tenant_id, session_id, user_id, prompt_text, resolved_intent, tool_called, execution_status, response_summary, context_json, trace_id) VALUES ($1,$2,$3,$4,$5,$6,'failed',$7,$8,$9)`,
+    const row = await db(c, (tx) => tx.one(
+      `INSERT INTO copilot_actions (tenant_id, session_id, user_id, prompt_text, resolved_intent, tool_called, execution_status, response_summary, context_json, trace_id) VALUES ($1,$2,$3,$4,$5,$6,'failed',$7,$8,$9) RETURNING id`,
       [a.tenantId, session, a.id, b.message, by ?? 'none', by, text, JSON.stringify({ args: {}, unanswered: true }), traceId()]));
     log('warn', 'copilot_command', { 'innoclique.tenant_id': a.tenantId, 'innoclique.agent_name': 'copilot', tool: by ?? 'none', status: 'failed', ms: Math.round(performance.now() - started) });
-    throw new AppError('INC_AI_001', text);
+    // With its id, the panel does not mistake it for a later request in the same words (EC-12).
+    throw new AppError('INC_AI_001', text, { action_id: row!.id });
   };
   let ai: Awaited<ReturnType<typeof aiComplete>> | null = null, want: Intent;
+  /** A button that was chosen counts as the name on it, and what was typed as it is (NFR-4). */
+  const said = (message: string) => { const x = past.flatMap((p) => p.context?.choices ?? []).find((k) => sameText(k.label, message)); return x ? Object.values(x.args).map((v) => unpin(v ?? '')).join(', ') : message; };
   const plain = yes || no, chosen = asked && open?.choices?.find((x) => sameText(x.label, b.message));
   // A bare yes or no answers no question that asks for a detail, so the model has nothing to work out.
   if (plain && !chosen) want = { tool: 'none', args: {}, continues: false, also: [] };
@@ -148,9 +153,9 @@ copilot.post('/copilot/execute', copilotUser, (c) => withAiTime(AI_WAIT_MS, asyn
     const lastList = past.find((p) => p.context?.shown?.length)?.context?.shown ?? [];
     ai = await aiComplete({
       tenantId: a.tenantId, prompt: 'copilot', variables: {
-        command: b.message, role, now: new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(now), tools: toolList,
+        command: said(b.message), role, now: new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(now), tools: toolList,
         // What the person typed and which tool it became. Text from resumes is never sent here, so it cannot steer the model.
-        earlier: past.filter((p) => !p.context?.unanswered).slice(0, 6).reverse().map((p) => `"${p.message.slice(0, 300)}" -> ${p.tool ?? 'none'}`).join('\n'),
+        earlier: past.slice(0, PAST - 1).filter((p) => !p.context?.unanswered).slice(0, 6).reverse().map((p) => `"${said(p.message).slice(0, 300)}" -> ${p.tool ?? 'none'}`).join('\n'),
         last_list: lastList.map((x, i) => `${i + 1}. ${x.type === 'work_queue' ? 'task' : x.type}: ${x.name}`).join('\n'),
         unfinished: open ? JSON.stringify({ tool: open.tool, args: Object.fromEntries(Object.entries(open.args).map(([k, v]) => [k, unpin(v ?? '')])), missing: waiting ? 'nothing, it waits for a yes' : open.need, question: waiting ? undefined : open.question }) : '',
       },
@@ -185,8 +190,8 @@ copilot.post('/copilot/execute', copilotUser, (c) => withAiTime(AI_WAIT_MS, asyn
   };
   const refuse = async () => {
     const text = `${role} accounts cannot do this, so Copilot cannot do it for you. Ask a recruiter or an admin.`;
-    await finish('rejected_rbac', { text });
-    throw new AppError('INC_AI_003', text);
+    const { action_id } = await finish('rejected_rbac', { text });
+    throw new AppError('INC_AI_003', text, { action_id });
   };
 
   if (!tool && asked && no) return c.json(await finish('not_done', { text: 'Okay, I left that. Nothing was changed.' }));
@@ -201,7 +206,9 @@ copilot.post('/copilot/execute', copilotUser, (c) => withAiTime(AI_WAIT_MS, asyn
   if (goesOn) for (const [k, others] of Object.entries(tool.resets ?? {})) if (want.args[k] && open.args[k]) for (const o of others) if (!want.args[o]) delete args[o];
   const about: Memory['about'] = {};
   for (const p of [...past].reverse()) Object.assign(about, p.context?.about);
-  const call: Call = { actor: a, now, api: caller(c, b.channel), memory: { about, lists: past.flatMap((p) => (p.context?.shown?.length ? [p.context.shown] : [])) } };
+  const tasksIn = (p: Past) => (p.context?.shown ?? []).filter((x) => x.type === 'work_queue').length;
+  const lastTask = past.find((p) => p.context?.about?.work_queue || tasksIn(p) > 1);
+  const call: Call = { actor: a, now, api: caller(c, b.channel), memory: { about, task: lastTask && (tasksIn(lastTask) > 1 ? null : lastTask.context!.about!.work_queue), lists: past.flatMap((p) => (p.context?.shown?.length ? [p.context.shown] : [])) } };
 
   // Several things to look at fit in one answer. Changes are done one at a time, each with its own yes.
   const also = want.also.flatMap((x) => { const t = TOOLS.find((y) => y.name === x.tool)!; return (t.roles as string[]).includes(a.role) ? [{ ...x, tool: t }] : []; }).slice(0, 3);

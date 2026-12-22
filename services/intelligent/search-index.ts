@@ -20,12 +20,58 @@ const SOURCE: Record<Kind, string> = {
      FROM jobs j WHERE j.deleted_at IS NULL`,
 };
 
-const withoutContacts = (text: string) => text.replace(/[\w.+-]+@[\w-]+\.[\w.]+|\+?\(?\d[\d\s().-]{8,}\d/g, ' ').replace(/\s+/g, ' ').trim();
-/** A name or address adds nothing to a skills search, so it is taken out before the text goes to any AI model. */
+/** Part of every resume's stamp. A new value builds them all again, 25 at a time. */
+const NAME_RULES = 'names-2';
+const withoutEmails = (text: string) => text.replace(/[\p{L}\p{M}\p{N}_.+@-]+/gu, (run) => (/[^@]@[^@.]+\.[^@]/.test(run) ? ' ' : run));
+const withoutContacts = (text: string) => withoutEmails(text).replace(/\+?\(?\d[\d\s().-]{8,}\d/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Two letters of an Indian script can be held together by a mark that is no letter itself.
+const LETTER = '[\\p{L}\\p{M}\\u200c\\u200d]', WORD = new RegExp(`${LETTER}+`, 'gu'), JOIN = /^[ \t\u00a0._'’ʼ-]{1,3}$/;
+const plainly = (s: string) => s.replace(/[\u200c\u200d]/g, '').toLowerCase();
+const oneOf = (words: string[]) => `(?:${[...words].sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`;
+
+/** Whether a word is made of parts of the name and nothing else: 2 with a part of two letters or more, 1 with single letters only, 0 when it is another word. */
+function madeOf(word: string, parts: string[], longest: number) {
+  if (word.length > longest) return 0;
+  const best: number[] = [1];
+  for (let i = 0; i < word.length; i++) if (best[i]) for (const p of parts) if (word.startsWith(p, i)) best[i + p.length] = Math.max(best[i + p.length] ?? 0, best[i], [...p].length > 1 ? 2 : 1);
+  return best[word.length] ?? 0;
+}
+/**
+ * A name or address adds nothing to a skills search, so it is taken out before the text goes to any AI model (NFR-4).
+ * Names go as whole words, so "Developer" stays for someone called Dev. Parts written together, as in "devpatel" or
+ * "Dev_Patel_CV.pdf", go as well. A single letter goes only next to another part of the name. The text is read once from
+ * start to end, because people upload long and strange ones.
+ */
 function anonymous(text: string, r: any) {
-  const words = [r.email, r.phone, r.phone?.replace(/^\+\d{2}/, ''), r.full_name, ...(r.full_name?.split(/\s+/) ?? [])].filter((w) => w && w.length > 2);
-  const out = words.length ? text.replace(new RegExp(words.map((w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi'), ' ') : text;
-  return withoutContacts(out);
+  const parts = [...new Set((plainly((r.full_name ?? '').normalize('NFC')).match(WORD) ?? []) as string[])], long = parts.filter((p) => [...p].length > 2);
+  const contacts = [r.email, r.phone, r.phone?.replace(/^\+\d{2}/, '')].filter(Boolean);
+  let t = text.normalize('NFC');
+  if (contacts.length) t = t.replace(new RegExp(oneOf(contacts), 'giu'), ' ');
+  t = withoutEmails(t); // before the names, which an address can hold
+  if (long.length > 1) {
+    // Two different parts, so that "human management" stays for someone called Man. Joined by a sign they are whole words, and
+    // so is "Patel" in "Dev_PatelCV", but not "Dev" in "Patel_Developer".
+    const two = (join: string) => `(?:${long.map((p) => `${oneOf([p])}${join}${oneOf(long.filter((x) => x !== p))}`).join('|')})`;
+    const small = /\p{Ll}/u, big = /\p{Lu}/u, letter = new RegExp(LETTER, 'u');
+    t = t.replace(new RegExp(`${two('')}${oneOf(long)}*`, 'giu'), ' ').replace(new RegExp(two('[._-]'), 'giu'), (found, at: number, all: string) => {
+      const before = all[at - 1] ?? ' ', after = all[at + found.length] ?? ' ';
+      return (!letter.test(before) || (small.test(before) && big.test(found[0]))) && (!letter.test(after) || (small.test(found.at(-1)!) && big.test(after))) ? ' ' : found;
+    });
+  }
+  const longest = parts.join('').length, out: string[] = [];
+  let kept = 0, run: { from: number; to: number; name: boolean } | undefined;
+  const close = () => { if (run?.name) { out.push(t.slice(kept, run.from), ' '); kept = run.to; } run = undefined; };
+  for (const m of t.matchAll(WORD)) {
+    const to = m.index + m[0].length;
+    let made = madeOf(plainly(m[0]), parts, longest);
+    // The letter in "C++", "C/C++", "R&D" or "K8s" is no initial.
+    if (made === 1 && (/[+#&/\p{N}]/u.test(t[to] ?? '') || /[&\p{N}]/u.test(t[m.index - 1] ?? ''))) made = 0;
+    if (run && !(made && JOIN.test(t.slice(run.to, m.index)))) close();
+    if (made) run = { from: run?.from ?? m.index, to, name: made === 2 || Boolean(run?.name) };
+  }
+  close();
+  return withoutContacts(out.join('') + t.slice(kept));
 }
 /** Pieces of about 900 characters, cut at a space, each repeating the last few words of the one before. */
 function pieces(text: string) {
@@ -80,7 +126,7 @@ export async function indexSweep() {
   if (!model) return 0;
   let n = 0;
   for (const t of tenants) for (const kind of ['resume', 'jd'] as const) {
-    try { n += await withTrace(null, () => indexTenant(t.id, kind, model), 'background_job'); }
+    try { n += await withTrace(null, () => indexTenant(t.id, kind, kind === 'resume' ? `${model}|${NAME_RULES}` : model), 'background_job'); }
     catch (err: any) { log('warn', 'index_failed', { 'innoclique.tenant_id': t.id, kind, message: err.message }); }
   }
   return n;

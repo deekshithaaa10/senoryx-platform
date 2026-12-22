@@ -197,11 +197,8 @@ connectAi(answerPrompt);
 /** The India calendar months from the month of `from` to the month of `to`, like "2026-11". */
 function monthsBetween(from: string, to: string) {
   const out: string[] = [];
-  let y = Number(from.slice(0, 4)), m = Number(from.slice(5, 7));
-  for (let month = from.slice(0, 7); month <= to.slice(0, 7); month = `${y}-${String(m).padStart(2, '0')}`) {
-    out.push(month);
-    if (++m > 12) { m = 1; y++; }
-  }
+  const count = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1;
+  for (let n = count(from); n <= count(to); n++) out.push(`${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`);
   return out;
 }
 

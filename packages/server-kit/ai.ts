@@ -79,6 +79,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function dayNumber(value: unknown, name: string) {
   const ms = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T00:00:00Z`) : NaN;
   if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== value) throw new AppError('INC_SYS_001', `Give ${name} as a day that exists, written like 2026-11-30.`);
+  if ((value as string) < '2000-01-01' || (value as string) > '2100-12-31') throw new AppError('INC_SYS_001', `Give ${name} as a day in the years 2000 to 2100.`);
   return ms / 86_400_000;
 }
 

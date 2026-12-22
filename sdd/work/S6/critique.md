@@ -510,3 +510,113 @@ critiqued: 2026-12-21
 - Status: resolved
 - Resolution: Akhil chose "apply all six" on 2026-12-21. BR-14 says the kinds of a month, and the months of the range, can differ from their total by a few paise.
 - Accepted by:
+
+### F-51 [high] The new answer of BR-8 drops the sentence that a frozen test looks for
+- Category: conflict_with_current_behaviour
+- Where: BR-8, AC-33
+- Problem: a recruiter who writes "Delete Sam Dsouza" would only read who can do it, so the test for "I leave that to you" fails.
+- Evidence: tests/queue-copilot.test.ts:668
+- Suggested fix: start every such answer with "I leave that to you."
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. BR-8 and AC-33 start the answer with "I leave that to you." BR-8 also names the two topics that count, and says that taking a candidate off a job is neither.
+- Accepted by:
+
+### F-52 [high] A resume without `expires_at` would never be due
+- Category: conflict_with_current_behaviour
+- Where: REQ-4, AC-35
+- Problem: the column may be empty, and the frozen test of AC-25 uses such a row.
+- Evidence: tests/s5-s6-rules.test.ts:358; db/migrations/001_initial_schema.sql:311
+- Suggested fix: fall back to `retention_days` after the upload.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. REQ-4 has the fallback. It also says that the watchdog records the email once as `skipped_policy`.
+- Accepted by:
+
+### F-53 [high] "8 to 10 pm" would be saved as 08:00 to 22:00
+- Category: missing_edge_case
+- Where: BR-15, AC-30
+- Problem: "pm" is said once for both ends, and this action has no yes. The list of joining words was missing too.
+- Evidence: services/intelligent/stand-in.ts gives start "8" and end "10 pm"; readTime("8") is 08:00
+- Suggested fix: the start takes the "am" or "pm" of the end when that keeps it before the end; list the joining words.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. BR-15 Times and Free times say both, and AC-30 tests three ranges.
+- Accepted by:
+
+### F-54 [high] "Next Friday" and "next week Friday" had no meaning
+- Category: ambiguity
+- Where: BR-15, AC-30
+- Problem: both can be read as 25 December or 1 January, and "last Friday" was read as a day to come.
+- Evidence: tests/queue-copilot.test.ts:706; readDay() gives 2026-12-25 for all of them
+- Suggested fix: "next" before a weekday means the next one that is not today, as now; "next week Friday" is the week after this one; other words are asked about.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. BR-15 Days says so, and AC-30 has each case.
+- Accepted by:
+
+### F-55 [high] Periods over a year, and "this month", were not defined
+- Category: ambiguity
+- Where: BR-15, AC-30
+- Problem: reports go back 365 days, so "last two years" would be replaced by one year without a word.
+- Evidence: services/core-node/reporting-analytics-service.ts:164; sdd/evals/innoclique-copilot-v2/cases.jsonl (v2-060)
+- Suggested fix: list the words that may stand before a unit, and ask above 365 days.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. BR-15 Periods has the list, "this month" and the limit, and AC-30 tests them.
+- Accepted by:
+
+### F-56 [high] The draft of the rule for names spoke of whole words only
+- Category: contradiction
+- Where: NFR-4, AC-36
+- Problem: the draft did not say what a word is in a link, in a file name or in Devanagari, and what happens to existing entries.
+- Evidence: services/intelligent/search-index.ts:16 and :26
+- Suggested fix: name joined parts and all scripts in the rule, and build existing entries again once.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. NFR-4 and AC-36 say all three.
+- Accepted by:
+
+### F-57 [high] A lost answer was covered only for yes and no
+- Category: missing_edge_case
+- Where: EC-12, AC-32
+- Problem: "Mark my task as done" and "Create a task" change something without a yes, so a repeated message makes a second change. The panel also cannot tell a typed yes from another message.
+- Evidence: apps/web/components/copilot.tsx:53; section 4, the rows with "No"
+- Suggested fix: cover every message.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. EC-12 covers every message, and AC-32 has a lost "Mark my task as done".
+- Accepted by:
+
+### F-58 [high] AC-30 could not be set up as written
+- Category: testability
+- Where: AC-30
+- Problem: the free times overlap for one interviewer (HTTP 409), reports need a recruiter, and the chat uses the real clock, so the test would fail from tomorrow.
+- Evidence: services/core-node/work-queue-ops-service.ts:142; services/intelligent/copilot-tools.ts:345; services/intelligent/copilot-agent-service.ts:116
+- Suggested fix: give the rules a fixed time, and count days from the real today in the chat.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. AC-30 does both, with a recruiter and a free interviewer for each time.
+- Accepted by:
+
+### F-59 [medium] Three answers of confirm and history did not fit EC-12
+- Category: conflict_with_current_behaviour
+- Where: EC-12, AC-32
+- Problem: a second click gets HTTP 409, a real error is saved as `failed`, and another chat can come back from the history.
+- Evidence: services/intelligent/copilot-agent-service.ts:257, :267 and :296
+- Suggested fix: load the chat again after a 409, show a saved `failed`, and say that the result is not known when the request is not in the chat.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. EC-12 and AC-32 cover all three.
+- Accepted by:
+
+### F-60 [medium] "The task this chat was last about" could still finish the wrong task
+- Category: ambiguity
+- Where: BR-5, AC-31
+- Problem: after "Show my tasks" the chat still remembered an older task, and a second "Mark my task as done" finished another one.
+- Evidence: services/intelligent/copilot-agent-service.ts:168 and :202
+- Suggested fix: only the last task named alone counts, and not after a list or after it was finished.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. BR-5 and AC-31 say so, with both cases.
+- Accepted by:
+
+### F-61 [medium] Looking back did not cover "last week", interviews that wait for feedback, or today
+- Category: missing_edge_case
+- Where: BR-5, BR-15, AC-30
+- Problem: the model leaves "last week" out, so all finished interviews look like those of last week.
+- Evidence: sdd/evals/innoclique-copilot-v1/cases.jsonl (v1-070); services/intelligent/copilot-tools.ts:247
+- Suggested fix: say that all dates are shown when no day was understood, and define both views and today.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. BR-15 Looking back says so. BR-5 speaks of details that the model passed on.
+- Accepted by:

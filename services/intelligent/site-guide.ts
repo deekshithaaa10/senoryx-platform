@@ -17,6 +17,8 @@ export interface Topic {
   link?: string;
   /** The answer for everyone else: who can do it. Never a link, because they cannot use the page. */
   others: string;
+  /** Copilot leaves this to people, and answers with these steps when it is asked to do it (BR-8). */
+  people?: true;
   /** Copilot can do this too (EC-8): the request that a button sends, and the tool that does it. */
   offer?: { message: string; tool: string };
 }
@@ -69,7 +71,7 @@ export const GUIDE: Topic[] = [
     steps: 'Open the candidate from "Candidates" and choose "Message". Write the "Subject" and the message, and choose "Send".' },
   { id: 'merge_duplicate', about: 'merging two records of the same candidate', roles: HIRING, link: '/candidates', others: BY_HIRING,
     steps: 'Open one of the two from "Candidates" and choose "Merge a duplicate". Find the other record and confirm.' },
-  { id: 'erase_candidate', about: "deleting a candidate or erasing a candidate's personal data", roles: ADMIN, link: '/candidates', others: "An organization admin does this, on the candidate's page.",
+  { id: 'erase_candidate', about: "deleting a candidate or erasing a candidate's personal data", people: true, roles: ADMIN, link: '/candidates', others: "An organization admin does this, on the candidate's page.",
     steps: 'Open the candidate from "Candidates" and choose "Erase personal data", then "Erase for good". Their name, contact details, resume, notes and recordings are removed and cannot be brought back.' },
 
   // ---- Interviews
@@ -111,7 +113,7 @@ export const GUIDE: Topic[] = [
   // ---- Settings and team
   { id: 'invite_teammate', about: 'inviting a teammate or colleague', roles: ADMIN, link: '/settings', others: BY_ADMIN,
     steps: 'Open "Settings and team". Under "Team", choose "Invite someone", fill in their full name, work email and role, and choose "Send invitation".' },
-  { id: 'team_access', about: "changing a teammate's role, or removing a teammate by turning their access off", roles: ADMIN, link: '/settings', others: BY_ADMIN,
+  { id: 'team_access', about: "changing a teammate's role, or removing a teammate by turning their access off", people: true, roles: ADMIN, link: '/settings', others: BY_ADMIN,
     steps: 'Open "Settings and team". Under "Team", change the role next to the person, or choose "Turn off access". You can turn access back on later.' },
   { id: 'organization', about: "changing the organization's details", roles: ADMIN, link: '/settings', others: BY_ADMIN,
     steps: 'Open "Settings and team" and choose "Organization".' },

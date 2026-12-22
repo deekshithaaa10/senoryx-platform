@@ -17,7 +17,15 @@ export function standIn(call: ModelCall): ModelReply {
 
 // ---- Commands ----------------------------------------------------------------------------------
 const DAYS = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday', MONTHS = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
-const DAY = new RegExp(`\\b(?:on\\s+)?(today|tomorrow|day after tomorrow|(?:this |next )?(?:${DAYS})|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${MONTHS})[a-z]*|(?:${MONTHS})[a-z]*\\s+\\d{1,2}(?:st|nd|rd|th)?)\\b`, 'i');
+const DATE = `(?:\\d{1,2}(?:st|nd|rd|th)?(?:\\s+of)?\\s+(?:${MONTHS})[a-z]*|(?:${MONTHS})[a-z]*\\s+\\d{1,2}(?:st|nd|rd|th)?)`;
+const DAY = new RegExp(`\\b(?:on\\s+)?(today|tomorrow|yesterday|day after tomorrow|next week\\s+(?:${DAYS})|(?:this |next |last |coming )?(?:${DAYS})(?:\\s+next week|,?\\s+(?:the\\s+)?${DATE})?|\\d{4}-\\d{2}-\\d{2}|${DATE})\\b`, 'i');
+const FREE_DAY = `(?:every ?day|daily|weekdays?|weekends?|(?:${DAYS})s?|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun)`;
+/** The days of the week the way they were said: "Monday to Friday", "every day except Sunday". */
+function freeDays(s: string) {
+  const said = s.match(new RegExp(`(?:\\b(?:except|alternate|every other|next|this|last)\\s+)?\\b${FREE_DAY}\\b(?:.*\\b${FREE_DAY}\\b)?`, 'i'))?.[0] ?? '';
+  const names = said.match(new RegExp(`\\b${FREE_DAY}\\b`, 'gi')) ?? [];
+  return names.length > 1 && !/[^\s,&]/.test(said.replace(new RegExp(`\\b(?:${FREE_DAY}|and)\\b`, 'gi'), ' ')) ? names.join(', ') : said;
+}
 const TIME = /\b(?:at\s+)?(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2}|noon)\b|\bat\s+(\d{1,2})\b/i;
 const HOURS = /(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?|noon)\s*(?:-|–|to|until|till|and)\s*(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?|noon)/i;
 const tidy = (s = '') => s.replace(/^[\s,.:;"“”'-]+|[\s,.:;"“”?!-]+$/g, '').replace(/['’]s$/i, '').replace(/\s+/g, ' ').trim();
@@ -42,6 +50,7 @@ export function readMessage(command: string, unfinished?: string): Intent {
     if (s && !VERB.test(s) && !HOW_TO.test(s)) {
       const day = s.match(DAY)?.[1], t = s.match(TIME), time = t?.[1] ?? t?.[2] ?? (open.missing === 'time' ? s.match(/^\d{1,2}(?:[:.]\d{2})?$/)?.[0] : undefined);
       const rest = tidy(s.replace(DAY, ' ').replace(TIME, ' ').replace(time ?? '\0', ' ').replace(/^\s*(?:the one with|with|for|to|on|at|and)\b/i, ' ').replace(/\b(?:on|at|and|to)\s*$/i, ''));
+      if (open.missing === 'current_day') return goOn({ current_day: day ?? s });
       const booked = /^(?:reschedule|cancel|resend)_/.test(open.tool) && open.missing === 'candidate';
       if (booked) return goOn({ candidate: aboutWhom(rest) || rest, current_day: day });
       if (timed && (day || time)) {
@@ -130,7 +139,11 @@ export function readCommand(command: string): Intent {
   }
 
   // Left to people, whatever the person's role is.
-  if (/^(?:delete|erase|remove|wipe|fire)\b/i.test(s) || /^(?:give|grant|revoke|change|make)\b.*\b(?:admin|access|permissions?)$/i.test(s)) return intent('people_only', { request: s });
+  const access = /\b(?:admin|access|permissions?|team)$/i.test(s);
+  if (/^(?:delete|erase|remove|wipe|fire)\b/i.test(s) || (/^(?:give|grant|revoke|change|make|take away)\b/i.test(s) && /\b(?:admin|access|permissions?)$/i.test(s))) {
+    const other = /\b(?:jobs?|roles?|rounds?|questions?|tasks?|interviews?|feedback|scorecards?|notes?|reports?|messages?|alerts?|accounts?|organi[sz]ation)\b/i.test(s);
+    return intent('people_only', { topic: access ? 'team_access' : other ? undefined : 'erase_candidate' });
+  }
 
   // Interviews that are already booked
   if ((m = s.match(/^(?:re-?send|send)\b(?=.*\b(?:invit\w*|interview link|link)\b)(.*)$/i))) {
@@ -192,7 +205,7 @@ export function readCommand(command: string): Intent {
   // Progress and reports
   const about = s.match(/^how(?:'s| is)\s+(?:the\s+)?(?!recruitment|recruiting|hiring)(.+?)\s+(?:job|role|position|opening)\b/i)?.[1] ?? s.match(/\b(?:for|on|with|of|in)\s+(?:the\s+)?(?!recruitment|hiring|last|past|this|all\b)(.+?)\s+(?:job|role|position|opening)\b/i)?.[1];
   const same = s.match(/\b(?:for|on|about|of)\s+(it|(?:this|that|the same) (?:one|job|role|position))\b/i)?.[1];
-  if (/\breports?\b/i.test(s) && !/\bscore ?cards?\b|\bfeedback\b/i.test(s)) return intent('recruitment_report', { period: s.match(/\b(?:today|(?:last|past|this)\s+(?:\d+\s+|two\s+|three\s+|six\s+)?(?:days?|weeks?|months?|quarters?|years?))\b/i)?.[0], job: about ?? same });
+  if (/\breports?\b/i.test(s) && !/\bscore ?cards?\b|\bfeedback\b/i.test(s)) return intent('recruitment_report', { period: s.match(/\b(?:today|(?:last|past|previous|this|next)\s+(?:[\w-]+\s+){0,2}?(?:days?|weeks?|fortnights?|months?|quarters?|years?))\b/i)?.[0], job: about ?? same });
   if (/\bprogress\b|\bpipeline\b|^(?:how(?:'s| is| are)|where are we)\b.*\b(?:recruitment|recruiting|hiring|going|job|role|position)\b/i.test(s)) return intent('recruitment_progress', { job: about ?? same ?? s.match(/\b(?:progress|pipeline)\s+(?:for|on|of)\s+(?:the\s+)?(.+)$/i)?.[1] });
 
   // Jobs
@@ -206,8 +219,7 @@ export function readCommand(command: string): Intent {
   // Availability
   if (/\b(?:available|availability|free)\b|^i can (?:do |take )?interviews?\b/i.test(s) && /\d/.test(s)) {
     const r = s.match(HOURS);
-    const days = /\bweekdays?\b|every ?day/i.test(s) ? 'weekdays' : (s.match(new RegExp(`\\b(?:${DAYS})`, 'gi')) ?? []).join(', ');
-    return intent('add_availability', { days, start: r?.[1], end: r?.[2] });
+    return intent('add_availability', { days: freeDays(s.replace(HOURS, ' ')), start: r?.[1], end: r?.[2] });
   }
 
   if (/\b(?:alerts?|notifications?|what did i miss|anything new|what's new)\b/i.test(s)) return intent('list_alerts');

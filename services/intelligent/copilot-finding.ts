@@ -33,7 +33,11 @@ export interface Reply {
   /** Who or what else this was about, so "her" and "it" work in the next message. */
   about?: Partial<Record<Kind, string>>;
 }
-export interface Memory { about: Partial<Record<Kind, string>>; /** Newest first. */ lists: Shown[][] }
+export interface Memory {
+  about: Partial<Record<Kind, string>>; /** Newest first. */ lists: Shown[][];
+  /** The task this chat named alone last. Null when several tasks were shown since, undefined when it was about no task. */
+  task?: string | null;
+}
 export interface Call {
   actor: Actor; now: Date; memory: Memory;
   api(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<any>;
@@ -43,6 +47,7 @@ export type Args = Record<string, string | undefined>;
 /** Stops a tool early, with a question or with the reason nothing was done. */
 export class Answer extends Error { constructor(readonly reply: Reply) { super(reply.text); } }
 export const ask = (text: string, more: Omit<Reply, 'text'> = {}): never => { throw new Answer({ text, ...more }); };
+export const notADay = (said: string) => `I did not understand "${said}". Which day do you mean? Say it like "Friday" or "8 January".`;
 
 // ---- Words ----------------------------------------------------------------------------------------
 const low = (s: unknown) => String(s ?? '').toLowerCase();
@@ -150,17 +155,23 @@ export async function job(c: Call, a: Args, question: string): Promise<any> {
   return found;
 }
 
-/** A task by any words in it. With nothing said, the one due first. */
+/** A task by any words in it. With nothing said, the one due first when they take one, and never a guess about their own (BR-5). */
 export async function task(c: Call, a: Args, view: 'open' | 'mine'): Promise<any> {
   const rows = ((await c.api('GET', `/work-queue?view=${view}`)) as any[]).filter((t) => view === 'mine' || t.status === 'open');
   const none = () => ask(view === 'mine' ? 'You have no tasks of your own right now.' : 'There are no open tasks to take.', { link: '/queue' });
-  const heard = clean(a.task), question = { text: 'Which task do you mean?', need: 'task' };
+  // "It" is nobody's guess either: after a list of tasks it means as little as saying nothing.
+  const said = clean(a.task), heard = view === 'mine' && c.memory.task === null && POINTING.work_queue.test(said) ? '' : said, question = { text: 'Which task do you mean?', need: 'task' };
   const keep = (t: any) => { a.task = pin(t.title, t.id); return t; };
-  const about = (t: any) => `${t.title} ${t.detail ?? ''} ${t.category.replaceAll('_', ' ')}`;
+  const about = (t: any) => `${t.title} ${t.detail ?? ''} ${t.category.replaceAll('_', ' ')}`, due = (t: any) => (t.due_at ? `due ${when(t.due_at)}` : '');
   const id = heard ? pinned(heard) ?? pointedAt(c, heard, 'work_queue', question) : undefined;
-  if (!heard || (!id && /^(?:the )?(?:next|first|top|most urgent|urgent|any|latest)(?: one)?$/i.test(heard))) return rows.length ? keep(rows[0]) : none();
+  if (!heard || (!id && /^(?:the )?(?:next|first|top|most urgent|urgent|any)(?: one)?$/i.test(heard))) {
+    if (!rows.length) return none();
+    if (view === 'open') return keep(rows[0]);
+    const last = c.memory.task, meant = heard ? undefined : last ? rows.find((t) => t.id === last) : last === undefined && rows.length === 1 ? rows[0] : undefined;
+    return meant ? keep(meant) : ask('Which of your tasks do you mean?', { need: 'task', link: '/queue', choices: choices(rows, 'task', (t) => t.title, due) });
+  }
   const found = rows.filter((t) => (id ? t.id === id : fits(heard, about(t))));
-  if (found.length) return keep(pick(heard, 'task', found, 'a task', (t) => t.title, (t) => (t.due_at ? `due ${when(t.due_at)}` : '')));
+  if (found.length) return keep(pick(heard, 'task', found, 'a task', (t) => t.title, due));
   // It may exist, but with someone else.
   const other = ((await c.api('GET', '/work-queue?view=open')) as any[]).find((t) => (id ? t.id === id : fits(heard, about(t))));
   if (other) return ask(other.owner ? `${other.owner} has that task.` : 'Nobody has that task yet. Take it first.', { link: '/queue' });
@@ -174,15 +185,22 @@ export async function interview(c: Call, a: Args, question: string): Promise<any
   const offer = (list: any[]) => choices(list, 'candidate', name, (i) => when(i.scheduled_start_at));
   if (!rows.length) return ask('There are no upcoming interviews.', { link: '/interviews' });
   const need = { text: question, need: 'candidate' }, nothing = () => ask(question, { need: 'candidate', choices: offer(rows) });
-  const last = c.memory.about.interview;
+  const last = c.memory.about.interview, day = readDay(a.current_day, c.now);
+  if (a.current_day && !day) return ask(notADay(a.current_day), { need: 'current_day' });
   let heard = clean(a.candidate);
+  // A day without a name means the one just talked about only when it is on that day.
+  if (day && (!heard || POINTING.interview.test(heard)) && !rows.some((i) => i.id === last && istDate(i.scheduled_start_at) === day)) {
+    const then = rows.filter((i) => istDate(i.scheduled_start_at) === day);
+    if (then.length === 1 && !heard) return keep(then[0]);
+    return ask(then.length ? 'Which interview do you mean?' : 'There is no interview on that day. Which one do you mean?', { need: 'candidate', choices: offer(then.length ? then : rows) });
+  }
   // With nothing said, the one just talked about is meant, but only while it is still coming up.
   if (!heard && !rows.some((i) => i.id === last)) return nothing();
   if (!heard || POINTING.interview.test(heard)) heard = last ? pin('it', last) : nothing();
   const id = pinned(heard) ?? pointedAt(c, heard, 'interview', need);
   if (id) return keep(rows.find((i) => i.id === id) ?? ask('That interview is over or cancelled. Which one do you mean?', { need: 'candidate', choices: offer(rows) }));
 
-  const person = pointedAt(c, heard, 'candidate', need), day = readDay(a.current_day, c.now);
+  const person = pointedAt(c, heard, 'candidate', need);
   let found = rows.filter((i) => (person ? i.candidate_id === person : fits(heard, i.candidate)));
   if (!found.length && !person) found = rows.filter((i) => fits(heard, i.interviewer ?? ''));
   const who = person ? 'that person' : heard;

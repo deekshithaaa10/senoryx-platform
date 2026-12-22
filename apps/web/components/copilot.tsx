@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { mutate } from 'swr';
 import { api, ApiError, post } from '@/lib/api';
+import { CHECKING, lineAfter, openLine, wasLost, whatHappened, type Saved, type Sought } from '@/lib/copilot-lost';
 import { Button, useToast } from './ui';
 
 interface Option { label: string; message: string }
@@ -19,7 +20,9 @@ const where = (href: string) => WHERE[href] ?? (href.startsWith('/jobs/') ? 'Ope
 export function Copilot({ onClose }: { onClose: () => void }) {
   const [lines, setLines] = useState<Line[]>([]), [examples, setExamples] = useState<Option[]>([]), [session, setSession] = useState<string>();
   const [text, setText] = useState(''), [spoken, setSpoken] = useState(false), [busy, setBusy] = useState(true);
-  const box = useRef<HTMLTextAreaElement>(null), end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null), end = useRef<HTMLDivElement>(null), toast = useToast();
+  /** Requests that the server is known to have, also when they have no line of their own here. */
+  const seen = useRef(new Set<string>());
 
   useEffect(() => {
     let gone = false;
@@ -40,6 +43,20 @@ export function Copilot({ onClose }: { onClose: () => void }) {
   /** On a phone the panel covers the page, so it steps aside when a link is opened. */
   const follow = () => { if (innerWidth < 640) onClose(); };
 
+  const change = (id: string, to: Partial<Line>) => setLines((all) => all.map((l) => (l.id === id ? { ...l, ...to } : l)));
+  /** No answer came, so the saved chat says what became of the request (EC-12). */
+  async function lookUp(sought: Omit<Sought, 'known'>) {
+    let chat: { session_id?: string | null; actions: Saved[] } | undefined;
+    const found = await whatHappened({ ...sought, known: [...seen.current, ...lines.map((l) => l.id)] }, async () => (chat = await api('/copilot/history'))!);
+    const saved = new Map(chat?.actions.map((x) => [x.id, x.status]));
+    for (const id of saved.keys()) seen.current.add(id);
+    // A request that was answered or replaced in the meantime has no buttons any more.
+    setLines((all) => all.map((l) => (l.status === 'needs_confirmation' && (saved.get(l.id) ?? l.status) !== l.status ? { ...l, status: saved.get(l.id) === 'expired' ? 'expired' : 'answered' } : l)));
+    if (found.status !== 'unknown') setSession(chat?.session_id ?? undefined);
+    refresh();
+    return found;
+  }
+
   async function say(message: string, channel: 'chat' | 'voice' = 'chat') {
     if (busy || !message.trim()) return;
     setText(''); setSpoken(false); setBusy(true);
@@ -50,15 +67,29 @@ export function Copilot({ onClose }: { onClose: () => void }) {
       // A typed yes, no or correction settles the question above, so its buttons go away.
       setLines((all) => [...all.map((l) => (l.id === r.closes ? { ...l, status: 'answered' } : l)), { ...r, id: r.closes === r.action_id ? crypto.randomUUID() : r.action_id, from: 'copilot' }]);
       refresh();
-    } catch (e) { add({ id: crypto.randomUUID(), from: 'copilot', text: failed(e), status: 'failed' }); }
+    } catch (e) {
+      const id = (e as ApiError).details?.action_id ?? crypto.randomUUID(), open = openLine(lines);
+      if (!wasLost(e)) add({ id, from: 'copilot', text: failed(e), status: 'failed' });
+      else {
+        add({ id, from: 'copilot', text: CHECKING, status: 'checking' });
+        const line = lineAfter(await lookUp({ id: open, message }), open);
+        change(id, { ...line, id: line.id ?? id });
+      }
+    }
     setBusy(false); box.current?.focus();
   }
   async function answer(line: Line, yes: boolean) {
     setBusy(true);
-    let change: Partial<Line>;
-    try { const r = await post(`/copilot/actions/${line.id}/${yes ? 'confirm' : 'cancel'}`); change = { text: r.text, status: r.status, link: r.link, quote: undefined }; refresh(); }
-    catch (e) { change = { text: failed(e), status: 'failed', quote: undefined }; }
-    setLines((all) => all.map((l) => (l.id === line.id ? { ...l, ...change } : l)));
+    try { const r = await post(`/copilot/actions/${line.id}/${yes ? 'confirm' : 'cancel'}`); change(line.id, { text: r.text, status: r.status, link: r.link, quote: undefined }); refresh(); }
+    catch (e) {
+      if (!wasLost(e)) change(line.id, { text: failed(e), status: 'failed', quote: undefined });
+      else {
+        change(line.id, { text: CHECKING, status: 'checking', quote: undefined });
+        const found = await lookUp({ id: line.id });
+        if (found.status === 'needs_confirmation') { change(line.id, line); toast('Your answer did not reach the server. Please try again.', 'bad'); }
+        else change(line.id, { text: found.text, status: found.status, link: found.link ?? line.link });
+      }
+    }
     setBusy(false); box.current?.focus();
   }
 

@@ -13,27 +13,27 @@
   "stages": {
     "spec": {
       "status": "passed",
-      "attempts": 6,
-      "at": "2026-12-21T08:56:36+00:00",
+      "attempts": 7,
+      "at": "2026-12-22T08:45:56+00:00",
       "evidence": {
-        "acs": 29,
-        "requirements": 44,
-        "spec_hash": "cc70241f7954c2a9"
+        "acs": 37,
+        "requirements": 46,
+        "spec_hash": "cd577907623f50f0"
       },
       "errors": []
     },
     "critique": {
       "status": "passed",
-      "attempts": 6,
-      "at": "2026-12-21T09:04:45+00:00",
+      "attempts": 7,
+      "at": "2026-12-22T08:55:31+00:00",
       "evidence": {
-        "acs": 29,
-        "requirements": 44,
-        "spec_hash": "40848cec8e25ebfa",
-        "findings": 50,
+        "acs": 37,
+        "requirements": 46,
+        "spec_hash": "93065483784063db",
+        "findings": 61,
         "by_severity": {
-          "high": 5,
-          "medium": 35,
+          "high": 13,
+          "medium": 38,
           "low": 10
         }
       },
@@ -41,15 +41,15 @@
     },
     "approve_spec": {
       "status": "passed",
-      "attempts": 6,
-      "at": "2026-12-21T09:05:25+00:00",
+      "attempts": 7,
+      "at": "2026-12-22T08:55:32+00:00",
       "evidence": {},
       "errors": []
     },
     "plan": {
       "status": "passed",
-      "attempts": 7,
-      "at": "2026-12-21T09:05:25+00:00",
+      "attempts": 8,
+      "at": "2026-12-22T08:55:33+00:00",
       "evidence": {
         "files_in_scope": [
           "db/migrations/404_queue_and_ai_rules.sql",
@@ -69,6 +69,9 @@
           "services/intelligent/stand-in.ts",
           "packages/shared-contracts/error-codes.json",
           "apps/web/components/copilot.tsx",
+          "apps/web/lib/copilot-lost.ts",
+          "services/intelligent/spoken-time.ts",
+          "services/intelligent/copilot-finding.ts",
           "README.md"
         ]
       },
@@ -76,11 +79,11 @@
     },
     "tests": {
       "status": "passed",
-      "attempts": 9,
-      "at": "2026-12-21T09:09:48+00:00",
+      "attempts": 10,
+      "at": "2026-12-22T09:03:05+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S6/gates/tests-test-20261221T090608Z.log"
+          "sdd/work/S6/gates/tests-test-20261222T085854Z.log"
         ],
         "coverage": 1.0,
         "tagged_test_files": [
@@ -91,6 +94,7 @@
           "tests/real-providers.test.ts",
           "tests/s5-s6-rules.test.ts",
           "tests/s6-log-lines.test.ts",
+          "tests/s6-review.test.ts",
           "tests/site-help.test.ts"
         ]
       },
@@ -98,31 +102,31 @@
     },
     "build": {
       "status": "passed",
-      "attempts": 11,
-      "at": "2026-12-21T09:26:32+00:00",
+      "attempts": 16,
+      "at": "2026-12-22T10:15:57+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S6/gates/build-typecheck-20261221T092212Z.log",
-          "sdd/work/S6/gates/build-test-20261221T092249Z.log"
+          "sdd/work/S6/gates/build-typecheck-20261222T101005Z.log",
+          "sdd/work/S6/gates/build-test-20261222T101050Z.log"
         ],
         "coverage": 1.0,
-        "changed_files": 10
+        "changed_files": 23
       },
       "errors": []
     },
     "eval": {
       "status": "passed",
-      "attempts": 4,
-      "at": "2026-12-21T09:27:24+00:00",
+      "attempts": 5,
+      "at": "2026-12-22T10:16:43+00:00",
       "evidence": {
         "suites": {
           "innoclique-copilot-v1": {
-            "run": "20261221T092708Z",
+            "run": "20261222T101627Z",
             "passed": true,
-            "overall_accuracy": 1.0
+            "overall_accuracy": 0.9988465974625144
           },
           "innoclique-copilot-v2": {
-            "run": "20261221T092724Z",
+            "run": "20261222T101643Z",
             "passed": true,
             "overall_accuracy": 1.0
           }
@@ -131,7 +135,18 @@
       "errors": []
     },
     "review": {
-      "status": "pending"
+      "status": "passed",
+      "attempts": 1,
+      "at": "2026-12-22T10:21:20+00:00",
+      "evidence": {
+        "logs": [
+          "sdd/work/S6/gates/review-typecheck-20261222T101644Z.log",
+          "sdd/work/S6/gates/review-test-20261222T101715Z.log"
+        ],
+        "coverage": 1.0,
+        "changed_files": 27
+      },
+      "errors": []
     },
     "ship": {
       "status": "pending"
@@ -140,9 +155,9 @@
   "approvals": {
     "spec": {
       "by": "Akhil",
-      "at": "2026-12-21T09:05:25+00:00",
-      "note": "Approved aiUsage() for Reports (REQ-12, BR-14, EC-11, AC-29) after critique F-45 to F-50, on 2026-12-21.",
-      "hash": "40848cec8e25ebfa"
+      "at": "2026-12-22T08:55:32+00:00",
+      "note": "Approved with all 11 critique fixes (F-51 to F-61), 2026-12-22",
+      "hash": "93065483784063db"
     }
   },
   "allow_green": {
@@ -171,7 +186,8 @@
     "AC-24": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.",
     "AC-26": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.",
     "AC-27": "Behaviour already exists in main, merged in pull request 5 (the site guide). Akhil allowed it on 2026-12-21: Yes, allow it.",
-    "AC-28": "Built under the earlier approved spec on 2026-12-21, after its red run passed the tests gate (attempt 7). Only EC-10's rest rule changed since. Akhil allowed it on 2026-12-21: Yes, allow it."
+    "AC-28": "Built under the earlier approved spec on 2026-12-21, after its red run passed the tests gate (attempt 7). Only EC-10's rest rule changed since. Akhil allowed it on 2026-12-21: Yes, allow it.",
+    "AC-29": "aiUsage() was built on 2026-12-21 and is on main. Akhil allowed it on 2026-12-22: Yes, allow it"
   },
   "accepted_scope": {
     "services/intelligent/stand-in.ts": "Agreed by Akhil on 2026-12-14: the evaluation cases showed 10 ordinary sentences that the local stand-in misread. The labels stayed, the stand-in was fixed."
@@ -184,7 +200,9 @@
     "tests/real-providers.test.ts": "8094c9bec96b6ce4",
     "tests/s5-s6-rules.test.ts": "2ae6567775b80720",
     "tests/s6-log-lines.test.ts": "ba0b5171ec8871f7",
+    "tests/s6-review.test.ts": "7e56ce379a7147e6",
     "tests/site-help.test.ts": "08f08e5890fbf0e5"
   },
-  "updated_at": "2026-12-21T09:27:24+00:00"
+  "updated_at": "2026-12-22T10:21:20+00:00",
+  "accepted_test_changes": "AC-35's own test data added two main resumes for one candidate, which the database refuses. The added files are now not the main one; the checks are unchanged. Akhil allowed it on 2026-12-22: Yes, correct it"
 }

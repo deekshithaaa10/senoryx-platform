@@ -1,8 +1,8 @@
 import { HIRING, INTERVIEWERS, type Role } from '../../packages/server-kit/http.ts';
 import { when } from '../../packages/server-kit/records.ts';
-import { ask, candidate, choices, fits, forJob, interview, job, task, teammate, untangle, unpin, type Args, type Call, type Item, type Reply } from './copilot-finding.ts';
+import { ask, candidate, choices, fits, forJob, interview, job, task, teammate, untangle, unpin, type Args, type Call, type Item, type Reply, notADay } from './copilot-finding.ts';
 import { GUIDE, NOT_COVERED, guideText } from './site-guide.ts';
-import { DAYS, istDate, istTime, readDay, readPeriod, readTime, toInstant } from './spoken-time.ts';
+import { DAYS, istDate, istTime, readDay, readPeriod, readRange, readTime, readWeekdays, toInstant } from './spoken-time.ts';
 
 // What Copilot can do. A tool may only use `api`, which sends a normal request to this product's own API with the
 // signed-in person's session. So Copilot can never do more than that person could do by clicking. Anything that reaches
@@ -52,7 +52,7 @@ const workdays = (now: Date) => Array.from({ length: 7 }, (_, i) => istDate(now.
 /** Turns the day and time they said into a start, or asks, with free times as buttons. */
 async function startTime(c: Call, a: Args, person: { id: string; full_name: string }, minutes: number, base: Omit<Reply, 'text'>) {
   const day = readDay(a.day, c.now);
-  if (!day) return ask('Which day?', { ...base, need: 'day', choices: workdays(c.now) });
+  if (!day) return ask(a.day ? notADay(a.day) : 'Which day?', { ...base, need: 'day', choices: workdays(c.now) });
   const slots: string[] = (await c.api('GET', `/interviews/slots?interviewer_id=${person.id}&date=${day}&minutes=${minutes}`)).slots, time = readTime(a.time);
   if (!time) {
     return ask(slots.length ? `${person.full_name} is free at these times on ${longDay(day)}. Which one?` : `${person.full_name} has no free time on ${longDay(day)}. Say another day, or an exact time to use it anyway.`,
@@ -244,12 +244,13 @@ export const TOOLS: Tool[] = [
   {
     name: 'list_interviews', does: 'Show interviews. view is upcoming, completed or feedback (waiting for feedback). person and day are optional.', args: ['view', 'person', 'day'], roles: INTERVIEWERS, reads: true,
     async run(c, a) {
-      const view = a.view === 'completed' || a.view === 'feedback' ? a.view : 'upcoming', day = readDay(a.day, c.now);
+      const view = a.view === 'completed' || a.view === 'feedback' ? a.view : 'upcoming', day = readDay(a.day, c.now, view !== 'upcoming');
+      if (a.day && !day) ask(notADay(a.day), { need: 'day' });
       const rows = ((await c.api('GET', `/interviews?view=${view}`)) as any[]).filter((i) => (!a.person || fits(a.person, i.candidate) || fits(a.person, i.interviewer ?? '')) && (!day || istDate(i.scheduled_start_at) === day));
       const kind = { upcoming: 'upcoming interview', completed: 'finished interview', feedback: 'interview' }[view];
-      const about = `${view === 'feedback' ? ' waiting for feedback' : ''}${a.person ? ` for ${a.person}` : ''}${day ? ` on ${longDay(day)}` : ''}.`;
+      const about = `${view === 'feedback' ? ' waiting for feedback' : ''}${a.person ? ` for ${a.person}` : ''}${day ? ` on ${longDay(day)}` : ''}.`, all = view === 'upcoming' || day ? '' : ' This is for all dates.';
       return {
-        text: rows.length ? `${plural(rows.length, kind)}${about}` : `There are no ${kind}s${about}`, link: '/interviews',
+        text: rows.length ? `${plural(rows.length, kind)}${about}${all}` : `There are no ${kind}s${about}`, link: '/interviews',
         items: rows.slice(0, 8).map((i): Item => ({ title: `${i.candidate}, ${i.round ?? i.job}`, detail: `${when(i.scheduled_start_at)} with ${i.interviewer ?? 'nobody yet'}`, link: `/interviews/${i.id}`, is: { type: 'interview', id: i.id, candidate: i.candidate_id } })),
       };
     },
@@ -344,7 +345,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'recruitment_report', does: 'Make a recruitment report over a period: applications, results and interviewers. period is like "last 30 days", and job is optional.', args: ['period', 'job'], roles: HIRING, reads: true,
     async run(c, a) {
-      const days = a.period ? readPeriod(a.period) ?? ask('Over what period? Say it like "last 2 weeks" or "last 3 months".', { need: 'period' }) : 30;
+      const days = a.period ? readPeriod(a.period) ?? ask('Over what period? Say it like "last 2 weeks" or "last 3 months". Reports go back one year.', { need: 'period' }) : 30;
       const j = a.job ? await job(c, a, 'For which job?') : null;
       const r = await c.api('GET', `/reports/summary?days=${days}${j ? `&job_id=${j.id}` : ''}`), f = r.funnel, hired = f.stages.find((x: any) => x.stage === 'hired').now;
       // The API counts interviewers over all jobs, so they are left out of a report about one.
@@ -374,11 +375,10 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: 'add_availability', does: 'Add weekly times when you are free to interview. days is weekday names or weekdays. start and end are times.', args: ['days', 'start', 'end'], roles: INTERVIEWERS,
+    name: 'add_availability', does: 'Add weekly times when you are free to interview. Copy days as said, like Monday to Friday, weekdays, or every day except Sunday. start and end are times.', args: ['days', 'start', 'end'], roles: INTERVIEWERS,
     async run(c, a) {
-      const said = (a.days ?? '').toLowerCase(), days = said.includes('weekday') ? [1, 2, 3, 4, 5] : DAYS.flatMap((d, i) => (said.includes(d) ? [i] : []));
-      const start = readTime(a.start), end = readTime(a.end);
-      if (!days.length) ask('Which days of the week are you free?', { need: 'days' });
+      const days = readWeekdays(a.days) ?? ask(a.days ? `I did not understand "${a.days}". Which days of the week are you free? Say them like "Monday to Friday" or "every day except Sunday".` : 'Which days of the week are you free?', { need: 'days' });
+      const [start, end] = readRange(a.start, a.end);
       if (!start) ask('From what time? Say it like "10am".', { need: 'start' });
       if (!end) ask('Until what time?', { need: 'end' });
       await c.api('POST', '/availability', { days, start_time: start, end_time: end });
@@ -393,8 +393,13 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: 'people_only', does: 'Delete, remove or erase anything, or change who has access.', args: ['request'], roles: EVERYONE,
-    run: async () => ask('I leave that to you. Deleting something, or changing who has access, is always done by a person on the page itself.'),
+    // Like a how-to answer: the model only chooses the topic, and the guide says where it is done and by whom (BR-8).
+    name: 'people_only', args: ['topic'], roles: EVERYONE,
+    does: `Delete, remove or erase anything, or change who has access. topic is ${GUIDE.filter((t) => t.people).map((t) => `${t.id} (${t.about})`).join(' or ')}. Leave topic empty for anything else, also for taking a candidate off a job.`,
+    async run(c, a) {
+      const t = GUIDE.find((x) => x.people && x.id === a.topic?.trim().toLowerCase()), can = (t?.roles as string[] | undefined)?.includes(c.actor.role);
+      return ask(`I leave that to you. ${!t ? NOT_COVERED : can ? guideText(t, c.actor.role) : t.others}`, { ...(can && { link: t!.link }) });
+    },
   },
   {
     name: 'help', does: 'Say what Copilot can do.', args: [], roles: EVERYONE,

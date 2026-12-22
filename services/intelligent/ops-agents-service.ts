@@ -57,8 +57,8 @@ export async function recoverDelivery(tenantId: string, e: { delivery_id: string
 
     // Locking the interview means an email and an SMS that fail together cannot open two tasks.
     const iv = await tx.one(
-      `SELECT i.id, i.status, i.job_id, i.candidate_id, c.full_name, c.phone_e164, j.title FROM interviews i JOIN candidates c ON c.id = i.candidate_id JOIN jobs j ON j.id = i.job_id WHERE i.id = $1 FOR UPDATE OF i`, [d.entity_id]);
-    if (!iv || !['invited', 'scheduled', 'reschedule_requested'].includes(iv.status)) {
+      `SELECT i.id, i.status, i.scheduled_start_at <= NOW() AS begun, i.job_id, i.candidate_id, c.full_name, c.email, c.phone_e164, j.title FROM interviews i JOIN candidates c ON c.id = i.candidate_id JOIN jobs j ON j.id = i.job_id WHERE i.id = $1 FOR UPDATE OF i`, [d.entity_id]);
+    if (!iv || iv.begun || !['invited', 'scheduled', 'reschedule_requested'].includes(iv.status)) {
       return record(tx, tenantId, { ...run, severity: 'info', action: 'Nothing was sent. The interview has already started, ended or been cancelled', outcome: 'skipped_policy' });
     }
 
@@ -80,8 +80,11 @@ export async function recoverDelivery(tenantId: string, e: { delivery_id: string
     }
 
     const rule = await tx.one(`SELECT fallback_enabled FROM notification_rules WHERE trigger_event = 'candidate_invite'`);
-    // Someone who marked us as spam should not get the same message on their phone.
-    const allowed = iv.phone_e164 && (rule?.fallback_enabled ?? true) && d.error_detail !== MARKED_AS_SPAM, closed = new Set<string>();
+    // Someone who marked any of our messages as spam should not get this one on their phone. A teammate may get messages about the same interview.
+    const spam = await tx.one(
+      `SELECT 1 AS x FROM notification_deliveries n WHERE n.error_detail = $1 AND (n.recipient_address IN ($2, $3) OR n.entity_id = $4
+          OR (n.entity_id IN (SELECT id FROM interviews WHERE candidate_id = $4) AND NOT EXISTS (SELECT 1 FROM users u WHERE u.email::text = n.recipient_address))) LIMIT 1`, [MARKED_AS_SPAM, d.recipient_address, iv.email, iv.candidate_id]);
+    const allowed = iv.phone_e164 && (rule?.fallback_enabled ?? true) && !spam, closed = new Set<string>();
     for (const only of allowed ? (['sms', 'whatsapp'] as const) : []) {
       if (tried.some((t) => t.channel === only)) { closed.add(`${CHANNEL[only]} did not work either.`); continue; }
       // Asked first, because sending replaces the link, and the old one may still be of use.
@@ -128,6 +131,11 @@ async function watchPipeline() {
     const run = { key, agent: 'pipeline_watchdog' as const, trigger: 'job.dead_letter', issue: `A background job gave up: ${d.job_type.replaceAll('_', ' ')}`, type: 'background_job', id: d.original_job_id };
     if (d.job_type === 'send_notification') return record(tx, d.tenant_id, { ...run, severity: 'info', action: 'Left to delivery recovery, which handles messages', outcome: 'skipped_policy' });
     if (d.job_type === 'deliver_ats_webhook') return record(tx, d.tenant_id, { ...run, severity: 'info', action: 'Left to an admin, who can send it again from the ATS page', outcome: 'skipped_policy' });
+    // The email may be out already, and it is for the people who run the platform, not for this company (REQ-9).
+    if (d.job_type === 'email_platform_admin') {
+      log('error', 'platform_email_failed', { 'innoclique.tenant_id': d.tenant_id, 'innoclique.agent_name': 'pipeline_watchdog', job_id: d.original_job_id });
+      return record(tx, d.tenant_id, { ...run, severity: 'info', action: 'Not sent again, because it may have arrived', outcome: 'skipped_policy' });
+    }
     const before = await tx.one('SELECT 1 AS x FROM job_dead_letters WHERE original_job_id = $1 AND id <> $2 AND replayed_at IS NOT NULL', [d.original_job_id, d.id]);
     const again = !before && await tx.one(`UPDATE background_jobs SET status = 'queued', attempts = 0, run_after = NOW(), last_error = NULL WHERE id = $1 AND status = 'dead_letter' RETURNING id`, [d.original_job_id]);
     if (again) {
@@ -186,7 +194,9 @@ async function watchCompliance() {
   });
 
   const overdue = await withSystem((tx) => tx.q(
-    `SELECT s.tenant_id, to_char(NOW(), 'YYYY-MM-DD') AS day FROM tenant_settings s WHERE EXISTS (SELECT 1 FROM candidate_documents d WHERE d.tenant_id = s.tenant_id AND d.created_at < NOW() - (s.retention_days + 1) * INTERVAL '1 day')
+    `SELECT s.tenant_id, to_char(NOW(), 'YYYY-MM-DD') AS day FROM tenant_settings s WHERE EXISTS (SELECT 1 FROM candidate_documents d WHERE d.tenant_id = s.tenant_id AND COALESCE(d.expires_at, d.created_at + s.retention_days * INTERVAL '1 day') < NOW() - INTERVAL '1 day')
+         OR EXISTS (SELECT 1 FROM background_jobs b WHERE b.tenant_id = s.tenant_id AND b.job_type = 'delete_file' AND b.status <> 'completed' AND b.created_at < NOW() - INTERVAL '1 day')
+         OR EXISTS (SELECT 1 FROM outbox_events o WHERE o.tenant_id = s.tenant_id AND o.event_name = 'files.delete_requested' AND o.published_at IS NULL AND o.created_at < NOW() - INTERVAL '1 day')
          OR EXISTS (SELECT 1 FROM room_media_assets m WHERE m.tenant_id = s.tenant_id AND m.deleted_at IS NULL AND m.retention_until < NOW() - INTERVAL '1 day')`));
   for (const t of overdue) await withTenant(t.tenant_id, async (tx) => {
     const key = `retention:${t.tenant_id}:${t.day}`;
@@ -203,8 +213,13 @@ async function watchCompliance() {
         AND NOT EXISTS (SELECT 1 FROM organization_memberships m JOIN users u ON u.id = m.user_id WHERE m.tenant_id = p.tenant_id AND u.phone_e164 = p.phone_e164)`));
 
   // Messages, alerts, jobs and Copilot chats follow the same retention period as everything else.
+  // A request to delete a file stays until the file is gone.
+  const keep: Record<string, string> = {
+    background_jobs: `AND NOT (x.job_type = 'delete_file' AND x.status <> 'completed')`,
+    outbox_events: `AND NOT (x.event_name = 'files.delete_requested' AND x.published_at IS NULL)`,
+  };
   for (const [table, since] of [['alerts', 'created_at'], ['notification_deliveries', 'created_at'], ['outbox_events', 'created_at'], ['background_jobs', 'created_at'], ['job_dead_letters', 'failed_at']]) {
-    await withSystem((tx) => tx.q(`DELETE FROM ${table} x USING tenant_settings s WHERE s.tenant_id = x.tenant_id AND x.${since} < NOW() - s.retention_days * INTERVAL '1 day'`));
+    await withSystem((tx) => tx.q(`DELETE FROM ${table} x USING tenant_settings s WHERE s.tenant_id = x.tenant_id AND x.${since} < NOW() - s.retention_days * INTERVAL '1 day' ${keep[table] ?? ''}`));
   }
   await withSystem((tx) => tx.q(`DELETE FROM copilot_sessions c USING tenant_settings s WHERE s.tenant_id = c.tenant_id AND c.last_active_at < NOW() - s.retention_days * INTERVAL '1 day'`));
   await withSystem((tx) => tx.q(`DELETE FROM copilot_actions a USING tenant_settings s WHERE s.tenant_id = a.tenant_id AND a.candidate_id IS NOT NULL AND a.created_at < NOW() - s.retention_days * INTERVAL '1 day'`));

@@ -22,6 +22,8 @@
     "comms.sms_failed",
     "comms.message_requested",
     "ats.webhook_requested",
+    "ats.delivery_queued",
+    "ats.webhook_failed",
     "dpdp.erasure_requested"
   ]
 }

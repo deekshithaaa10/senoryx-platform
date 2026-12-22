@@ -4,7 +4,7 @@ import { log } from '../../packages/server-kit/log.ts';
 import { alert, audit, phoneBlocked, queueTask, when } from '../../packages/server-kit/records.ts';
 import { traceId, withTrace } from '../../packages/server-kit/trace.ts';
 import { sendInvite } from '../core-node/interviews-room-service.ts';
-import { MARKED_AS_SPAM } from '../core-node/notification-service.ts';
+import { MARKED_AS_SPAM, holdCandidate } from '../core-node/notification-service.ts';
 
 // Four small agents that watch for things going wrong. Each may only make a safe, repeatable fix. Anything that
 // needs judgement becomes one Work Queue task for a person. Every run leaves a row in `ops_agent_runs`, which
@@ -45,6 +45,7 @@ export async function recoverDelivery(tenantId: string, e: { delivery_id: string
   await withTenant(tenantId, async (tx) => {
     const key = `delivery:${e.event_id}`;
     if (await handled(tx, key)) return;
+    await holdCandidate(tx, (await tx.one('SELECT entity_id FROM notification_deliveries WHERE id = $1', [e.delivery_id]))?.entity_id ?? null);
     const d = await tx.one('SELECT * FROM notification_deliveries WHERE id = $1', [e.delivery_id]);
     if (!d) return; // erased since
     const channel = CHANNEL[d.channel] ?? d.channel;
@@ -72,7 +73,8 @@ export async function recoverDelivery(tenantId: string, e: { delivery_id: string
       [iv.id, first.created_at, firstGroup, chain]);
     if (newer) return record(tx, tenantId, { ...run, severity: 'info', action: 'Nothing was sent. A newer invitation has gone out since', outcome: 'skipped_policy' });
 
-    const waiting = await tx.one(`SELECT 1 AS x FROM background_jobs WHERE job_type = 'send_notification' AND status IN ('queued','running','retrying') AND starts_with(idempotency_key, $1)`, [`msg:${group}`]);
+    // Its own job can still be running, when the provider reported the failure before it answered us.
+    const waiting = await tx.one(`SELECT 1 AS x FROM background_jobs WHERE job_type = 'send_notification' AND status IN ('queued','running','retrying') AND starts_with(idempotency_key, $1) AND idempotency_key <> $2`, [`msg:${group}`, `msg:${d.idempotency_key}`]);
     const tried = await tx.q('SELECT channel, status FROM notification_deliveries WHERE starts_with(idempotency_key, $1) OR starts_with(idempotency_key, $2)', [firstGroup, chain]);
     const arrived = tried.find((t) => ['sent', 'delivered'].includes(t.status));
     if (arrived || waiting) {

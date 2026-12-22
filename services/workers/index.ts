@@ -11,7 +11,7 @@ import { traceId, withTrace } from '../../packages/server-kit/trace.ts';
 import { EVENTS, assertPublicUrl } from '../core-node/ats-billing-service.ts';
 import { readResumeJob, scoreApplicationJob } from '../core-node/candidates-ai.ts';
 import { expireCopies } from '../core-node/candidates-pipeline-service.ts';
-import { messageFailed } from '../core-node/notification-service.ts';
+import { holdCandidate, messageFailed, webhookFailed } from '../core-node/notification-service.ts';
 import { opsSweep, recoverDelivery } from '../intelligent/ops-agents-service.ts';
 import { indexSweep } from '../intelligent/search-index.ts';
 
@@ -27,6 +27,8 @@ export async function relayOutbox() {
         await add('send_notification', { ...e.payload_json, entity_type: e.aggregate_type, entity_id: e.aggregate_id, asked_at: e.asked_at }, `msg:${e.payload_json.key}`, String(e.payload_json.key).startsWith('fallback:') ? 3 : 5);
       } else if (e.event_name === 'comms.email_bounced' || e.event_name === 'comms.sms_failed') {
         await add('run_ops_agent', { delivery_id: e.payload_json.delivery_id, trigger: e.event_name, event_id: e.id }, `ops:${e.id}`);
+      } else if (e.event_name === 'ats.webhook_failed') {
+        await webhookFailed(tx, e as any);
       } else if (S3_JOBS[e.event_name]) {
         // S3: reading, scoring and file deletion run after messages and webhooks (lower priority). A newer score request replaces a waiting one.
         const [type, max] = S3_JOBS[e.event_name]!;
@@ -63,31 +65,42 @@ class GiveUp extends Error {}
 /** A message that may be out already, or that nothing can send yet, is not tried again. */
 const notAgain = (err: unknown) => (err instanceof SendError && (err.unclear || err.setup) ? new GiveUp(err.message) : err);
 
-export async function runJobs(limit = 50) {
+/**
+ * Does the jobs that are due, the most urgent first. Webhooks come after messages, whoever asked for them. After `ms` it
+ * starts no new one, so that the outbox is read again soon (BR-10).
+ */
+export async function runJobs(limit = 50, ms = 10_000) {
+  const until = Date.now() + ms;
   let ran = 0;
-  for (; ran < limit; ran++) {
+  for (; ran < limit && (!ran || Date.now() < until); ran++) {
     const job = await withSystem((tx) => tx.one(
       `UPDATE background_jobs SET status = 'running', attempts = attempts + 1, locked_at = NOW(), locked_by = $1 WHERE id = (
          SELECT id FROM background_jobs WHERE (status IN ('queued','retrying') AND run_after <= NOW()) OR (status = 'running' AND locked_at < NOW() - INTERVAL '5 minutes')
-          ORDER BY priority, created_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`, [`worker-${process.pid}`]));
+          ORDER BY CASE WHEN job_type = 'deliver_ats_webhook' THEN GREATEST(priority, 7) ELSE priority END, created_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`, [`worker-${process.pid}`]));
     if (!job) break;
     try {
       const handler = handlers[job.job_type];
       if (!handler) throw new GiveUp(`This server does not know the job "${job.job_type}"`);
       await withTrace(job.traceparent, async () => handler(job), 'background_job');
-      await withSystem((tx) => tx.q(`UPDATE background_jobs SET status = 'completed', completed_at = NOW(), payload_json = payload_json - 'body' - 'template' WHERE id = $1`, [job.id]));
+      await withSystem((tx) => tx.q(`UPDATE background_jobs SET status = 'completed', completed_at = NOW(), payload_json = payload_json - 'body' - 'template' WHERE id = $1 AND attempts = $2`, [job.id, job.attempts]));
     } catch (err: any) {
       const last = err instanceof GiveUp || job.attempts >= job.max_attempts;
       log(last ? 'error' : 'warn', 'job_failed', { job_type: job.job_type, job_id: job.id, attempt: job.attempts, message: err.message });
-      await withSystem(async (tx) => {
-        await tx.q(`UPDATE background_jobs SET status = $2, last_error = $3, run_after = NOW() + $4 * INTERVAL '1 second',
-                           payload_json = CASE WHEN $2 = 'dead_letter' THEN payload_json - 'body' - 'template' ELSE payload_json END WHERE id = $1`, [job.id, last ? 'dead_letter' : 'retrying', String(err.message).slice(0, 500), WAITS[Math.min(job.attempts - 1, WAITS.length - 1)]]);
-        if (last) await tx.q('INSERT INTO job_dead_letters (original_job_id, tenant_id, job_type, payload_json, error_stack) VALUES ($1,$2,$3,$4,$5)', [job.id, job.tenant_id, job.job_type, JSON.stringify({ ...job.payload_json, body: undefined, template: undefined }), String(err.stack ?? err)]);
-      });
-      // Every try failed, so this message will never arrive: hand it to delivery recovery.
-      if (last && job.job_type === 'send_notification') await withTrace(job.traceparent, () => withTenant(job.tenant_id, async (tx) => {
-        const d = await tx.one('SELECT * FROM notification_deliveries WHERE idempotency_key = $1', [job.payload_json.key]);
-        if (d) await messageFailed(tx, d, String(err.message), 'failed');
+      // Giving a message up and handing it to delivery recovery are one step, so a stop in between loses nothing (EC-13).
+      await withTrace(job.traceparent, () => withSystem(async (tx) => {
+        // The candidate is locked first, then the delivery, then the job, in the same order as everywhere else.
+        const lost = last && job.job_type === 'send_notification';
+        if (lost && (await holdCandidate(tx, job.payload_json.entity_id))?.erased_at) return drop(tx, job);
+        const d = lost ? await tx.one('SELECT * FROM notification_deliveries WHERE idempotency_key = $1 FOR UPDATE', [job.payload_json.key]) : null;
+        const known = d && ['sent', 'delivered', 'bounced'].includes(d.status), status = known ? 'completed' : last ? 'dead_letter' : 'retrying';
+        const kept = await tx.one(
+          `UPDATE background_jobs SET status = $2, last_error = $3, run_after = NOW() + $4 * INTERVAL '1 second', completed_at = CASE WHEN $2 = 'completed' THEN NOW() END,
+                  payload_json = CASE WHEN $2 = 'retrying' THEN payload_json ELSE payload_json - 'body' - 'template' END WHERE id = $1 AND attempts = $5 RETURNING id`, // another worker may have taken it over since
+          [job.id, status, String(err.message).slice(0, 500), WAITS[Math.min(job.attempts - 1, WAITS.length - 1)], job.attempts]);
+        if (!kept || status !== 'dead_letter') return;
+        await tx.q('INSERT INTO job_dead_letters (original_job_id, tenant_id, job_type, payload_json, error_stack) VALUES ($1,$2,$3,$4,$5)', [job.id, job.tenant_id, job.job_type, JSON.stringify({ ...job.payload_json, body: undefined, template: undefined }), String(err.stack ?? err)]);
+        // Without a delivery, every try ended before the message was handed over.
+        if (d || (lost && job.payload_json.recipient)) await messageFailed(tx, d ?? await begin(tx, job), err instanceof SendError || err instanceof GiveUp ? err.message : 'Something went wrong on our side while we were sending this', 'failed');
       }));
     }
   }
@@ -111,40 +124,73 @@ async function outdated(tx: Tx, m: any): Promise<string | null> {
   return token && m.trigger === 'candidate_invite' && sha256(token) !== iv.link ? 'Not sent: a newer link was made in the meantime' : null;
 }
 
+/** No message goes out about someone who was erased, to them or to the team, and nothing about it is kept (NFR-2). */
+async function drop(tx: Tx, job: any) {
+  await tx.q('DELETE FROM background_jobs WHERE id = $1', [job.id]);
+  await tx.q(`DELETE FROM outbox_events WHERE event_name = 'comms.message_requested' AND aggregate_id = $1 AND payload_json->>'key' = $2`, [job.payload_json.entity_id, job.payload_json.key]);
+  log('info', 'message_dropped', { job_id: job.id, reason: 'candidate_erased' });
+}
+
+/** The row of a message in the list of messages, with one more try counted. */
+const begin = async (tx: Tx, { tenant_id, payload_json: m }: any) => (await tx.one(
+  `INSERT INTO notification_deliveries (tenant_id, trigger_event, channel, provider, recipient_address, entity_type, entity_id, idempotency_key, subject, attempt_count, trace_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,1,$10)
+   ON CONFLICT (idempotency_key) DO UPDATE SET attempt_count = notification_deliveries.attempt_count + 1 RETURNING *`,
+  [tenant_id, m.trigger, m.channel, m.channel === 'email' ? 'aws_ses' : 'twilio', m.recipient, m.entity_type, m.entity_id, m.key, m.subject, traceId()]))!;
+
 const handlers: Record<string, (job: any) => Promise<void>> = {
   async send_notification(job) {
     const m = job.payload_json;
-    const d = await withTenant(job.tenant_id, (tx) => tx.one(
-      `INSERT INTO notification_deliveries (tenant_id, trigger_event, channel, provider, recipient_address, entity_type, entity_id, idempotency_key, subject, attempt_count, trace_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,1,$10)
-       ON CONFLICT (idempotency_key) DO UPDATE SET attempt_count = notification_deliveries.attempt_count + 1 RETURNING *`,
-      [job.tenant_id, m.trigger, m.channel, m.channel === 'email' ? 'aws_ses' : 'twilio', m.recipient, m.entity_type, m.entity_id, m.key, m.subject, traceId()]));
-    if (!d || !['queued', 'failed'].includes(d.status)) return; // already sent by an earlier run
-    // Still "queued" from an earlier run means that run stopped halfway. The message may be out, so it is not sent twice.
-    if (d.attempt_count > 1 && d.status === 'queued') throw new GiveUp('We were interrupted while sending this, so it may or may not have been sent');
-    const late = await withTenant(job.tenant_id, (tx) => outdated(tx, m));
-    // Nothing went wrong, so no other channel is tried and nobody is told.
-    if (late) return void await withTenant(job.tenant_id, (tx) => tx.q(`UPDATE notification_deliveries SET status = 'failed', error_detail = $2 WHERE id = $1`, [d.id, late]));
-    const no = m.channel === 'email' ? null : await withTenant(job.tenant_id, (tx) => phoneBlocked(tx, job.tenant_id, { phone: m.recipient, channel: m.channel, trigger: m.trigger }));
-    if (no) return withTenant(job.tenant_id, (tx) => messageFailed(tx, d, no, 'failed'));
+    // One transaction, saved right before the message is handed over. If anything in it fails, the message has not left and is tried again (BR-4).
+    const d = await withTenant(job.tenant_id, async (tx) => {
+      const about = await holdCandidate(tx, m.entity_id);
+      if (about?.erased_at) { await drop(tx, job); return null; }
+      // Deleted by an erasure, or taken over by another worker because this one was too slow.
+      if (!await tx.one('SELECT id FROM background_jobs WHERE id = $1 AND attempts = $2', [job.id, job.attempts])) return null;
+      const row = await begin(tx, job);
+      if (!['queued', 'failed'].includes(row.status)) return null; // already sent by an earlier run
+      // Still "queued" from an earlier run means that run stopped halfway. The message may be out, so it is not sent twice.
+      if (row.attempt_count > 1 && row.status === 'queued') throw new GiveUp('We were interrupted while sending this, so it may or may not have been sent');
+      if (job.attempts > job.max_attempts) throw new GiveUp(row.error_detail ?? 'Every try failed'); // stopped after the last try
+      const late = await outdated(tx, m);
+      if (late) { // Nothing went wrong, so no other channel is tried and nobody is told.
+        await tx.q(`UPDATE notification_deliveries SET status = 'failed', error_detail = $2 WHERE id = $1`, [row.id, late]);
+        return null;
+      }
+      const no = m.channel === 'email' ? null : await phoneBlocked(tx, job.tenant_id, { phone: m.recipient, channel: m.channel, trigger: m.trigger });
+      if (no) { await messageFailed(tx, row, no, 'failed'); return null; }
+      // From here on it may be out, on a later try too. "Queued" says so to the next run if this one stops halfway.
+      if (row.status === 'failed') await tx.q(`UPDATE notification_deliveries SET status = 'queued' WHERE id = $1`, [row.id]);
+      return row;
+    });
+    if (!d) return;
+    let r: Awaited<ReturnType<typeof deliver>>;
     try {
-      const r = await deliver({ tenantId: job.tenant_id, deliveryId: d.id, channel: m.channel, recipient: m.recipient, subject: m.subject, body: m.body, template: m.template });
-      await withTenant(job.tenant_id, async (tx) => {
-        // The provider's own report can arrive before this line runs. What it said stays.
-        await tx.q(`UPDATE notification_deliveries SET status = CASE WHEN status IN ('delivered', 'bounced') THEN status WHEN $2 = 'delivered' THEN 'delivered' ELSE 'sent' END, provider_message_id = $3, sent_at = NOW(),
-                           delivered_at = CASE WHEN $2 = 'delivered' THEN NOW() ELSE delivered_at END, error_detail = CASE WHEN status = 'bounced' THEN error_detail END WHERE id = $1`, [d.id, r.status, r.providerId]);
-        if (r.status === 'bounced') await messageFailed(tx, d, r.error ?? 'Returned by the mail server');
-      });
+      r = await deliver({ tenantId: job.tenant_id, deliveryId: d.id, channel: m.channel, recipient: m.recipient, subject: m.subject, body: m.body, template: m.template });
     } catch (err: any) {
-      await withTenant(job.tenant_id, (tx) => tx.q(`UPDATE notification_deliveries SET status = 'failed', error_detail = $2 WHERE id = $1`, [d.id, String(err.message).slice(0, 300)]));
+      const open = await withTenant(job.tenant_id, (tx) => tx.one(
+        `UPDATE notification_deliveries SET status = CASE WHEN $3::boolean THEN status ELSE 'failed' END, error_detail = $2 WHERE id = $1 AND status IN ('queued', 'failed') RETURNING id`,
+        [d.id, String(err.message).slice(0, 300), err instanceof SendError && Boolean(err.unclear)]));
+      if (!open) return; // the provider's own report was quicker than its answer to us, or the person was erased
       throw notAgain(err);
     }
+    const save = () => withTenant(job.tenant_id, async (tx) => {
+      // The provider's own report can arrive before this line runs. What it said stays.
+      await tx.q(`UPDATE notification_deliveries SET status = CASE WHEN status IN ('delivered', 'bounced') THEN status WHEN $2 = 'delivered' THEN 'delivered' ELSE 'sent' END, provider_message_id = $3, sent_at = NOW(),
+                         delivered_at = CASE WHEN $2 = 'delivered' THEN NOW() ELSE delivered_at END, error_detail = CASE WHEN status = 'bounced' THEN error_detail END WHERE id = $1`, [d.id, r.status, r.providerId]);
+      if (r.status === 'bounced') await messageFailed(tx, d, r.error ?? 'Returned by the mail server');
+    });
+    // Once more if that fails, because the message is out and its link may be in use.
+    await save().catch(save).catch((err) => {
+      log('error', 'delivery_not_saved', { delivery_id: d.id, message: err.message });
+      throw new GiveUp('We could not save what became of this message, so it may or may not have been sent');
+    });
   },
 
   /** For the people who run the platform. They belong to no company, so no company sees this among its messages. */
   async email_platform_admin(job) {
     const m = job.payload_json;
     if (isLocal) return void await withTenant(job.tenant_id, (tx) => tx.q(`INSERT INTO local_messages (tenant_id, channel, recipient, subject, body) VALUES ($1, 'email', $2, $3, $4)`, [job.tenant_id, m.recipient, m.subject, m.text]));
-    const r = await sendEmail({ to: m.recipient, subject: m.subject, body: m.text }).catch((err) => { throw notAgain(err); });
+    const r = await sendEmail({ to: m.recipient, subject: m.subject, body: m.text }).catch((err) => { throw err instanceof SendError && err.setup ? err : notAgain(err); }); // a refused sign-in may be put right in time
     if (r.status === 'bounced') throw new GiveUp(r.error ?? 'Returned by the mail server');
   },
 

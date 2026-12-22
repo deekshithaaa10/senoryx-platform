@@ -1,7 +1,7 @@
 ---
 item: S5
 spec: sdd/specs/S5-shared-work-queue-multi-channel-alerts-ats-engin.md
-critiqued: 2026-12-14
+critiqued: 2026-12-22
 ---
 
 # Spec critique — S5
@@ -187,8 +187,8 @@ critiqued: 2026-12-14
 - Problem: S10.ERR-2 says that S10's worker writes `ats.webhook_failed` and that `notification-service` turns it into an in-app alert for the org admins. S5 does not list the event or the alert. Today the webhook worker writes the alert itself and the event does not exist. Two developers could each think that the other one builds it.
 - Evidence: S10 section 4 (dependencies, Akhil) and S10.ERR-2; workers/index.ts:120; `ats.webhook_failed` is not in packages/shared-contracts/events.json.
 - Suggested fix: agree it with Suhas, then either add "reads `ats.webhook_failed` and alerts the org admins" to sections 3 and 4 of S5, or write that S10's worker calls `alert()` itself.
-- Status: open
-- Resolution: To be agreed with Suhas (S10).
+- Status: resolved
+- Resolution: S5 reads `ats.webhook_failed` and alerts the org admins (REQ-5, BR-9, EC-12, AC-18). S10's worker writes the event and stops alerting by itself. S10 already describes it this way (S10.ERR-2).
 - Accepted by:
 
 ### F-19 [low] Task categories are not listed, and a person's own task gets a strange one
@@ -219,4 +219,127 @@ critiqued: 2026-12-14
 - Suggested fix: add the four tables to Akhil's line in docs/team.md.
 - Status: open
 - Resolution: docs/team.md belongs to the lead.
+- Accepted by:
+
+### F-22 [medium] The event that S5 reads is not the event that S10 promises
+- Category: contradiction
+- Where: section 4 (`ats.webhook_failed`), BR-9
+- Problem: four points differ, and S10 is about to be approved without them. (a) S10's event has no `host`. If S10 is built as written, the alert never says which address failed, although today's alert does, and S5 may not read S10's table for it. (b) S10 gives no key names for this payload. If it writes `webhookId`, the alert has no webhook, and the rule about unread alerts finds nothing to compare. (c) S10 sets `disabled = true` on "that event", the 20th. Deliveries that were already waiting for a retry can still give up after it. S5 can be read as true or false for those, and with false the admin gets a `warning`, which stands for "still on", after the webhook was turned off. (d) S10 says that a `webhook.test` delivery never raises an alert, but not whether it writes the event. S5 alerts on every event that arrives.
+- Evidence: S10 section 3 (line 51) and S10.AC-17 (line 252) list webhook id, delivery id, event type and `disabled` only; S10.ERR-2 (line 120); S10.REQ-3 (line 109) cancels waiting deliveries only when a webhook is paused or deleted; services/workers/index.ts:175 (today's alert names the host); docs/team.md, "Tables" (`ats_webhooks` is Suhas's, others use the owner's API or events).
+- Suggested fix: ask Suhas to put the same line in S10 section 3 before it is approved: "`ats.webhook_failed` for the aggregate `webhook`, payload `{ webhook_id, delivery_id, event_type, host, disabled }`. `disabled` is true on every event written while S10 has the webhook turned off. A `webhook.test` delivery writes no such event." Make `host` required in S5 too. Add to BR-9: "An event with `event_type = "webhook.test"` adds no alert", and a case for it in AC-18.
+- Status: resolved
+- Resolution: Section 4 has the exact payload, with `host`. `disabled` is true on every event written while S10 has the webhook turned off, and a `webhook.test` delivery writes no such event. BR-9 also ignores `webhook.test`. Suhas is asked to put the same line in S10.
+- Accepted by:
+
+### F-23 [medium] Only S5 says that S10 must remove today's alert, so admins may get two
+- Category: scope
+- Where: section 4 ("S10 removes that alert when it starts to write the event")
+- Problem: this gives Suhas a task that S10 does not list. S10 even says that its worker is only a placeholder, so its author may not know that the alert exists. If S10 adds the event and leaves the old line, each admin gets two alerts for one failure. BR-9 does not stop this, because the old alert is `critical` and the new one is a `warning`. An existing test also requires the old `critical` alert, so it has to change in the same step.
+- Evidence: services/workers/index.ts:175; S10 section 1 (line 17, "placeholders") and section 4 (lines 86-90, no mention of the alert); tests/platform.test.ts:415.
+- Suggested fix: ask Suhas to add to S10 section 4: "In the change that starts to write `ats.webhook_failed`, S10 removes the direct `alert()` call from the webhook job and updates its test in tests/platform.test.ts." Add to S5 section 4: "S5's part is live before S10 writes the first event", because the outbox marks an event that nobody reads as published.
+- Status: resolved
+- Resolution: Section 4 says that S5 is live first, and that S10 removes the old alert and changes its test in the change that starts to write the event. Suhas is asked to add this to S10.
+- Accepted by:
+
+### F-24 [medium] An old unread alert hides a new failure
+- Category: missing_edge_case
+- Where: BR-9
+- Problem: the rule has no time limit and leaves the old alert as it is. An admin has an unread `warning` from three weeks ago about `interview.completed`. The webhook was repaired, and today it fails for `scorecard.submitted`. The admin gets nothing new: the number on the bell stays the same, and the list still shows the old event type and "3 weeks ago". The same happens with `critical`: a colleague turns the webhook on again, S10 turns it off a second time, and the first admin only sees the old alert. S10 sends no old events when a webhook is turned on again, so what is missed in that time stays missing until someone notices.
+- Evidence: BR-9; services/core-node/notification-service.ts:18-19 (the number of unread alerts, and the order by `created_at`); apps/web/app/(app)/alerts/page.tsx:28 (shows the alert's age); S10.ERR-2 ("resends nothing").
+- Suggested fix: replace the last sentence of BR-9 with: "An admin who still has an unread alert of the same severity about the same webhook gets no second one. That alert is brought up to date instead: it names the newest event type and gets the new time, so it moves to the top of the list." Check the text and the time in AC-18.
+- Status: resolved
+- Resolution: Akhil chose on 2026-12-22 that every delivery that gives up adds its own alert, also while an earlier one is unread (BR-9). So an old alert hides nothing. AC-18 checks it.
+- Accepted by:
+
+### F-25 [medium] One event that cannot be handled would stop the outbox for every company
+- Category: missing_edge_case
+- Where: EC-12
+- Problem: EC-12 promises that the other events go on only for two harmless cases: the event is handled twice, or there is no admin. The relay reads up to 100 events of all companies in one transaction. If saving the alert fails, for example because `webhook_id` is not a valid id, the whole batch is rolled back. The same events are read again one second later, and it fails again. Until someone repairs the row, no invitation, reminder or webhook leaves for any company. This is unlikely, but the event comes from a module that is not built yet, and the effect is large.
+- Evidence: services/workers/index.ts:19-53 (one transaction, no protection for each event) and :253 (every second); packages/server-kit/db.ts:50-52 (rollback); db/migrations/001_initial_schema.sql:840-851 (`alerts.entity_id` is a UUID).
+- Suggested fix: add to EC-12: "An `ats.webhook_failed` event that cannot be turned into an alert is written to the log with its id and adds no alert. The other events of the same batch go on as usual." Add to AC-18: an event with `webhook_id = "x"` and, after it in the same batch, an invitation of Tenant B, which is still sent.
+- Status: resolved
+- Resolution: Solved by leaving out what can fail: the webhook's id comes from `aggregate_id`, which the database checks, and the words from the payload may be missing (EC-12). AC-18 has an event with an empty payload in one batch with others.
+- Accepted by:
+
+### F-26 [medium] AC-18 does not prove EC-12, or that the alert opens Settings
+- Category: testability
+- Where: AC-18, EC-12, BR-9
+- Problem: (a) "the outbox is relayed twice" does not handle the event twice, because the second run skips events that are already published. (b) Even if it did, the unread alert would hide a mistake. If the admin has read the alert in between, BR-9 asks for a second one and EC-12 forbids it. (c) No company without an active org admin is in the AC, and no other event waits in the outbox, so the rest of EC-12 is not tested. (d) An integration test calls the API, and an alert row has no link. The page decides what opens, from `entity_type`, and the spec does not name that type. Today's type, `integration`, opens nothing.
+- Evidence: services/workers/index.ts:21 (`published_at IS NULL`); tests/real-providers.test.ts:218 (sets `published_at` back to NULL to handle an event twice); apps/web/app/(app)/alerts/page.tsx:10 and :26; services/workers/index.ts:175.
+- Suggested fix: change EC-12 to "The same event never adds a second alert for a person, also when they have read the first one". Change AC-18 to: "the first event is handled, A1 reads the alert, and the same event is marked as not published and handled again: no alert is added". Add a Tenant C whose only org admin is suspended, with another event after it that is still handled. Add to BR-9: "The alert is saved with `entity_type = "integration"` and the webhook's id", check both in AC-18, and check the link on the page in a separate step.
+- Status: resolved
+- Resolution: EC-12 says why one event gives one alert: the alerts are saved in the transaction that marks the event as published. Because every failure has its own alert, BR-9 and EC-12 no longer contradict each other. AC-18 relays the outbox twice at the same moment and once more, has a company without an active org admin and another event in the same batch, and checks `entity_type` and the link. BR-9 names the `entity_type`.
+- Accepted by:
+
+### F-27 [low] AC-19 will fail when S10 is finished
+- Category: contradiction
+- Where: AC-19, section 4
+- Problem: AC-19 requires `ats.webhook_requested` in the event list. S10 asks S5 to remove that name, and section 4 says that it stays only until S10 no longer writes it. When S10 is done and the name is removed, the test of AC-19 fails although everything is right. The spec also does not say who removes it.
+- Evidence: S10 section 4 (line 87, "removing `ats.webhook_requested` from `events.json`", and line 70); services/core-node/ats-billing-service.ts:99 (the only place that writes it today).
+- Suggested fix: take `ats.webhook_requested` out of AC-19, and write in section 4: "Akhil removes `ats.webhook_requested` in the change in which S10 stops writing it."
+- Status: resolved
+- Resolution: `ats.webhook_requested` is out of AC-19. Section 4 says that Akhil removes it when S10 stops writing it.
+- Accepted by:
+
+### F-28 [high] The worker function on AWS can be stopped in the middle of a send
+- Category: missing_requirement
+- Where: BR-10; infra/cdk/lambda/worker.ts:18-25
+- Problem: a limit of 10 seconds for one run does not help when the function has less time than that left. The function belongs to C1.
+- Suggested fix: keep enough time free in the function, and say who decides that.
+- Status: resolved
+- Resolution: Section 2 says that C1 decides how much time must be left, and `runJobs()` takes the time it may use. Akhil tells Deekshitha.
+- Accepted by:
+
+### F-29 [medium] A webhook that is sent again by hand would still go before messages
+- Category: conflict_with_current_behaviour
+- Where: BR-10, AC-21; services/core-node/ats-billing-service.ts:107
+- Problem: that address writes its job itself, with the same priority as a message.
+- Suggested fix: decide the order by the type of the job when it is taken.
+- Status: resolved
+- Resolution: BR-10 and AC-21 name this case.
+- Accepted by:
+
+### F-30 [medium] One failed save would give up a message that the provider took
+- Category: missing_edge_case
+- Where: BR-4, AC-20
+- Problem: the invitation arrived, but S6 would replace its link.
+- Suggested fix: save the same result once more before giving up.
+- Status: resolved
+- Resolution: BR-4 says "also not on a second try", and AC-20 has a text whose result is saved on the second try.
+- Accepted by:
+
+### F-31 [medium] "Due" and the longest wait could be read in two ways
+- Category: ambiguity
+- Where: BR-10
+- Problem: a message becomes a job only when the outbox is read, so it can wait longer than for the running job.
+- Suggested fix: speak of the job of a message, and give the longest wait.
+- Status: resolved
+- Resolution: BR-10 has this wording.
+- Accepted by:
+
+### F-32 [medium] The interview page has the same button
+- Category: missing_edge_case
+- Where: EC-8; services/core-node/interviews-room-service.ts:208
+- Problem: `POST /interviews/:id/resend-invite` also answers HTTP 200 when no channel can reach the person. It belongs to S4, and S6.AC-9 relies on it.
+- Suggested fix: say that EC-8 does not cover it yet.
+- Status: resolved
+- Resolution: EC-8 says so. Akhil tells Praneeth.
+- Accepted by:
+
+### F-33 [low] The email to a platform admin has no delivery
+- Category: contradiction
+- Where: BR-4; services/workers/index.ts:146
+- Problem: "never sent again" cannot hold for it.
+- Suggested fix: limit the rule to messages with a delivery.
+- Status: resolved
+- Resolution: BR-4 says so. A second email to the people who run the platform does no harm, and a lost one would.
+- Accepted by:
+
+### F-34 [low] AC-22 did not say whether SMS is on
+- Category: testability
+- Where: AC-22
+- Problem: a check for "every channel is off" would pass.
+- Suggested fix: turn SMS on in the Given.
+- Status: resolved
+- Resolution: AC-22 says so.
 - Accepted by:

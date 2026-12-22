@@ -6,7 +6,7 @@ import { withSystem, type Tx } from '../../packages/server-kit/db.ts';
 import { AppError, notFound } from '../../packages/server-kit/errors.ts';
 import { HIRING, actor, body, db, id, internal, service, staff } from '../../packages/server-kit/http.ts';
 import { log } from '../../packages/server-kit/log.ts';
-import { audit, emit, phoneBlocked } from '../../packages/server-kit/records.ts';
+import { alert, audit, emit, phoneBlocked } from '../../packages/server-kit/records.ts';
 import { LONGEST_TEXT, REPLIED_STOP, confirmTopic, fromAmazon, fromTwilio, twilioReason } from '../../packages/server-kit/senders.ts';
 import { sendInvite } from './interviews-room-service.ts';
 
@@ -55,10 +55,18 @@ const newerInvitation = (tx: Tx, d: any) => tx.one(
       AND (n.id IS NULL OR n.status IN ('queued', 'sent', 'delivered') OR EXISTS (SELECT 1 FROM background_jobs b WHERE b.idempotency_key = 'msg:' || n.idempotency_key AND b.status IN ('queued', 'running', 'retrying')))`,
   [d.entity_id, d.idempotency_key.replace(/[^:]*$/, ''), d.idempotency_key, d.id]);
 
+/**
+ * The candidate that a message is about, whether it names them or their interview or scorecard. They are held until this
+ * transaction is over, so an erasure waits for it. Take this lock before any other, as an erasure does.
+ */
+export const holdCandidate = (tx: Tx, about: string | null) => tx.one(
+  `SELECT id, erased_at FROM candidates WHERE id IN (SELECT $1::uuid UNION SELECT candidate_id FROM interviews WHERE id = $1 UNION SELECT candidate_id FROM scorecards WHERE id = $1) FOR SHARE`, [about]);
+
 /** Retrying an invitation makes a new private link, because the old one was never stored. */
 notifications.post('/notification-deliveries/:id/retry', hiring, async (c) => {
   const a = actor(c);
   await db(c, async (tx) => {
+    await holdCandidate(tx, (await tx.one('SELECT entity_id FROM notification_deliveries WHERE id = $1', [id(c)]))?.entity_id ?? null);
     const d = await tx.one('SELECT * FROM notification_deliveries WHERE id = $1 FOR UPDATE', [id(c)]); // two quick clicks wait for each other
     if (!d) throw notFound('Message');
     if (!['bounced', 'failed'].includes(d.status)) throw new AppError('INC_SYS_001', 'This message was already sent.', undefined, 409);
@@ -66,7 +74,8 @@ notifications.post('/notification-deliveries/:id/retry', hiring, async (c) => {
     const open = await tx.one(`SELECT 1 AS x FROM interviews WHERE id = $1 AND status IN ('invited', 'scheduled', 'reschedule_requested') AND scheduled_start_at > NOW() FOR UPDATE`, [d.entity_id]);
     if (!open) throw new AppError('INC_SYS_001', 'This interview has started, ended or been cancelled, so there is no link to send.', undefined, 409);
     if (await newerInvitation(tx, d)) throw new AppError('INC_SYS_001', 'A newer invitation has gone out since. To send one more, open the interview.', undefined, 409);
-    await sendInvite(tx, a.tenantId, d.entity_id, 'resend');
+    // Undoes the new link too, so the one they have keeps working.
+    if (!await sendInvite(tx, a.tenantId, d.entity_id, 'resend')) throw new AppError('INC_SYS_001', 'Nothing was sent, because no channel that is turned on for invitations can reach this person. Their link is the same as before. Check their email address and phone number, or turn on another channel under Alerts.', undefined, 409);
     await audit(tx, a, { type: 'comms', id: d.id, action: 'retried', summary: `Sent the interview invitation again` });
   });
   return c.json({ ok: true });
@@ -81,7 +90,7 @@ notifications.post('/notifications/send', hiring, async (c) => {
   if (b.channels.includes('sms') && b.message.length > LONGEST_TEXT) throw new AppError('INC_SYS_001', 'A text message can have up to 1,600 characters. Make it shorter, or send it by email.');
   const a = actor(c);
   await db(c, async (tx) => {
-    const p = await tx.one('SELECT * FROM candidates WHERE id = $1 AND deleted_at IS NULL AND erased_at IS NULL', [b.candidate_id]);
+    const p = await tx.one('SELECT * FROM candidates WHERE id = $1 AND deleted_at IS NULL AND erased_at IS NULL FOR SHARE', [b.candidate_id]); // an erasure waits
     if (!p) throw new AppError('INC_CAND_002');
     if (b.channels.some((x) => x !== 'email') && !p.phone_e164) throw new AppError('INC_SYS_001', `${p.full_name} has no phone number. Add one, or send an email.`);
     for (const channel of b.channels) {
@@ -147,8 +156,24 @@ export const MARKED_AS_SPAM = 'The person marked this email as spam';
 export async function messageFailed(tx: Tx, d: any, reason: string, status: 'bounced' | 'failed' = 'bounced') {
   const updated = await tx.one(`UPDATE notification_deliveries SET status = $3, error_detail = $2 WHERE id = $1 AND status <> 'bounced' RETURNING id`, [d.id, reason.slice(0, 300), status]);
   if (reason === REPLIED_STOP) await tx.q(
-    `INSERT INTO phone_permissions (tenant_id, phone_e164, stopped_at) VALUES ($1, $2, NOW()) ON CONFLICT (tenant_id, phone_e164) DO UPDATE SET stopped_at = NOW()`, [d.tenant_id, d.recipient_address]);
+    `INSERT INTO phone_permissions (tenant_id, phone_e164, stopped_at) SELECT tenant_id, recipient_address, NOW() FROM notification_deliveries WHERE id = $1 ON CONFLICT (tenant_id, phone_e164) DO UPDATE SET stopped_at = NOW()`, [d.id]);
   if (updated) await emit(tx, d.tenant_id, d.entity_type ?? 'message', d.entity_id ?? d.id, d.channel === 'email' ? 'comms.email_bounced' : 'comms.sms_failed', { delivery_id: d.id });
+}
+
+/**
+ * S10 writes `ats.webhook_failed` when it gives up on a webhook delivery (BR-9). The outbox relay calls this in the
+ * transaction that marks the event as handled, so each event alerts once. Only `aggregate_id`, the webhook, is sure to be
+ * there: an event that lacks the rest must not hold up the others.
+ */
+export async function webhookFailed(tx: Tx, e: { tenant_id: string; aggregate_id: string; payload_json: any }) {
+  const words = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 200) : ''), p = e.payload_json ?? {};
+  const type = words(p.event_type), what = type ? `"${type}"` : 'an event', where = words(p.host) || 'Your other system', off = p.disabled === true;
+  if (type === 'webhook.test') return;
+  await alert(tx, e.tenant_id, { roles: ['org_admin'] }, {
+    severity: off ? 'critical' : 'warning', type: 'integration', id: e.aggregate_id,
+    title: off ? 'A webhook is turned off because it kept failing' : 'A webhook could not be delivered',
+    detail: `${where} did not accept ${what}, and we stopped trying. ${off ? 'Nothing more is sent there until you turn the webhook on again.' : 'Check that its address still works.'}`,
+  });
 }
 
 // ---- Delivery reports -----------------------------------------------------------------------------

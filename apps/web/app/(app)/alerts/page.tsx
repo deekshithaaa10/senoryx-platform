@@ -4,10 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useMe } from '@/components/shell';
 import { Button, Card, Empty, Load, PageHead, Status, Switch, Tabs, useAction, useTab } from '@/components/ui';
+import { alertHref, ruleFor, ruleWays } from '@/lib/alerts';
 import { patch, post, put, useApi } from '@/lib/api';
 import { ago, label } from '@/lib/format';
-
-const HREF: Record<string, string> = { interview: '/interviews/', report: '/reports/', candidate: '/candidates/', job: '/jobs/' };
 
 export default function Alerts() {
   const me = useMe(), hiring = ['org_admin', 'recruiter'].includes(me.role), [tab, setTab] = useTab('inbox'), alerts = useApi('/alerts');
@@ -23,7 +22,7 @@ function ReadAll({ done }: { done: () => void }) { const { busy, run } = useActi
 
 function Inbox({ alerts }: { alerts: any }) {
   const router = useRouter();
-  const open = async (a: any) => { if (!a.read_at) { await patch(`/alerts/${a.id}/read`, {}).catch(() => {}); alerts.mutate(); } const to = a.entity_type === 'work_queue' ? '/queue' : HREF[a.entity_type] ? HREF[a.entity_type] + a.entity_id : null; if (to) router.push(to); };
+  const open = async (a: any) => { if (!a.read_at) { await patch(`/alerts/${a.id}/read`, {}).catch(() => {}); alerts.mutate(); } const to = alertHref(a); if (to) router.push(to); };
   return <Load from={alerts}>{(d: any) => d.rows.length ? <Card flush><ul className="divide-y">{d.rows.map((a: any) => (
     <li key={a.id}><button className="flex w-full items-start gap-3.5 px-5 py-3.5 text-left hover:bg-panel2" onClick={() => open(a)}>{a.severity === 'info' ? <Bell size={18} className="mt-0.5 shrink-0 text-dim" /> : <TriangleAlert size={18} className="mt-0.5 shrink-0 text-warn" />}<span className="min-w-0 flex-1"><span className={a.read_at ? '' : 'font-semibold'}>{a.title}</span><span className="block text-muted">{a.detail}</span></span><span className="shrink-0 text-[.84rem] text-dim">{ago(a.created_at)}</span>{!a.read_at && <span className="mt-2 size-2 shrink-0 rounded-full bg-[#4fb52f]" aria-label="Unread" />}</button></li>
   ))}</ul></Card> : <div className="card"><Empty title="No alerts" text="You are up to date." /></div>}</Load>;
@@ -37,14 +36,10 @@ function Sent() {
 }
 
 const WAYS = [['email_enabled', 'Email'], ['sms_enabled', 'SMS'], ['whatsapp_enabled', 'WhatsApp'], ['in_app_enabled', 'In the app']] as const;
-const STAFF = ['invite_bounced', 'scheduling_conflict', 'overdue_feedback', 'scorecard_ready'];
 function Rules({ canEdit }: { canEdit: boolean }) {
   const list = useApi<any[]>('/notification-rules'), { busy, run } = useAction();
   const on = (r: any, k: string, v: boolean) => run(async () => { await put(`/notification-rules/${r.id}`, { ...Object.fromEntries(WAYS.map(([w]) => [w, r[w]])), fallback_enabled: r.fallback_enabled, [k]: v }); await list.mutate(); });
-  return <Load from={list}>{(rows) => { const invite = rows.find((r) => r.trigger_event === 'candidate_invite'); return <div className="space-y-5"><Card flush title="What gets sent" sub={canEdit ? 'Turn each kind of message on or off. WhatsApp only goes to people who agreed to it.' : 'Only an organization admin can change these.'}><table className="table"><thead><tr><th>When</th>{WAYS.map(([, t]) => <th key={t}>{t}</th>)}</tr></thead><tbody>{rows.map((r) => {
-    const staff = STAFF.includes(r.trigger_event);
-    return <tr key={r.id}><td><b className="font-semibold">{label(r.trigger_event)}</b><div className="text-[.84rem] text-dim">{staff ? 'To your team' : 'To the candidate'}</div></td>{WAYS.map(([k, t]) => <td key={k}>{(staff ? ['email_enabled', 'in_app_enabled'] : ['email_enabled', 'sms_enabled', 'whatsapp_enabled']).includes(k) ? <Switch on={r[k]} disabled={!canEdit || busy} label={`${label(r.trigger_event)} by ${t}`} onChange={(v) => on(r, k, v)} /> : null}</td>)}</tr>;
-  })}</tbody></table></Card>
+  return <Load from={list}>{(rows) => { const invite = rows.find((r) => r.trigger_event === 'candidate_invite'); return <div className="space-y-5"><Card flush title="What gets sent" sub={canEdit ? 'Turn each kind of message on or off. WhatsApp only goes to people who agreed to it.' : 'Only an organization admin can change these.'}><table className="table"><thead><tr><th>When</th>{WAYS.map(([, t]) => <th key={t}>{t}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r.id}><td><b className="font-semibold">{label(r.trigger_event)}</b><div className="text-[.84rem] text-dim">{ruleFor(r.trigger_event)}</div></td>{WAYS.map(([k, t]) => <td key={k}>{ruleWays(r.trigger_event).includes(k) ? <Switch on={r[k]} disabled={!canEdit || busy} label={`${label(r.trigger_event)} by ${t}`} onChange={(v) => on(r, k, v)} /> : null}</td>)}</tr>)}</tbody></table></Card>
     {invite && <Card><div className="flex items-center justify-between gap-6"><div><h3>If an invitation does not arrive, try another way</h3><p className="text-muted">Senoryx sends a new link by SMS, then by WhatsApp if they agreed to it, even if those are off above. If nothing gets through, it becomes a task in the work queue.</p></div><Switch on={invite.fallback_enabled} disabled={!canEdit || busy} label="Try another way when an invitation does not arrive" onChange={(v) => on(invite, 'fallback_enabled', v)} /></div></Card>}</div>; }}</Load>;
 }
 

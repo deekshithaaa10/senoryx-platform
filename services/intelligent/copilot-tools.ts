@@ -1,6 +1,13 @@
 import { HIRING, INTERVIEWERS, type Role } from '../../packages/server-kit/http.ts';
 import { when } from '../../packages/server-kit/records.ts';
-import { ask, candidate, choices, fits, forJob, interview, job, task, teammate, untangle, unpin, type Args, type Call, type Item, type Reply, notADay } from './copilot-finding.ts';
+import { FACTS, aboutMate } from './copilot-facts.ts';
+import { giveFeedback } from './copilot-feedback.ts';
+import { ask, candidate, choices, fits, forJob, interview, job, notADay, task, teammate, untangle, unpin, type Args, type Call, type Item, type Reply, type Tool } from './copilot-finding.ts';
+import { HIRING_TOOLS } from './copilot-hiring.ts';
+import { LOOKUPS, toCome } from './copilot-lookups.ts';
+import { OVER, STAGES, STEPS, andList, firstName, longDay, plural, sentence } from './copilot-reading.ts';
+import { smallTalk } from './copilot-talk.ts';
+import { writeText } from './copilot-writer.ts';
 import { GUIDE, NOT_COVERED, guideText } from './site-guide.ts';
 import { DAYS, istDate, istTime, readDay, readPeriod, readRange, readTime, readWeekdays, toInstant } from './spoken-time.ts';
 
@@ -8,31 +15,11 @@ import { DAYS, istDate, istTime, readDay, readPeriod, readRange, readTime, readW
 // signed-in person's session. So Copilot can never do more than that person could do by clicking. Anything that reaches
 // someone else, or changes an interview or a candidate's status, is returned as `confirm` and waits for a yes.
 
-interface Tool {
-  name: string; does: string; args: string[]; roles: Role[];
-  /** Only shows things, so it can share one answer with others. */
-  reads?: true;
-  /** When this detail is corrected, these others belonged to the old one and are dropped. */
-  resets?: Record<string, string[]>;
-  run(c: Call, a: Args): Promise<Reply>;
-}
 const EVERYONE: Role[] = [...INTERVIEWERS, 'ai_operator'], TEAM: Role[] = [...HIRING, 'internal_interviewer'];
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const sentence = (s: string) => s[0].toUpperCase() + s.slice(1);
-const andList = (l: string[]) => l.join(', ').replace(/, ([^,]*)$/, ' and $1');
-const firstName = (name: string) => name.split(' ')[0];
-const longDay = (date: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 const CHANNEL = { email: 'email', sms: 'SMS' };
-const taskItem = (t: any): Item => ({
-  title: t.title, link: '/queue', is: { type: 'work_queue', id: t.id },
-  detail: [t.status === 'completed' ? 'Done' : t.owner ? `With ${t.owner}` : 'Nobody has it yet', t.due_at && t.status !== 'completed' ? `due ${when(t.due_at)}` : ''].filter(Boolean).join(', '),
-});
-const personItem = (id: string, title: string, detail: string[]): Item => ({ title, detail: detail.filter(Boolean).join(' · '), link: `/candidates/${id}`, is: { type: 'candidate', id } });
-const foundItem = (p: any, first = '') => personItem(p.id, p.title, [first, p.skills.length ? `Knows ${p.skills.join(', ')}` : '', p.years != null ? plural(p.years, 'year') : '', p.place ?? '']);
 
 // ---- Application status -----------------------------------------------------------------------------
-const STEPS = ['applied', 'shortlisted', 'screening', 'interview', 'reviewed', 'offer', 'hired'], OVER = ['rejected', 'withdrawn', 'hired'], STAGES = [...STEPS, 'rejected', 'withdrawn'];
 const STAGE_WORDS: [RegExp, string][] = [
   [/reject|declin|turn(?:ed)? down/, 'rejected'], [/withdr/, 'withdrawn'], [/shortlist/, 'shortlisted'], [/screen/, 'screening'], [/interview/, 'interview'], [/review/, 'reviewed'], [/offer/, 'offer'], [/\bhir(?:e|ed|ing)\b/, 'hired'], [/\bappl/, 'applied'],
 ];
@@ -70,15 +57,11 @@ const unmoved = (iv: any) => ({ path: `/interviews/${iv.id}`, is: { version: iv.
 
 // ---- The tools ------------------------------------------------------------------------------------
 export const TOOLS: Tool[] = [
-  {
-    name: 'list_tasks', does: 'Show Work Queue tasks. view is open, mine or completed. Pending means open.', args: ['view'], roles: TEAM, reads: true,
-    async run(c, a) {
-      const view = a.view === 'mine' || a.view === 'completed' ? a.view : 'open';
-      const rows: any[] = await c.api('GET', `/work-queue?view=${view}`);
-      const [one, many] = { open: ['unfinished task', 'unfinished tasks'], mine: ['task of your own', 'tasks of your own'], completed: ['finished task', 'finished tasks'] }[view];
-      return { text: rows.length ? `There ${rows.length === 1 ? 'is' : 'are'} ${plural(rows.length, one, many)}.` : `There are no ${many}.`, items: rows.slice(0, 8).map(taskItem), link: '/queue' };
-    },
-  },
+  ...LOOKUPS,
+  ...FACTS,
+  writeText,
+  ...HIRING_TOOLS,
+  giveFeedback,
   {
     name: 'claim_task', does: 'Take an open task. task is words from its title, or empty for the most urgent one.', args: ['task'], roles: TEAM,
     async run(c, a) {
@@ -130,52 +113,19 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: 'find_candidates', does: 'Find people by skills, experience or background, or people for one job. query is what to look for, job is the job title.', args: ['query', 'job'], roles: HIRING, reads: true,
+    name: 'candidate_summary', does: 'Say what is known about one candidate: experience, jobs, status and next interview. For "Tell me about her" or "What is the status of Maya?".', args: ['candidate'], roles: HIRING, reads: true,
     async run(c, a) {
-      if (!a.query && !a.job) ask('What should they know, or which job is it for?', { need: 'query' });
-      const search = async (q: string): Promise<any[]> => (await c.api('GET', `/copilot/search?q=${encodeURIComponent(q.slice(0, 500))}`)).rows;
-      if (!a.job) {
-        const rows = await search(a.query!);
-        if (!rows.length) return { text: `Nobody in your candidates matches "${a.query}" yet.`, link: '/candidates' };
-        return { text: `${plural(rows.length, 'person', 'people')} ${rows.length === 1 ? 'fits' : 'fit'} "${a.query}", best match first.`, link: '/candidates', items: rows.map((p) => foundItem(p)) };
-      }
-      // Two groups: people who could be added, and people on the job already.
-      const j = await c.api('GET', `/jobs/${(await job(c, a, 'For which job?')).id}`), skills: string[] = j.must_have_skills ?? [];
-      const found = await search(a.query ?? [j.title, ...skills].join(' ')), here: any[] = await c.api('GET', `/applications?job_id=${j.id}`);
-      const more = found.filter((p) => !here.some((x) => x.candidate_id === p.id)).slice(0, 5);
-      const already = here.filter((x) => !OVER.includes(x.stage) && (!a.query || found.some((p) => p.id === x.candidate_id))).slice(0, 5);
-      const why = a.query ? `fit "${a.query}"` : skills.length ? 'know skills it asks for' : 'may suit it';
-      return {
-        text: [already.length ? `${plural(already.length, 'person is', 'people are')} on ${j.title} already.` : `Nobody${a.query ? ' like that' : ''} is on ${j.title} yet.`,
-          more.length ? `${more.length === 1 ? `1 more person could be added: ${more[0].title}` : `${more.length} more people ${why} and could be added`}.` : 'I found nobody else for it in your candidates.'].join(' '),
-        items: [...more.map((p) => foundItem(p, 'Not on this job yet')), ...already.map((x) => personItem(x.candidate_id, x.full_name, [`On this job, ${x.stage}`, x.ai_match_score == null ? '' : `skills match ${Math.round(x.ai_match_score)}%`]))],
-        options: more.slice(0, 2).map((p) => ({ label: `Add ${p.title}`, message: `Add ${p.title} to the ${j.title} job` })), link: `/jobs/${j.id}`, target: { type: 'job', id: j.id },
-      };
-    },
-  },
-  {
-    name: 'candidate_summary', does: 'Say what is known about one candidate: experience, jobs, status and next interview.', args: ['candidate'], roles: HIRING, reads: true,
-    async run(c, a) {
+      const mate = await aboutMate(c, a.candidate);
+      if (mate) return mate;
       const who = await candidate(c, a, 'Which candidate?');
       const p = await c.api('GET', `/candidates/${who.id}`);
-      const next = p.interviews.filter((i: any) => i.status === 'scheduled' && new Date(i.scheduled_start_at) > c.now).at(-1);
+      const next = p.interviews.filter((i: any) => toCome(i, c.now)).sort((x: any, y: any) => +new Date(x.scheduled_start_at) - +new Date(y.scheduled_start_at))[0];
       const about = [`${p.full_name}`, p.total_experience_yrs != null ? `${plural(p.total_experience_yrs, 'year')} of experience` : '', p.current_location].filter(Boolean).join(', ');
       return {
         text: [`${about}.`, p.resume_summary, next ? `Next interview: ${next.round ?? next.job}, ${when(next.scheduled_start_at)}.` : 'No interview is planned.'].filter(Boolean).join(' '),
         items: p.applications.map((x: any): Item => ({ title: x.job, detail: `${sentence(x.stage)}${x.ai_match_score != null ? `, skills match ${Math.round(x.ai_match_score)}%` : ''}`, link: `/jobs/${x.job_id}`, is: { type: 'job', id: x.job_id } })),
         link: `/candidates/${p.id}`, target: { type: 'candidate', id: p.id },
       };
-    },
-  },
-  {
-    name: 'top_candidates', does: 'Rank the people already on one job, best first.', args: ['job'], roles: HIRING, reads: true,
-    async run(c, a) {
-      const j = await job(c, a, 'For which job?'), done = { link: `/jobs/${j.id}`, target: { type: 'job' as const, id: j.id as string } };
-      const board = ((await c.api('GET', `/jobs/${j.id}/scoreboard`)).entries as any[]).filter((e) => !OVER.includes(e.stage)).slice(0, 5);
-      if (board.length) return { ...done, text: `Interview scores for ${j.title}. The decision is yours.`, items: board.map((e) => personItem(e.candidate_id, e.candidate, [`${Math.round(e.weighted_total_score)} out of 100 after ${plural(e.rounds_completed, 'interview')}`])) };
-      const apps = ((await c.api('GET', `/applications?job_id=${j.id}`)) as any[]).filter((x) => !OVER.includes(x.stage)).slice(0, 5);
-      if (!apps.length) return { ...done, text: `Nobody has applied for ${j.title} yet.` };
-      return { ...done, text: `Nobody has been interviewed for ${j.title} yet, so this only compares skills.`, items: apps.map((x) => personItem(x.candidate_id, x.full_name, [x.ai_match_score == null ? 'No match score yet' : `Skills match ${Math.round(x.ai_match_score)}%`])) };
     },
   },
   {
@@ -215,43 +165,6 @@ export const TOOLS: Tool[] = [
       return {
         ...base, text: `Add ${p.full_name} to ${j.title}${j.status === 'open' ? '' : `, which is ${j.status}`}? They will start at Applied.`,
         confirm: { path: '/applications', body: { candidate_id: p.id, job_id: j.id }, done: `${p.full_name} is now on ${j.title}, at Applied.`, link: base.link },
-      };
-    },
-  },
-  {
-    name: 'list_jobs', does: 'Show jobs. search is optional.', args: ['search'], roles: HIRING, reads: true,
-    async run(c, a) {
-      const item = (j: any, detail: string): Item => ({ title: j.title, detail, link: `/jobs/${j.id}`, is: { type: 'job', id: j.id } });
-      if (a.search) {
-        const { rows } = await c.api('GET', `/copilot/search?type=jobs&q=${encodeURIComponent(a.search)}`);
-        return { text: rows.length ? `${plural(rows.length, 'job')} about "${a.search}", best match first.` : `No job mentions "${a.search}".`, items: rows.map((j: any) => item(j, [sentence(j.status), j.place].filter(Boolean).join(' · '))), link: '/jobs' };
-      }
-      const rows = ((await c.api('GET', '/jobs')) as any[]).filter((j) => ['open', 'draft', 'paused'].includes(j.status));
-      return { text: rows.length ? `You have ${plural(rows.length, 'job')} in progress.` : 'You have no jobs in progress.', items: rows.slice(0, 8).map((j) => item(j, `${sentence(j.status)} · ${plural(j.candidates, 'candidate')}`)), link: '/jobs' };
-    },
-  },
-  {
-    name: 'create_job', does: 'Create a draft job. title is the role, description is the job description in their words.', args: ['title', 'description'], roles: HIRING,
-    async run(c, a) {
-      const title = sentence(a.title ?? ask('What is the job called?', { need: 'title' }));
-      if ((a.description?.length ?? 0) < 20) ask(`Add a sentence or two about the ${title} role, like "builds our payment services in Node.js and PostgreSQL, 4 to 7 years".`, { need: 'description' });
-      const read = await c.api('POST', '/jobs/parse-jd', { text: a.description });
-      const known = Object.fromEntries(['must_have_skills', 'nice_to_have_skills', 'experience_min_yrs', 'experience_max_yrs', 'location', 'work_mode', 'ctc_min_inr', 'ctc_max_inr'].filter((k) => read[k] != null).map((k) => [k, read[k]]));
-      const j = await c.api('POST', '/jobs', { ...known, title, jd_raw_text: a.description, status: 'draft' });
-      return { text: `Created a draft job, ${j.title}.${j.must_have_skills.length ? ` Skills found: ${j.must_have_skills.join(', ')}.` : ''} Add interview rounds and open it when you are ready.`, link: `/jobs/${j.id}`, target: { type: 'job', id: j.id } };
-    },
-  },
-  {
-    name: 'list_interviews', does: 'Show interviews. view is upcoming, completed or feedback (waiting for feedback). person and day are optional.', args: ['view', 'person', 'day'], roles: INTERVIEWERS, reads: true,
-    async run(c, a) {
-      const view = a.view === 'completed' || a.view === 'feedback' ? a.view : 'upcoming', day = readDay(a.day, c.now, view !== 'upcoming');
-      if (a.day && !day) ask(notADay(a.day), { need: 'day' });
-      const rows = ((await c.api('GET', `/interviews?view=${view}`)) as any[]).filter((i) => (!a.person || fits(a.person, i.candidate) || fits(a.person, i.interviewer ?? '')) && (!day || istDate(i.scheduled_start_at) === day));
-      const kind = { upcoming: 'upcoming interview', completed: 'finished interview', feedback: 'interview' }[view];
-      const about = `${view === 'feedback' ? ' waiting for feedback' : ''}${a.person ? ` for ${a.person}` : ''}${day ? ` on ${longDay(day)}` : ''}.`, all = view === 'upcoming' || day ? '' : ' This is for all dates.';
-      return {
-        text: rows.length ? `${plural(rows.length, kind)}${about}${all}` : `There are no ${kind}s${about}`, link: '/interviews',
-        items: rows.slice(0, 8).map((i): Item => ({ title: `${i.candidate}, ${i.round ?? i.job}`, detail: `${when(i.scheduled_start_at)} with ${i.interviewer ?? 'nobody yet'}`, link: `/interviews/${i.id}`, is: { type: 'interview', id: i.id, candidate: i.candidate_id } })),
       };
     },
   },
@@ -325,25 +238,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: 'recruitment_progress', does: 'Say where recruitment stands right now, for one job or for all of them.', args: ['job'], roles: HIRING, reads: true,
-    async run(c, a) {
-      if (!a.job) {
-        const { counts: n, pipeline } = await c.api('GET', '/overview'), at = Object.fromEntries(pipeline.map((x: any) => [x.stage, x.n]));
-        return {
-          text: `You have ${plural(n.open_jobs, 'open job')} with ${plural(n.positions, 'position')} to fill, and ${plural(n.candidates, 'candidate')}, ${n.new_candidates} new this week. ${plural(n.scheduled, 'interview is', 'interviews are')} planned, ${n.today} of them today. ${plural(n.tasks, 'task is', 'tasks are')} unfinished, ${n.overdue} overdue.`,
-          items: STAGES.filter((s) => at[s]).map((s) => ({ title: sentence(s), detail: plural(at[s], 'application') })), link: '/overview',
-        };
-      }
-      const j = await job(c, a, 'For which job?'), apps: any[] = await c.api('GET', `/applications?job_id=${j.id}`), planned = ((await c.api('GET', '/interviews?view=upcoming')) as any[]).filter((i) => i.job_id === j.id);
-      const at = (s: string) => apps.filter((x) => x.stage === s), names = (l: any[]) => andList([...l.slice(0, 3).map((x) => x.full_name), ...(l.length > 3 ? [`${l.length - 3} more`] : [])]);
-      return {
-        text: `${j.title} is ${j.status}. ${plural(apps.filter((x) => !OVER.includes(x.stage)).length, 'person is', 'people are')} in progress, and ${at('hired').length} of ${plural(j.positions_target, 'position')} ${j.positions_target === 1 ? 'is' : 'are'} filled. ${planned.length ? `${plural(planned.length, 'interview is', 'interviews are')} planned, the next one on ${when(planned[0].scheduled_start_at)} with ${planned[0].candidate}.` : 'No interviews are planned.'}`,
-        items: STAGES.filter((s) => at(s).length).map((s) => ({ title: `${sentence(s)}: ${at(s).length}`, detail: names(at(s)) })), link: `/jobs/${j.id}`, target: { type: 'job', id: j.id },
-      };
-    },
-  },
-  {
-    name: 'recruitment_report', does: 'Make a recruitment report over a period: applications, results and interviewers. period is like "last 30 days", and job is optional.', args: ['period', 'job'], roles: HIRING, reads: true,
+    name: 'recruitment_report', does: 'Make a recruitment report over a period: applications, results and interviewers. period is like "last 30 days", and job is optional.', args: ['period', 'job'], roles: HIRING, reads: true, covers: () => null,
     async run(c, a) {
       const days = a.period ? readPeriod(a.period) ?? ask('Over what period? Say it like "last 2 weeks" or "last 3 months". Reports go back one year.', { need: 'period' }) : 30;
       const j = a.job ? await job(c, a, 'For which job?') : null;
@@ -402,9 +297,14 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    // Fixed sentences: the AI model only says which one (BR-22).
+    name: 'small_talk', args: ['kind'], roles: EVERYONE, does: 'Answer a greeting, thanks, a goodbye, "who are you", "what is this website" or "what is the date today", when the message asks for nothing else. kind is greeting, thanks, goodbye, who, website or date.',
+    run: async (c, a) => smallTalk(a.kind?.trim().toLowerCase(), c.actor.name, examples(c.actor.role).slice(0, 3), c.now),
+  },
+  {
     name: 'help', does: 'Say what Copilot can do.', args: [], roles: EVERYONE,
     run: async (c) => ({
-      text: `${(HIRING as string[]).includes(c.actor.role) ? 'I can book, move and cancel interviews, find candidates, change their status, write to them, add and assign tasks, and show progress and reports.' : 'I can show your interviews, tasks and alerts, and add the times you are free.'} I can also tell you how to do things on this website. Ask in your own words, or try one of these.`,
+      text: `${(HIRING as string[]).includes(c.actor.role) ? 'I can book, move and cancel interviews, find and add candidates, change their status, write to them, set up jobs with their rounds and questions, add and assign tasks, and show progress and reports.' : 'I can show your interviews, tasks and alerts, save your feedback in your own words, and add the times you are free.'} I can also tell you how to do things on this website. Ask in your own words, or try one of these.`,
       options: examples(c.actor.role),
     }),
   },
@@ -424,8 +324,8 @@ export const TOOLS: Tool[] = [
 ];
 
 const EXAMPLES: [tool: string, message: string][] = [
-  ['schedule_interview', 'Schedule an interview'], ['find_candidates', 'Find people who know Kafka'], ['recruitment_progress', 'How is recruitment going?'], ['recruitment_progress', 'Show pending tasks and upcoming interviews'], ['recruitment_report', 'Make a report for the last 30 days'],
-  ['list_interviews', 'Show upcoming interviews'], ['list_tasks', 'Show open tasks'], ['list_alerts', 'Do I have any alerts?'], ['add_availability', 'I am free on Saturday 10am to 1pm'],
+  ['schedule_interview', 'Schedule an interview'], ['find_candidates', 'Find people who know Kafka'], ['add_candidate', 'Add a new candidate'], ['recruitment_progress', 'How is recruitment going?'], ['recruitment_progress', 'Show pending tasks and upcoming interviews'], ['recruitment_report', 'Make a report for the last 30 days'],
+  ['list_interviews', 'Show upcoming interviews'], ['give_feedback', 'I want to give feedback'], ['list_tasks', 'Show open tasks'], ['list_alerts', 'Do I have any alerts?'], ['add_availability', 'I am free on Saturday 10am to 1pm'],
 ];
 /** Examples this role can really use. */
 export const examples = (role: string) => EXAMPLES.filter(([t]) => TOOLS.find((x) => x.name === t)!.roles.includes(role as Role)).slice(0, 5).map(([, m]) => ({ label: m, message: m }));

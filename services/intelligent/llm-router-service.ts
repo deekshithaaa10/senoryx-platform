@@ -22,12 +22,16 @@ const COPILOT_MODEL_MS = 4000;
 const requestTime = new AsyncLocalStorage<number>();
 /** Runs `fn` with `ms` for all the AI calls made for it together, including those of pages it calls in this process. */
 export const withAiTime = <T>(ms: number, fn: () => Promise<T>) => requestTime.run(Math.min(performance.now() + ms, requestTime.getStore() ?? Infinity), fn);
+/** Runs `fn` outside that time, for AI work that a person said yes to and that has limits of its own. */
+export const withOwnAiTime = <T>(fn: () => Promise<T>) => requestTime.run(Infinity, fn);
 /** Whether the time set by `withAiTime()` has run out. */
 export const aiTimeIsUp = () => performance.now() >= (requestTime.getStore() ?? Infinity);
+/** The milliseconds left of it, or Infinity when no time was set. */
+export const aiTimeLeft = () => (requestTime.getStore() ?? Infinity) - performance.now();
 /** Models that think first need room for it on top of the answer. They are billed for what they use, not for the room. */
 const THINKING_ROOM = { low: 1000, medium: 4000, high: 8000 };
 /** Room for the longest sensible answer to each task. It also caps what one call can cost. */
-const LONGEST: Record<string, number> = { copilot: 1500, jd_parse: 1500, jd_enhance: 8000, question_gen: 5000, resume_parse: 3000, match_score: 500, feedback_draft: 3000 };
+const LONGEST: Record<string, number> = { copilot: 1500, copilot_text: 900, jd_parse: 1500, jd_enhance: 8000, question_gen: 5000, resume_parse: 3000, match_score: 500, feedback_draft: 3000 };
 const room = (m: Pick<Model, 'effort'>, answer: number) => answer + (m.effort ? THINKING_ROOM[m.effort] : 0);
 const tokensIn = (text: string) => Math.ceil(text.length / 4); // a rough count, used only to refuse calls that would cost too much
 
@@ -67,8 +71,13 @@ const circuits = {
     'INSERT INTO ai_circuits (task_type, provider, model) VALUES ($1,$2,$3) ON CONFLICT (task_type, provider, model) DO UPDATE SET opened_at = NOW()', [task, m.provider, m.model])),
 };
 
+/** For these tasks a person is waiting, so the next model is asked too when there is no answer after so many ms (S6 EC-18). */
+const NEXT_AFTER: Record<string, number | undefined> = { copilot: 1500 };
+/** How one call ended. `late` is set when its own time ran out. */
+type End<T> = { m: Model; ms: number } & ({ answer: T } | { err: any; late: boolean; given: number });
+
 /**
- * Tries each allowed model until one answers. Anything but a 400 moves on to the next one.
+ * Tries the allowed models in order until one answers. Anything but a 400 moves on to the next one.
  * `cost` gives the most a call can cost: for this request, and for the shortest request there could be.
  */
 async function firstAnswer<T>(tenantId: string, taskType: string, cost: (m: Model) => { most: number; least: number }, ask: (m: Model, signal: AbortSignal) => Promise<T>, timeoutMs = Infinity) {
@@ -82,36 +91,66 @@ async function firstAnswer<T>(tenantId: string, taskType: string, cost: (m: Mode
     throw new AppError('INC_AI_001', 'The AI spending limit for this is set too low. Please tell whoever looks after your Senoryx server.');
   }
   const resting = await circuits.resting(taskType), rests = (m: Model) => resting.some((r) => r.provider === m.provider && r.model === m.model);
-  const failed: Model[] = [];
-  let asked = false, outOfTime = false;
-  for (const m of affordable) {
-    // After a model was asked, the next one is asked only with a quarter of its own limit left, so it has time to answer.
-    const left = deadline - performance.now();
-    if ((outOfTime = left <= 0 || (asked && left < policy.max_latency_ms / 4))) break;
-    // A resting model's one test is used only when the model is really asked.
-    if (rests(m) && !(await circuits.mayTest(taskType, m))) continue;
-    asked = true;
-    const fallbackUsed = m !== affordable[0];
-    const given = Math.min(policy.max_latency_ms, deadline - performance.now());
-    const signal = AbortSignal.timeout(Math.max(0, Math.ceil(given))), started = performance.now();
-    try {
-      const late = new Promise<never>((_, no) => signal.addEventListener('abort', () => no(new ProviderError('Timed out', 504)), { once: true }));
-      const answer = await Promise.race([ask(m, signal), late]);
-      if (rests(m)) await circuits.close(taskType, m);
-      return { answer, model: m, fallbackUsed, ms: Math.round(performance.now() - started) };
-    } catch (err: any) {
-      const status = err instanceof ProviderError ? err.status : 502;
+  const queue = [...affordable], going = new Map<Model, { stop(): void; end: Promise<End<T>> }>(), failed: Model[] = [], early = NEXT_AFTER[taskType];
+  let asked = 0, outOfTime = false, refused = false, tooSlow = 0, most = 0, latest = 0;
+  /** Starts one call. Its promise never fails: it says how the call ended. */
+  const begin = (m: Model) => {
+    const given = Math.min(policy.max_latency_ms, deadline - performance.now()), started = performance.now(), stop = new AbortController(), ms = () => Math.round(performance.now() - started);
+    let late = false;
+    const timer = setTimeout(() => { late = true; stop.abort(new DOMException('Timed out', 'TimeoutError')); }, Math.max(0, Math.ceil(given)));
+    const stopped = new Promise<never>((_, no) => stop.signal.addEventListener('abort', () => no(new ProviderError('Timed out', 504)), { once: true }));
+    const end: Promise<End<T>> = Promise.race([ask(m, stop.signal), stopped]).then((answer) => ({ m, answer, ms: ms() }), (err) => ({ m, err, ms: ms(), late, given })).finally(() => clearTimeout(timer));
+    latest = started;
+    going.set(m, { stop: () => stop.abort(), end });
+  };
+  /** Asks the next model that may be asked, and says whether there was one. */
+  const askNext = async (tooEarly = false) => {
+    while (queue.length) {
+      // After a model was asked, the next one is asked only with a quarter of its own limit left, so it has time to answer.
+      const left = deadline - performance.now();
+      if ((outOfTime = left <= 0 || (asked > 0 && left < policy.max_latency_ms / 4))) return false;
+      // Both calls may have to be paid, so together they stay within the limit.
+      if (tooEarly && most + cost(queue[0]).most > limit) return false;
+      const m = queue.shift()!;
+      // A resting model's one test is used only when the model is really asked.
+      if (rests(m) && !(await circuits.mayTest(taskType, m))) continue;
+      asked++; most += cost(m).most;
+      begin(m);
+      return true;
+    }
+    return false;
+  };
+  try {
+    await askNext();
+    let mayHurry = Boolean(early);
+    while (going.size) {
+      let timer: NodeJS.Timeout | undefined;
+      const slow = mayHurry && !refused && queue.length ? [new Promise<null>((yes) => { timer = setTimeout(() => yes(null), Math.max(0, latest + early! - performance.now())); })] : [];
+      const x = await Promise.race([...[...going.values()].map((g) => g.end), ...slow]);
+      clearTimeout(timer);
+      // No answer yet. The next model is asked as well, and the first usable answer counts (S6 EC-18).
+      if (!x) { mayHurry = await askNext(true); continue; }
+      const { m, ms } = x, fallbackUsed = m !== affordable[0];
+      going.delete(m);
+      if ('answer' in x) {
+        if (rests(m)) await circuits.close(taskType, m);
+        return { answer: x.answer, model: m, fallbackUsed, ms };
+      }
+      const { err } = x, status = err instanceof ProviderError ? err.status : 502;
       log('warn', 'ai_provider_failed', { 'gen_ai.system': m.provider, 'gen_ai.request.model': m.model, task_type: taskType, status, message: err.message });
-      if (err instanceof ProviderError && err.used) await meter(tenantId, taskType, { model: m, fallbackUsed, ms: Math.round(performance.now() - started) }, err.used.inputTokens, err.used.outputTokens);
+      if (err instanceof ProviderError && err.used) await meter(tenantId, taskType, { model: m, fallbackUsed, ms }, err.used.inputTokens, err.used.outputTokens);
       // The caller's time ran out before the model had three quarters of its own limit, so this says nothing about the model (S6 EC-10).
-      if ((outOfTime = signal.aborted && given < policy.max_latency_ms * 0.75)) break;
+      if (x.late && x.given < policy.max_latency_ms * 0.75) { outOfTime = true; continue; }
+      if (x.late) tooSlow++;
       // It answered, even if only to say no. So it is up, and others can go on using it.
       if (status === 400 || status === 422) { if (rests(m)) await circuits.close(taskType, m); } else failed.push(m);
-      if (status === 400) throw new AppError('INC_AI_001', 'The AI model could not handle this request.');
+      // Such an answer ends the call (REQ-1). A model that is still working on it was asked before, and its answer still counts (EC-18).
+      if (status === 400) refused = true;
+      if (!refused) await askNext(); else if (!going.size) throw new AppError('INC_AI_001', 'The AI model could not handle this request.');
     }
-  }
+  } finally { for (const g of going.values()) g.stop(); }
   for (const m of failed) await circuits.open(taskType, m);
-  throw new AppError('INC_AI_001', outOfTime ? 'AI took too long to answer.' : !asked ? 'AI is not answering right now. Try again in a minute.' : failed.length ? undefined : 'No AI model could answer this request.');
+  throw new AppError('INC_AI_001', outOfTime || (asked > 0 && tooSlow === asked) ? 'AI took too long to answer.' : !asked ? 'AI is not answering right now. Try again in a minute.' : failed.length ? undefined : 'No AI model could answer this request.');
 }
 
 async function meter(tenantId: string, taskType: string, r: { model: Model; fallbackUsed: boolean; ms: number }, input: number, output: number) {

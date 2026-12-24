@@ -15,6 +15,40 @@ const placeIn = (list: string[], word: string | undefined) => (word && word.leng
 const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 const valid = (iso: string) => { const d = new Date(`${iso}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(iso) ? iso : null; };
 
+// ---- Typing mistakes (S6 BR-15) ------------------------------------------------------------------------------
+/** How many letters are missing, added, wrong or swapped with their neighbour. */
+export function apart(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+/** How many letters may be wrong, by the length of the word that is meant. */
+export const slips = (meant: string) => (meant.length >= 7 ? 2 : meant.length >= 4 ? 1 : 0);
+
+const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const SMALL = ['on', 'the', 'of', 'a', 'for', 'in', 'over', 'during', 'after', 'before', 'and'];
+/** Read as they stand anywhere, and these others only next to another word about time. */
+const TIME_NAMES = [...DAYS, ...MONTHS, 'today', 'tomorrow', 'yesterday', 'weekend', 'fortnight'], BESIDE = [...NUMBERS, 'last', 'past', 'next', 'this', 'previous', 'coming', 'day', 'week', 'month', 'quarter', 'year'];
+/** Words with a meaning of their own. "Weekly" is no slip of the pen for "weekday". */
+const ITS_OWN = new Set(['weekly', 'monthly', 'yearly', 'daily', 'workday', 'workdays', 'weekday', 'weekdays', 'everyday', 'least', 'hour', 'hours', 'night', 'nights', 'noon', 'morning', 'evening', 'some', 'few', 'more', 'most', 'less', 'later', 'mine', 'line', 'were', 'where', 'there', 'wear', 'text', 'list', 'lost', 'fast', 'post', 'part', 'then', 'than', 'your', 'sever']);
+const singular = (w: string) => w.replace(/s$/, '');
+const isKnown = (w: string) => !/^\p{L}/u.test(w) || SMALL.includes(w) || TIME_NAMES.includes(singular(w)) || BESIDE.includes(w) || BESIDE.includes(singular(w)) || placeIn(DAYS, w) >= 0 || placeIn(MONTHS, w) >= 0;
+/** The words with their typing mistakes put right, or null when a word is as near to one known word as to another. */
+export function mend(words: string[], names = TIME_NAMES, beside = BESIDE): string[] | null {
+  const out = [...words];
+  // Names first, so that "nxt fridy" has a known word beside "nxt".
+  for (const list of [names, beside]) for (const [i, w] of words.entries()) {
+    if (isKnown(out[i]) || ITS_OWN.has(w) || (list === beside && ![out[i - 1], out[i + 1]].some((x) => x && isKnown(x) && !SMALL.includes(x)))) continue;
+    const near = list.map((k) => { const [one, many] = [apart(w, k), apart(w, `${k}s`)]; return { word: many < one ? `${k}s` : k, d: Math.min(one, many), k }; }).filter((x) => x.d <= slips(x.k)).sort((a, b) => a.d - b.d);
+    if (near.length > 1 && near[1].d === near[0].d) return null;
+    if (near.length) out[i] = near[0].word;
+  }
+  return out;
+}
+
 const NEAR = new Map([['today', 0], ['tomorrow', 1], ['day after tomorrow', 2], ['yesterday', -1], ['day before yesterday', -2]]);
 /**
  * A calendar date as YYYY-MM-DD, or null. A weekday means the next one that is not today, and a date without a year the
@@ -22,7 +56,8 @@ const NEAR = new Map([['today', 0], ['tomorrow', 1], ['day after tomorrow', 2], 
  */
 export function readDay(text: string | undefined, now = new Date(), back = false): string | null {
   const plus = (n: number) => istDate(now.getTime() + n * DAY_MS), today = plus(0);
-  const said = wordsOf(text, /[\s,]+/).filter((w) => w !== 'on' && w !== 'the');
+  const said = mend(wordsOf(text, /[\s,]+/).filter((w) => w !== 'on' && w !== 'the'));
+  if (!said) return null;
   const near = NEAR.get(said.join(' '));
   if (near !== undefined) return (back ? near > 0 : near < 0) ? null : plus(near);
 
@@ -71,12 +106,13 @@ export function readRange(start: string | undefined, end: string | undefined): [
   return [same && to && same < to ? same : readTime(start), to];
 }
 
-const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const UNITS = new Map([['day', 1], ['week', 7], ['fortnight', 14], ['month', 30], ['quarter', 90], ['year', 365]]);
 const BEFORE_A_UNIT = new Set(['last', 'past', 'previous', 'this', 'the', 'a', 'for', 'in', 'over', 'during', 'of']);
 /** "last 2 weeks" as a number of days, or null. Reports count back from today, so "last month" is the last 30 days, and they go back one year. */
 export function readPeriod(text: string | undefined): number | null {
-  const said = wordsOf(text, /[\s-]+/), unit = said.pop();
+  const said = mend(wordsOf(text, /[\s-]+/));
+  if (!said) return null;
+  const unit = said.pop();
   if (unit === 'today') return said.every((w) => BEFORE_A_UNIT.has(w)) ? 1 : null;
   const size = unit && UNITS.get(unit.replace(/s$/, '')), count = said.at(-1) ?? '';
   if (!size) return null;
@@ -84,6 +120,36 @@ export function readPeriod(text: string | undefined): number | null {
   if (n !== undefined) said.pop();
   const days = (n ?? 1) * size;
   return said.every((w) => BEFORE_A_UNIT.has(w)) && days >= 1 && days <= 365 ? days : null;
+}
+
+export interface Span { from: string; to: string }
+/**
+ * A day or a calendar period as its first and last day, or null: "this week" is Monday to Sunday, "last month" a whole
+ * month, and "next 3 days" begins with today. "Yesterday" and "last" always look back, "tomorrow" and "next" always
+ * forward. `back` says which way a weekday or a date without a year looks (S6 BR-15).
+ */
+export function readSpan(text: string | undefined, now = new Date(), back = false): Span | null {
+  const said = mend(wordsOf(text, /[\s,-]+/).filter((w) => !['on', 'the', 'in', 'for', 'during', 'over', 'of'].includes(w)));
+  if (!said?.length) return null;
+  const today = istDate(now), plus = (n: number, from = today) => istDate(new Date(`${from}T12:00:00+05:30`).getTime() + n * DAY_MS), [which, count] = said, unit = singular(said.at(-1)!), all = said.join(' ');
+  const step = { this: 0, next: 1, coming: 1, last: -1, previous: -1, past: -1 }[which];
+  if (said.length === 2 && step !== undefined) {
+    const monday = plus(step * 7 - ((weekdayOf(today) + 6) % 7));
+    if (unit === 'week' && said[1] === 'week') return { from: monday, to: plus(6, monday) };
+    if (unit === 'month' && said[1] === 'month') {
+      const first = (n: number) => { const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
+      return { from: first(step), to: plus(-1, first(step + 1)) };
+    }
+    if (said[1] === 'weekend' && (which === 'this' || which === 'coming')) { const left = 6 - weekdayOf(today); return left === 6 ? { from: today, to: today } : { from: plus(left), to: plus(left + 1) }; }
+  }
+  if (said.length === 3 && step) {
+    const n = /^\d{1,3}$/.test(count) ? Number(count) : NUMBERS.indexOf(count) + 1, size = UNITS.get(unit);
+    if (!n || !size || n * size > 366) return null;
+    return step > 0 ? { from: today, to: plus(n * size - 1) } : { from: plus(1 - n * size), to: today };
+  }
+  // "2026-12-24" was split at its hyphens, so the text itself is read.
+  const looksBack = /\b(?:yesterday|last)\b/.test(all) || (back && !/\b(?:tomorrow|next)\b/.test(all)), day = readDay(/\d{4}-\d/.test(text!) ? text : all, now, looksBack);
+  return day ? { from: day, to: day } : null;
 }
 
 /** "Monday to Friday" or "every day except Sunday" as weekday numbers, Sunday being 0, or null. */
@@ -95,7 +161,9 @@ export function readWeekdays(text: string | undefined): number[] | null {
 }
 const GROUPS = new Map([['weekday', [1, 2, 3, 4, 5]], ['weekend', [0, 6]], ['everyday', [0, 1, 2, 3, 4, 5, 6]]]);
 function listed(text: string): Set<number> | null {
-  const said = wordsOf(text, /[\s,&/]+/).filter((w) => !['and', 'on', 'from', 'every', 'all', 'the'].includes(w)), out = new Set<number>();
+  // Only the names of days are put right here, because these times are saved.
+  const said = mend(wordsOf(text, /[\s,&/]+/).filter((w) => !['and', 'on', 'from', 'every', 'all', 'the'].includes(w)), DAYS, []), out = new Set<number>();
+  if (!said) return null;
   const dayAt = (i: number) => { const w = said[i], plural = DAYS.findIndex((d) => `${d}s` === w); return plural >= 0 ? plural : placeIn(DAYS, w); };
   for (let i = 0; i < said.length; i++) {
     const group = GROUPS.get(said[i].replace(/s$/, '')), first = dayAt(i);

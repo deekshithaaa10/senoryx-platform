@@ -23,7 +23,7 @@ const SOURCE: Record<Kind, string> = {
 /** Part of every resume's stamp. A new value builds them all again, 25 at a time. */
 const NAME_RULES = 'names-2';
 const withoutEmails = (text: string) => text.replace(/[\p{L}\p{M}\p{N}_.+@-]+/gu, (run) => (/[^@]@[^@.]+\.[^@]/.test(run) ? ' ' : run));
-const withoutContacts = (text: string) => withoutEmails(text).replace(/\+?\(?\d[\d\s().-]{8,}\d/g, ' ').replace(/\s+/g, ' ').trim();
+export const withoutContacts = (text: string) => withoutEmails(text).replace(/\+?\(?\d[\d\s().-]{8,}\d/g, ' ').replace(/\s+/g, ' ').trim();
 
 // Two letters of an Indian script can be held together by a mark that is no letter itself.
 const LETTER = '[\\p{L}\\p{M}\\u200c\\u200d]', WORD = new RegExp(`${LETTER}+`, 'gu'), JOIN = /^[ \t\u00a0._'’ʼ-]{1,3}$/;

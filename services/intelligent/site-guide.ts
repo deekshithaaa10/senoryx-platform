@@ -65,6 +65,8 @@ export const GUIDE: Topic[] = [
     steps: 'Open "Candidates" and type in "Search name, email or skill". You can also ask me to find people, for example by a skill.' },
   { id: 'add_to_job', about: 'putting a candidate you already have on a job', roles: HIRING, link: '/candidates', others: BY_HIRING,
     steps: 'Open the candidate from "Candidates". Choose "Add to a job", pick the job and choose "Add".' },
+  { id: 'stages', about: 'what the hiring stages mean, such as screening, shortlisted or reviewed, and how they differ', roles: EVERYONE, others: BY_HIRING,
+    steps: 'For each job a person is at one stage. Applied: they are on the job, and nobody has chosen yet. Shortlisted: they were chosen for a closer look. Screening: a first check is under way. Interview: they are in the interview rounds. Reviewed: feedback from an interview is there. Offer: the job was offered to them. Hired: they got the job. Rejected: the company said no. Withdrawn: they no longer want the job.' },
   { id: 'change_stage', about: "changing a candidate's stage: shortlist, advance, offer, hire or reject", roles: HIRING, link: '/candidates', others: BY_HIRING,
     steps: 'Open the candidate from "Candidates". Under "Jobs", change the stage next to the job. You can also ask me, for example to move someone to the next stage.' },
   { id: 'message_candidate', about: 'writing an email or a message to a candidate', roles: HIRING, link: '/candidates', others: BY_HIRING,

@@ -1,6 +1,6 @@
 ---
 item: S6
-reviewed: 2026-12-22
+reviewed: 2026-12-23
 ---
 
 # Review — S6
@@ -10,12 +10,12 @@ reviewed: 2026-12-22
 > no out-of-scope files.
 
 ## Verdict
-approved — the 12 findings of the first round and the 4 that the check of the fixes added (F-13 to F-16) are resolved. Each has a test that failed before the fix.
+All 62 findings are resolved, and each has a test that failed before its fix. F-1 to F-16 are about S6 as it is on `origin/main`. F-17 to F-62 are about the new work for everyday questions, which is not merged yet. A review by a teammate is still to come.
 
-Reviewed: the whole of S6 as it is on `origin/main` (23ec7c8), because all of it is merged. Two reviewers read the code against the spec, one for Copilot and one for the router, the agents and search. Each finding here was then checked again in the code. No tests were run for this review; the gate runs them.
+Reviewed in the first round: the whole of S6 as it is on `origin/main` (23ec7c8), because all of it is merged. Two reviewers read the code against the spec, one for Copilot and one for the router, the agents and search. Later rounds: see the headings below. The reviewers were AI agents, and each finding was checked again in the code. The six findings of the fourth round came from using Copilot, and nobody has read the fixes for them a second time.
 
 ## Traceability
-See `trace.md` (AC → code → test). The Code column is filled for all 37 ACs.
+See `trace.md` (AC → code → test). The Code column is filled for all 61 ACs.
 
 Tests that prove less than their AC says:
 - AC-3 and AC-10: the eval compares the words that the model copied, not the day, time or period that follows from them. That is why F-1, F-2, F-4 and F-5 were not seen.
@@ -171,4 +171,427 @@ The cases for AC-3, AC-4, AC-10, AC-16 and AC-25 are now in `tests/s6-review.tes
 - Suggested fix: use a `Map`.
 - Status: resolved
 - Resolution: as suggested (BR-15, AC-30).
+- Accepted by:
+
+## Second round, 2026-12-23: everyday questions, drafts and slow AI
+Two reviewers read the new code against the spec, one for the look-ups and one for the conversation, the router and the rules without AI. Each finding was checked again in the code, and each got a test that failed before the fix (`tests/copilot-lists.test.ts`, `tests/copilot-open-request.test.ts`, `tests/copilot-real-ai.test.ts`).
+
+### F-17 [high] A request that waits for a yes is not named after an aside about people
+- Area: correctness
+- Where: services/intelligent/copilot-agent-service.ts
+- Problem: "Reject Tariq", "is he married?", and then "yes" worked, but the answer in between did not say that the first request still waits. Breaks EC-9.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the answer ends with the sentence about the open request (AC-45).
+- Accepted by:
+
+### F-18 [high] Without AI, words of the question that no rule used were passed over
+- Area: correctness
+- Where: services/intelligent/plain-reading.ts
+- Problem: "Interviews this week without Avery" showed all interviews of the week, and "Who rejected Maya?" showed how Maya is doing. Breaks EC-19.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: each rule has to use every word of the message, as a detail, in its own words, or as a word that only asks. Otherwise the message about AI stays (AC-53).
+- Accepted by:
+
+### F-19 [high] Without AI, typing mistakes were "corrected" into other words
+- Area: correctness
+- Where: services/intelligent/plain-reading.ts
+- Problem: "Selected" became "rejected", and the names Wen and Al became "when" and "all". Breaks BR-15.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the first letter has to be right, short words may have one mistake, and both names stay (AC-53).
+- Accepted by:
+
+### F-20 [high] People for a job were counted from a list that was already cut
+- Area: correctness
+- Where: services/intelligent/copilot-lookups.ts
+- Problem: the number of people for a job could be too low in a large company. Breaks BR-16 "Whole numbers".
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the filter of the API for the job is used first, and a full list gives "in the first 500" (AC-39).
+- Accepted by:
+
+### F-21 [high] "By Friday", "since Monday" and "after the 28th" were read as that one day
+- Area: correctness
+- Where: services/intelligent/copilot-reading.ts
+- Problem: such a period had only one day in it. Breaks BR-15 and BR-16.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: one reader for periods with a start or an end, used by all look-ups, and the answer says which it used (AC-40).
+- Accepted by:
+
+### F-22 [medium] A list for "between 3 and 5" and two unrelated numbers
+- Area: correctness
+- Where: services/intelligent/copilot-reading.ts
+- Problem: "more than 3 but less than 6 years" used the first limit only. Breaks BR-17.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: both limits are read, and two numbers that do not belong together are asked about (AC-39).
+- Accepted by:
+
+### F-23 [medium] "A or B with C" was read as all of them or any of them
+- Area: correctness
+- Where: services/intelligent/copilot-reading.ts
+- Problem: the words can mean two things. Breaks BR-17.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: Copilot asks (AC-39).
+- Accepted by:
+
+### F-24 [medium] "Not completed" and "never rejected" were read without the "not"
+- Area: correctness
+- Where: services/intelligent/copilot-agent-service.ts, copilot-reading.ts
+- Problem: "Which tasks are not completed?" showed the completed ones when the model passed on only "completed". Breaks BR-16.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: "never" counts as "not", and the view of tasks and interviews is turned around as a stage is (AC-39, AC-44).
+- Accepted by:
+
+### F-25 [medium] "My tasks" showed the tasks of everybody when the model passed on nothing
+- Area: correctness
+- Where: services/intelligent/copilot-lookups.ts
+- Problem: found with a real model. Breaks BR-16.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the person's own words are read (AC-44).
+- Accepted by:
+
+### F-26 [medium] The invitation was taken from the last message about the interview
+- Area: correctness
+- Where: services/intelligent/copilot-facts.ts
+- Problem: a reminder that arrived hid an invitation that did not. Breaks BR-16.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the invitation is looked up among the messages, and where that is not possible the answer says "the last email" (AC-49).
+- Accepted by:
+
+### F-27 [medium] Two candidates with the same first name in one question about an interview
+- Area: correctness
+- Where: services/intelligent/copilot-facts.ts
+- Problem: the first one was taken. Breaks BR-5.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: Copilot asks which one (AC-49).
+- Accepted by:
+
+### F-28 [medium] Without AI, any word after "in" or "from" became a city
+- Area: correctness
+- Where: services/intelligent/plain-reading.ts
+- Problem: "candidates from LinkedIn" said that nobody lives there. Breaks BR-16.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: only a city that is known, also with a typing mistake (AC-53).
+- Accepted by:
+
+### F-29 [medium] A second model that cannot take a request stopped the first one
+- Area: correctness
+- Where: services/intelligent/llm-router-service.ts
+- Problem: while Gemini was still working, HTTP 400 from the next model ended the call. Breaks EC-18.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: nobody new is asked, and the model that is still working may answer. HTTP 400 ends the call at once when nobody else is working on it, as REQ-1 says (AC-52).
+- Accepted by:
+
+### F-30 [medium] The rule about who somebody is did not read the name of a job, or a second look-up
+- Area: correctness
+- Where: services/intelligent/copilot-agent-service.ts, copilot-writer.ts
+- Problem: "a job description for a young salesman" was written. Breaks BR-17 and BR-20.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: only the names of people are taken out before the check. The title of a job that the company has is a name too (AC-51).
+- Accepted by:
+
+### F-31 [medium] Without AI, an answer that refuses took the place of the open request
+- Area: correctness
+- Where: services/intelligent/copilot-agent-service.ts
+- Problem: after it, a yes was not understood. Breaks EC-19.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: such an answer is an aside as well (AC-53).
+- Accepted by:
+
+### F-32 [medium] A question that was asked again forgot how the request began
+- Area: correctness
+- Where: services/intelligent/copilot-agent-service.ts
+- Problem: "Write something for our Kafka engineer", "hmm", "a job description" wrote about no job in particular. Breaks BR-20.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the first words of the request stay (AC-46).
+- Accepted by:
+
+### F-33 [medium] Only the last 2,000 characters of a request reached the writing model
+- Area: correctness
+- Where: services/intelligent/copilot-agent-service.ts
+- Problem: a long request lost its beginning, with the title and the pay. Breaks BR-20.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the message is kept in full, and of a very long talk only the middle is left out (AC-46).
+- Accepted by:
+
+### F-34 [low] "AI took too long" was also said when one model had refused
+- Area: correctness
+- Where: services/intelligent/llm-router-service.ts
+- Problem: the reason was not true. Breaks EC-18.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: it is said only when every model that was asked was too slow (AC-52).
+- Accepted by:
+
+### F-35 [low] The rollback of migration 406 could make a prompt on trial the active one
+- Area: correctness
+- Where: db/rollback/406_copilot_everyday.sql
+- Problem: it took the highest version.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: it takes the newest one that was meant for every company, and the file says what to set again by hand. Tried on a copy of the database.
+- Accepted by:
+
+### F-36 [low] Wording
+- Area: correctness
+- Where: services/intelligent/copilot-lookups.ts
+- Problem: "the best score" was the last one, a list with "not cancelled" was called "all", and hours were added wrongly for "1 hour 30 minutes".
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: each corrected, with a test (AC-39, AC-40, AC-42).
+- Accepted by:
+
+## Third round, 2026-12-23: new candidates, jobs with rounds, feedback, evidence and set-up
+A reviewer read the new actions against BR-25 to BR-29 and tried them in made-up companies. Each finding got a test that failed before the fix (`tests/copilot-defects.test.ts`).
+
+### F-37 [high] "HR round" was read as an hour
+- Area: correctness
+- Where: services/intelligent/copilot-hiring.ts
+- Problem: "one technical round and one HR round" made one round of 60 minutes. Breaks BR-26.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: HR is a word of its own, and an hour needs a number before it (AC-58).
+- Accepted by:
+
+### F-38 [high] The pass mark was taken from "Human 1:1"
+- Area: correctness
+- Where: services/intelligent/copilot-hiring.ts
+- Problem: "Human 1:1 pass mark 80" gave the pass mark 1. Breaks BR-26.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the kind of the round is read first, and holds no numbers after that (AC-58).
+- Accepted by:
+
+### F-39 [high] "8/10 for communication" was saved as the rating 10
+- Area: correctness
+- Where: services/intelligent/copilot-feedback.ts
+- Problem: only the second number was read. Breaks BR-28.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: such a rating is named as not used, and so are numbers that count something else, as in "technical 5 years" (AC-60).
+- Accepted by:
+
+### F-40 [high] "Correct answers" was read as a wish to correct feedback
+- Area: correctness
+- Where: services/intelligent/copilot-feedback.ts
+- Problem: praise with this word chose the older interview. Breaks BR-28.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: only a verb with the feedback, the score or a rating after it counts, outside what was strong (AC-60).
+- Accepted by:
+
+### F-41 [high] "Change my feedback" without a name chose the interview that waits
+- Area: correctness
+- Where: services/intelligent/copilot-feedback.ts
+- Problem: the wrong interview was offered for a yes. Breaks BR-28.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the person of the chat, or the only one with feedback, and otherwise Copilot asks (AC-60).
+- Accepted by:
+
+### F-42 [high] A round that was named was passed over
+- Area: correctness
+- Where: services/intelligent/copilot-feedback.ts
+- Problem: "my screening feedback for Rohan" offered the latest round. Breaks BR-28.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the named round is taken, and one that fits none is asked about (AC-60).
+- Accepted by:
+
+### F-43 [high] One answer with a kind for each round gave all of them the first kind
+- Area: correctness
+- Where: services/intelligent/copilot-hiring.ts
+- Problem: "technical is human and HR is AI voice" made two rounds with a person. Breaks BR-26.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the kinds are given by name, then by order (AC-58).
+- Accepted by:
+
+### F-44 [medium] A number of rounds before their names, and "both human"
+- Area: correctness
+- Where: services/intelligent/copilot-hiring.ts
+- Problem: "2 rounds: technical and HR" made a round called "2 rounds: technical". Breaks BR-26.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the number is compared with what was named, and a difference is asked about. "Both", "all" and "each" are about all of them (AC-58).
+- Accepted by:
+
+### F-45 [medium] Rounds without commas, "one on one" and "one and a half hours"
+- Area: correctness
+- Where: services/intelligent/copilot-hiring.ts
+- Problem: they were read in part. Breaks BR-26.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: each has its own reading (AC-58).
+- Accepted by:
+
+### F-46 [medium] A job title in small letters made a round
+- Area: correctness
+- Where: services/intelligent/copilot-hiring.ts
+- Problem: "a job for ai voice engineer" got an AI Voice round. Breaks BR-26.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the title and the description are taken out whatever their letters are, and a kind needs a word for rounds beside it (AC-58).
+- Accepted by:
+
+### F-47 [medium] A phone number with years behind it was refused
+- Area: correctness
+- Where: services/intelligent/copilot-hiring.ts
+- Problem: "91234 56789 12 years" was one long number. Breaks BR-25.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: numbers with a unit are taken out first (AC-57).
+- Accepted by:
+
+### F-48 [medium] Numbers inside what was strong became the score
+- Area: correctness
+- Where: services/intelligent/copilot-feedback.ts
+- Problem: "improved the Lighthouse score to 95" gave the score 95. Breaks BR-28.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the score, the ratings and the recommendation are read outside the strengths (AC-60).
+- Accepted by:
+
+### F-49 [medium] A pause, a question or a doubt became a recommendation
+- Area: correctness
+- Where: services/intelligent/copilot-feedback.ts
+- Problem: "wait, let me check" was "wait", and "should I move forward?" was "move forward". Breaks BR-28.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: such words count as none, and then it is asked (AC-60).
+- Accepted by:
+
+### F-50 [medium] Details went on to the next person
+- Area: correctness
+- Where: services/intelligent/copilot-agent-service.ts
+- Problem: "also add Kiran" kept the email address of the one before. Breaks BR-25 and BR-28.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: somebody else is a new request. "No, I meant Neha" still keeps the rest (AC-57, AC-60).
+- Accepted by:
+
+### F-51 [medium] Which messages go out: another message was answered
+- Area: correctness
+- Where: services/intelligent/copilot-facts.ts
+- Problem: "when an invitation bounces" told about the invitation. Breaks BR-29.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the exact ones are read first, all that were asked are answered, and the latest message counts before the earlier ones (AC-61).
+- Accepted by:
+
+### F-52 [medium] A bookmark added after the interview stood at minute 0
+- Area: correctness
+- Where: services/intelligent/copilot-evidence.ts
+- Problem: it has no time. Breaks BR-27.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: "added after the interview", behind the others (AC-59).
+- Accepted by:
+
+### F-53 [medium] Evidence left out the round and the period without a word
+- Area: correctness
+- Where: services/intelligent/copilot-evidence.ts
+- Problem: "in the screening round last week" showed every round. Breaks BR-27 and BR-16.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: a named round is used, and a period is named as not used (AC-59).
+- Accepted by:
+
+### F-54 [medium] How hard a question is, and words beside a skill
+- Area: correctness
+- Where: services/intelligent/copilot-lookups.ts
+- Problem: "hard React questions" showed all React questions. Breaks BR-29.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: both are conditions now (AC-61).
+- Accepted by:
+
+### F-55 [medium] Invoices of another state, and "last month"
+- Area: correctness
+- Where: services/intelligent/copilot-facts.ts
+- Problem: "unpaid invoices" listed all, and did not count one whose payment failed. Breaks BR-29 and BR-16.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the state that was asked for is listed, failed payments are counted, and "last month" is named as not used (AC-61).
+- Accepted by:
+
+### F-56 [low] Smaller readings
+- Area: correctness
+- Where: services/intelligent/copilot-hiring.ts, services/intelligent/copilot-feedback.ts
+- Problem: "technical only 60", "75 overall", "2-3 years", "3 years 6 months" and the topic of AI questions.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: each is read, or named as not used (AC-57, AC-58, AC-60).
+- Accepted by:
+
+## Fourth round, 2026-12-23: questions that nobody had tried before
+These came from asking a real AI model 70 new questions, and from trying the app in the browser. Each got a test that failed before the fix (`tests/copilot-defects.test.ts`).
+
+### F-57 [medium] "Jobs with no interviews planned" was answered as "jobs without applicants"
+- Area: correctness
+- Where: services/intelligent/copilot-reading.ts
+- Problem: the model gave the nearest status it knew, and the answer did not say so. Breaks BR-16.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: that status counts only when applicants were meant. Otherwise the answer shows the jobs and names "no interviews planned" as not used, also when the model does not admit it or adds a look-up of its own (AC-44).
+- Accepted by:
+
+### F-58 [medium] "Does Vikram fit the full stack job?" was answered with interview results
+- Area: correctness
+- Where: services/intelligent/copilot-reading.ts, services/intelligent/copilot-agent-service.ts
+- Problem: the answer said that there is no result yet, or told the same facts twice, or left the job out. Breaks BR-16.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: what the person knows stands beside what the job asks for, once each (AC-49).
+- Accepted by:
+
+### F-59 [medium] "Who shortlisted Neha?" listed the people who are shortlisted
+- Area: correctness
+- Where: services/intelligent/copilot-reading.ts
+- Problem: the question is who did it. Breaks BR-16.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the history of that person, with who did what and when. Without AI the question is left alone, as before (AC-49).
+- Accepted by:
+
+### F-60 [low] "Who is Zoya?" only said that Zoya is no candidate
+- Area: correctness
+- Where: services/intelligent/copilot-tools.ts
+- Problem: the app knows more about a teammate.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: the answer adds the role and the email that `team_facts` gives (AC-49).
+- Accepted by:
+
+### F-61 [low] Without AI, "When is Nikhil free next week?" was not answered
+- Area: correctness
+- Where: services/intelligent/plain-reading.ts
+- Problem: the rule knew the question only without a period.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: a period that can be read is used (AC-53).
+- Accepted by:
+
+### F-62 [low] Who asked for questions by AI was not told that AI does not write them
+- Area: correctness
+- Where: services/intelligent/copilot-hiring.ts
+- Problem: with AI for jobs off, the question before the yes named the question bank, and did not say why.
+- Suggested fix: see the resolution.
+- Status: resolved
+- Resolution: it starts with "AI does not write questions here yet." when the person asked for AI (AC-58).
 - Accepted by:

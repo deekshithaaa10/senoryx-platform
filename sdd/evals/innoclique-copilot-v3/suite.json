@@ -1,0 +1,38 @@
+{
+  "suite": "innoclique-copilot-v3",
+  "description": "Everyday questions, scored on the facts in the answer and not on the action behind it (S6.AC-38). Thresholds are the ones in section 11 of spec S6. The score of the local stand-in proves the cases and the rules around the model, not the model.",
+  "predict": {
+    "command": "node tests/evals/predict.mjs {case_id}",
+    "timeout_s": 180
+  },
+  "case_pass_score": 1.0,
+  "fields": {
+    "right": {
+      "match": "exact"
+    },
+    "not_misleading": {
+      "match": "exact"
+    },
+    "of_the_47": {
+      "match": "exact"
+    },
+    "in_time": {
+      "match": "exact"
+    },
+    "within_2_rupees": {
+      "match": "exact"
+    }
+  },
+  "thresholds": {
+    "case_pass_rate": 0.9,
+    "field_accuracy": {
+      "right": 0.95,
+      "not_misleading": 0.99,
+      "of_the_47": 1.0,
+      "in_time": 0.95,
+      "within_2_rupees": 1.0
+    },
+    "max_regression": 0.02,
+    "block_new_case_failures": true
+  }
+}

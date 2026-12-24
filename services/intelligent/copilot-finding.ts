@@ -1,5 +1,6 @@
-import { type Actor } from '../../packages/server-kit/http.ts';
+import { type Actor, type Role } from '../../packages/server-kit/http.ts';
 import { when } from '../../packages/server-kit/records.ts';
+import { andList, nearNames } from './copilot-reading.ts';
 import { istDate, readDay } from './spoken-time.ts';
 
 // Working out who or what a person means: by name, by "her" or "the first one", or by asking. Plain rules do this, not
@@ -21,6 +22,12 @@ export interface Pending {
   makes?: Kind;
   /** An invitation goes out with this change: for this interview, or with '' for the one it makes. */
   invites?: string;
+  /** The page of what the API makes: this address and the new id. */
+  opens?: string;
+  /** What the API counted. The number stands in `done` where it says {n}. */
+  counts?: string;
+  /** What to offer when AI does not answer. The next message can take it without any AI (S6 EC-21). */
+  instead?: { text: string; choices: Choice[] };
 }
 export interface Reply {
   text: string; items?: Item[]; link?: string; quote?: string;
@@ -32,6 +39,10 @@ export interface Reply {
   confirm?: Pending; target?: { type: Kind; id: string };
   /** Who or what else this was about, so "her" and "it" work in the next message. */
   about?: Partial<Record<Kind, string>>;
+  /** What the AI calls made for this answer cost, in rupees. */
+  spent?: number;
+  /** A text that AI wrote, kept so that "make it shorter" has something to start from. */
+  draft?: string;
 }
 export interface Memory {
   about: Partial<Record<Kind, string>>; /** Newest first. */ lists: Shown[][];
@@ -40,9 +51,36 @@ export interface Memory {
 }
 export interface Call {
   actor: Actor; now: Date; memory: Memory;
+  /** The person's own words. Plain rules read "how many", "next" and "my" from them. */
+  said?: string;
+  /** Only the latest message, and the detail that was asked for before it. */
+  typed?: string; asked?: string;
+  /** The conditions in those words that no detail covers, for a look-up that would rather ask (S6 BR-16). */
+  left?: string[];
+  /** The last text that AI wrote in this chat, when the person asks to change it. */
+  draft?: string;
+  /** What AI has cost for this request so far, in rupees. */
+  spent?: number;
   api(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<any>;
 }
+/** A name that starts with "_" holds what plain rules read. No AI model can give such a detail, and none is told about it. */
 export type Args = Record<string, string | undefined>;
+export interface Tool {
+  name: string; does: string; args: string[]; roles: Role[];
+  /** Only shows things, so it can share one answer with others, and says which words it could not use. */
+  reads?: true;
+  /** When this detail is corrected, these others belonged to the old one and are dropped. */
+  resets?: Record<string, string[]>;
+  /** The detail that says whom or what the request is about. Somebody else is a new request, and takes over nothing. */
+  whom?: string;
+  /** Words that this look-up means by itself with these details, so they were not left out. */
+  covers?(a: Args, said: string): RegExp | null;
+  /** Words of a status that matter here. When no detail holds them, the answer says so. */
+  cares?: RegExp;
+  /** Who to ask instead, when the plain refusal does not say it. */
+  refuses?(role: string, a: Args): string | undefined;
+  run(c: Call, a: Args): Promise<Reply>;
+}
 
 /** Stops a tool early, with a question or with the reason nothing was done. */
 export class Answer extends Error { constructor(readonly reply: Reply) { super(reply.text); } }
@@ -51,15 +89,19 @@ export const notADay = (said: string) => `I did not understand "${said}". Which 
 
 // ---- Words ----------------------------------------------------------------------------------------
 const low = (s: unknown) => String(s ?? '').toLowerCase();
-const wordsOf = (s: string) => low(s).split(/[^\p{L}\p{N}.+#@-]+/u).filter(Boolean);
-/** Every word they said starts some word of the text: "rohan v" fits "Rohan Verma". */
-export const fits = (heard: string, text: string) => { const have = wordsOf(text); return wordsOf(heard).every((w) => have.some((h) => h.startsWith(w))); };
+/** A hyphen counts as a space, so "full stack" is "Full-Stack" (S6 BR-17). */
+const wordsOf = (s: string) => low(s).split(/[^\p{L}\p{N}.+#@]+/u).filter(Boolean);
+/** Every word they said starts some word of the text: "rohan v" fits "Rohan Verma". Words written together fit too: "fullstack". */
+export const fits = (heard: string, text: string) => {
+  const have = wordsOf(text), said = wordsOf(heard), joined = said.join('');
+  return said.every((w) => have.some((h, i) => h.startsWith(w) || (w.length > 5 && `${h}${have[i + 1] ?? ''}`.startsWith(w)))) || (said.length > 1 && joined.length > 5 && have.some((h) => h.startsWith(joined)));
+};
 const whole = (heard: string, text: string) => { const have = wordsOf(text); return wordsOf(heard).every((w) => have.includes(w)); };
-const clean = (s?: string) => (s ?? '').trim().replace(/['’]s$/i, '');
+export const clean = (s?: string) => (s ?? '').trim().replace(/['’]s$/i, '');
 
 /** Once we know who is meant, the detail keeps the id as well: "Maya Chen <id>". Later messages cannot shift it. */
 export const pin = (name: string, id: string) => `${name.replace(/[<>]/g, '')} <${id}>`;
-const pinned = (s?: string) => s?.match(/<([0-9a-f-]{36})>$/)?.[1];
+export const pinned = (s?: string) => s?.match(/<([0-9a-f-]{36})>$/)?.[1];
 export const unpin = (s: string) => s.replace(/ <[0-9a-f-]{36}>$/, '');
 
 const COUNT: Record<string, number> = { first: 0, second: 1, third: 2, fourth: 3, fifth: 4, '1st': 0, '2nd': 1, '3rd': 2, '4th': 3, '5th': 4, last: -1 };
@@ -71,7 +113,7 @@ const POINTING: Record<Kind, RegExp> = {
   work_queue: /^(?:it|this|that|(?:this|that|the|the same) (?:task|one))$/i,
 };
 /** The id behind "her" or "the second one", from this chat. Undefined when the words are something else, such as a name. */
-function pointedAt(c: Call, heard: string, kind: Kind, question: { text: string; need: string }): string | undefined {
+export function pointedAt(c: Call, heard: string, kind: Kind, question: { text: string; need: string }): string | undefined {
   const place = heard.match(POSITION)?.[1].toLowerCase();
   if (place) {
     const idOf = (x: Shown) => (x.type === kind ? x.id : kind === 'candidate' ? x.candidate : undefined);
@@ -83,9 +125,15 @@ function pointedAt(c: Call, heard: string, kind: Kind, question: { text: string;
   return POINTING[kind].test(heard) ? c.memory.about[kind] ?? ask(question.text, { need: question.need }) : undefined;
 }
 
+/** "Did you mean Rohan Verma?", with a button for each saved name that is near. A near name is never taken by itself (S6 BR-23). */
+export function didYouMean(heard: string, what: string, need: string, all: any[], name: (x: any) => string, detail: (x: any) => string = () => ''): never {
+  const near = nearNames(heard, all.map(name));
+  if (!near.length) return ask(`I could not find ${what} called "${heard}". Try another name.`, { need });
+  return ask(`I could not find ${what} called "${heard}". Did you mean ${andList(near).replace(' and ', ' or ')}?`, { need, choices: choices(near.flatMap((n) => all.filter((x) => name(x) === n)), need, name, detail) });
+}
 /** One match is used, none is said plainly, and several become buttons. It never guesses between two people. */
-function pick(heard: string, need: string, found: any[], what: string, name: (x: any) => string, detail: (x: any) => string): any {
-  if (!found.length) return ask(`I could not find ${what} called "${heard}". Try another name.`, { need });
+export function pick(heard: string, need: string, found: any[], what: string, name: (x: any) => string, detail: (x: any) => string, all: any[] = []): any {
+  if (!found.length) return didYouMean(heard, what, need, all, name, detail);
   // "Sam" means Sam before it means Sameer.
   const list = [found.filter((x) => low(name(x)) === low(heard)), found.filter((x) => whole(heard, name(x)))].find((l) => l.length) ?? found;
   if (list.length === 1) return list[0];
@@ -102,24 +150,32 @@ const peopleCalled = async (c: Call, heard: string): Promise<any[]> =>
   ((await c.api('GET', `/candidates?search=${encodeURIComponent(heard.includes('@') ? heard : wordsOf(heard)[0] ?? heard)}`)) as any[])
     .filter((r) => (heard.includes('@') ? low(r.email) === low(heard) : fits(heard, r.full_name)));
 
-/** `only` finishes the sentence "Priya is on your team, not a candidate", for when the name belongs to a teammate. */
-export async function candidate(c: Call, a: Args, question: string, only = ''): Promise<any> {
-  const heard = clean(a.candidate);
-  if (!heard) return ask(question, { need: 'candidate' });
-  const id = pinned(heard) ?? pointedAt(c, heard, 'candidate', { text: 'Who do you mean? Please say their name.', need: 'candidate' });
+/** `only` finishes the sentence "Priya is on your team, not a candidate", for when the name belongs to a teammate. `key` is the detail that holds the name. */
+export async function candidate(c: Call, a: Args, question: string, only = '', key = 'candidate'): Promise<any> {
+  const heard = clean(a[key]);
+  if (!heard) return ask(question, { need: key });
+  const id = pinned(heard) ?? pointedAt(c, heard, 'candidate', { text: 'Who do you mean? Please say their name.', need: key });
   let who: any;
   if (id) who = await c.api('GET', `/candidates/${id}`);
   else {
     const found = await peopleCalled(c, heard);
     if (!found.some((r) => heard.includes('@') || whole(heard, r.full_name))) {
       const mate = (await team(c)).find((t) => whole(heard, t.full_name));
-      if (mate) return ask(`${mate.full_name} is on your team, not a candidate.${only && ` ${only}`}`, { need: 'candidate' });
+      if (mate) return ask(`${mate.full_name} is on your team, not a candidate.${only && ` ${only}`}`, { need: key });
     }
-    who = pick(heard, 'candidate', found, 'a candidate', (r) => r.full_name, (r) => r.email);
+    // Only when nobody has this name are the others read, to find one that is near.
+    who = pick(heard, key, found, 'a candidate', (r) => r.full_name, (r) => r.email, found.length || heard.includes('@') ? [] : await c.api('GET', '/candidates'));
   }
-  a.candidate = pin(who.full_name, who.id);
+  a[key] = pin(who.full_name, who.id);
   return who;
 }
+/** The teammate with this name, when no candidate has it. */
+export async function onlyTeammate(c: Call, name: string | undefined): Promise<any> {
+  const heard = clean(name);
+  if (!heard || pinned(heard)) return undefined;
+  return (await peopleCalled(c, heard)).some((r) => whole(heard, r.full_name)) ? undefined : (await team(c)).find((t) => whole(heard, t.full_name));
+}
+
 /** "Neha and Avery" can come in either order. If only the second one is a candidate, they swap places. */
 export async function untangle(c: Call, a: Args) {
   if (!a.candidate || !a.interviewer || pinned(a.candidate) || pinned(a.interviewer)) return;
@@ -133,24 +189,26 @@ export async function teammate(c: Call, a: Args, need: string, question: string,
   if (!heard) return ask(question, { need, choices: offer });
   if (/^(?:me|myself)$/i.test(heard)) return { id: c.actor.id, full_name: c.actor.name, role: c.actor.role, can_interview: true };
   const rows = await team(c), id = pinned(heard);
-  const who = id ? rows.find((r) => r.id === id) ?? ask('That teammate is no longer active. Who else?', { need }) : pick(heard, need, rows.filter((r) => fits(heard, r.full_name)), 'a teammate', (r) => r.full_name, (r) => low(r.role).replaceAll('_', ' '));
+  const who = id ? rows.find((r) => r.id === id) ?? ask('That teammate is no longer active. Who else?', { need }) : pick(heard, need, rows.filter((r) => fits(heard, r.full_name)), 'a teammate', (r) => r.full_name, (r) => low(r.role).replaceAll('_', ' '), rows);
   a[need] = pin(who.full_name, who.id);
   return who;
 }
 
-const bareJob = (s?: string) => clean(s).replace(/^the\s+/i, '').replace(/(?<=\S)\s+(?:job|role|position|opening)$/i, '');
+export const bareJob = (s?: string) => clean(s).replace(/^(?:the|our|my|an?)\s+/i, '').replace(/(?<=\S)\s+(?:job|role|position|opening)$/i, '');
 /** Whether an application is for the job they named. Without a name, any job will do. */
 export function forJob(c: Call, a: Args): (x: { job_id: string; job: string }) => boolean {
   if (!a.job) return () => true;
   const id = pinned(a.job) ?? pointedAt(c, clean(a.job), 'job', { text: 'Which job do you mean?', need: 'job' });
-  return (x) => (id ? x.job_id === id : fits(bareJob(a.job), x.job));
+  // Read now, because the detail gets the id of the job once somebody works out which one it is.
+  const heard = bareJob(a.job);
+  return (x) => (id ? x.job_id === id : fits(heard, x.job));
 }
 export async function job(c: Call, a: Args, question: string): Promise<any> {
   const heard = bareJob(a.job);
   const rows: any[] = await c.api('GET', '/jobs');
   if (!heard) return ask(question, { need: 'job', choices: choices(rows.filter((j) => ['open', 'draft'].includes(j.status)), 'job', (j) => j.title) });
   const id = pinned(heard) ?? pointedAt(c, clean(a.job), 'job', { text: 'Which job do you mean?', need: 'job' });
-  const found = id ? rows.find((j) => j.id === id) ?? ask('That job is no longer there. Which job do you mean?', { need: 'job' }) : pick(heard, 'job', rows.filter((j) => fits(heard, j.title)), 'a job', (j) => j.title, (j) => j.location ?? j.status);
+  const found = id ? rows.find((j) => j.id === id) ?? ask('That job is no longer there. Which job do you mean?', { need: 'job' }) : pick(heard, 'job', rows.filter((j) => fits(heard, j.title)), 'a job', (j) => j.title, (j) => j.location ?? j.status, rows);
   a.job = pin(found.title, found.id);
   return found;
 }
@@ -203,7 +261,8 @@ export async function interview(c: Call, a: Args, question: string): Promise<any
   const person = pointedAt(c, heard, 'candidate', need);
   let found = rows.filter((i) => (person ? i.candidate_id === person : fits(heard, i.candidate)));
   if (!found.length && !person) found = rows.filter((i) => fits(heard, i.interviewer ?? ''));
-  const who = person ? 'that person' : heard;
+  const who = person ? 'that person' : heard, near = found.length || person ? [] : nearNames(heard, rows.map((i) => i.candidate));
+  if (near.length) return ask(`I could not find an upcoming interview with ${who}. Did you mean ${andList(near).replace(' and ', ' or ')}?`, { need: 'candidate', choices: offer(rows.filter((i) => near.includes(i.candidate))) });
   if (!found.length) return ask(`I could not find an upcoming interview with ${who}.`, { need: 'candidate', choices: offer(rows) });
   const then = day ? found.filter((i) => istDate(i.scheduled_start_at) === day) : found;
   if (!then.length) return ask(`There is no interview with ${who} on that day. Which one do you mean?`, { need: 'candidate', choices: offer(found) });

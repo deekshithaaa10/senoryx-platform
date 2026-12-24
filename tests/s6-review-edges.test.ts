@@ -117,7 +117,8 @@ test('S6.AC-32 a request that failed is known by its id, so the same words can b
   const good = { ...providers };
   for (const k of Object.keys(good) as (keyof typeof good)[]) providers[k] = { ...good[k], complete: async () => { throw new Error('down'); } };
   try {
-    const r = await w.priya.post('/copilot/execute', { message: 'Show my tasks' });
+    // Not a question that the plain rules know, because those get an answer without AI (EC-19).
+    const r = await w.priya.post('/copilot/execute', { message: 'Explain to me in your own words how our hiring feels' });
     assert.equal(r.status, 503, JSON.stringify(r.body));
     const { actions } = is(await w.priya.get('/copilot/history'), 200);
     assert.equal(r.body.error.details?.action_id, actions.at(-1).id);

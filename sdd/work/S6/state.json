@@ -13,43 +13,44 @@
   "stages": {
     "spec": {
       "status": "passed",
-      "attempts": 7,
-      "at": "2026-12-22T08:45:56+00:00",
+      "attempts": 11,
+      "at": "2026-12-23T13:37:49+00:00",
       "evidence": {
-        "acs": 37,
-        "requirements": 46,
-        "spec_hash": "cd577907623f50f0"
+        "acs": 61,
+        "requirements": 74,
+        "spec_hash": "b4b036fef57cb774"
       },
       "errors": []
     },
     "critique": {
       "status": "passed",
-      "attempts": 7,
-      "at": "2026-12-22T08:55:31+00:00",
+      "attempts": 11,
+      "at": "2026-12-23T14:15:09+00:00",
       "evidence": {
-        "acs": 37,
-        "requirements": 46,
-        "spec_hash": "93065483784063db",
-        "findings": 61,
+        "acs": 61,
+        "requirements": 74,
+        "spec_hash": "3daf30934a5f0655",
+        "findings": 103,
         "by_severity": {
-          "high": 13,
-          "medium": 38,
-          "low": 10
+          "high": 30,
+          "medium": 60,
+          "low": 11,
+          "critical": 2
         }
       },
       "errors": []
     },
     "approve_spec": {
       "status": "passed",
-      "attempts": 7,
-      "at": "2026-12-22T08:55:32+00:00",
+      "attempts": 11,
+      "at": "2026-12-23T14:15:10+00:00",
       "evidence": {},
       "errors": []
     },
     "plan": {
       "status": "passed",
-      "attempts": 8,
-      "at": "2026-12-22T08:55:33+00:00",
+      "attempts": 12,
+      "at": "2026-12-23T14:20:11+00:00",
       "evidence": {
         "files_in_scope": [
           "db/migrations/404_queue_and_ai_rules.sql",
@@ -72,6 +73,18 @@
           "apps/web/lib/copilot-lost.ts",
           "services/intelligent/spoken-time.ts",
           "services/intelligent/copilot-finding.ts",
+          "services/intelligent/copilot-reading.ts",
+          "services/intelligent/copilot-lookups.ts",
+          "services/intelligent/copilot-facts.ts",
+          "services/intelligent/copilot-talk.ts",
+          "services/intelligent/copilot-writer.ts",
+          "services/intelligent/copilot-hiring.ts",
+          "services/intelligent/copilot-feedback.ts",
+          "services/intelligent/copilot-evidence.ts",
+          "services/intelligent/plain-reading.ts",
+          "services/intelligent/stand-in-answers.ts",
+          "db/migrations/406_copilot_everyday.sql",
+          "db/rollback/406_copilot_everyday.sql",
           "README.md"
         ]
       },
@@ -79,21 +92,34 @@
     },
     "tests": {
       "status": "passed",
-      "attempts": 10,
-      "at": "2026-12-22T09:03:05+00:00",
+      "attempts": 17,
+      "at": "2026-12-23T14:31:43+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S6/gates/tests-test-20261222T085854Z.log"
+          "sdd/work/S6/gates/tests-test-20261223T142536Z.log"
         ],
         "coverage": 1.0,
         "tagged_test_files": [
           "tests/ai-usage.test.ts",
           "tests/copilot-actions.test.ts",
+          "tests/copilot-everyday.test.ts",
+          "tests/copilot-evidence.test.ts",
+          "tests/copilot-facts.test.ts",
+          "tests/copilot-lists.test.ts",
+          "tests/copilot-open-request.test.ts",
+          "tests/copilot-platform.test.ts",
+          "tests/copilot-real-ai.test.ts",
+          "tests/copilot-rules.test.ts",
+          "tests/copilot-slow-ai.test.ts",
           "tests/copilot-time.test.ts",
+          "tests/copilot-unseen.test.ts",
+          "tests/copilot-v3.test.ts",
+          "tests/copilot-writing.test.ts",
           "tests/queue-copilot.test.ts",
           "tests/real-providers.test.ts",
           "tests/s5-s6-rules.test.ts",
           "tests/s6-log-lines.test.ts",
+          "tests/s6-review-edges.test.ts",
           "tests/s6-review.test.ts",
           "tests/site-help.test.ts"
         ]
@@ -102,31 +128,36 @@
     },
     "build": {
       "status": "passed",
-      "attempts": 16,
-      "at": "2026-12-22T10:15:57+00:00",
+      "attempts": 19,
+      "at": "2026-12-23T15:51:20+00:00",
       "evidence": {
         "logs": [
-          "sdd/work/S6/gates/build-typecheck-20261222T101005Z.log",
-          "sdd/work/S6/gates/build-test-20261222T101050Z.log"
+          "sdd/work/S6/gates/build-typecheck-20261223T154452Z.log",
+          "sdd/work/S6/gates/build-test-20261223T154550Z.log"
         ],
         "coverage": 1.0,
-        "changed_files": 23
+        "changed_files": 54
       },
       "errors": []
     },
     "eval": {
       "status": "passed",
-      "attempts": 5,
-      "at": "2026-12-22T10:16:43+00:00",
+      "attempts": 7,
+      "at": "2026-12-24T08:33:29+00:00",
       "evidence": {
         "suites": {
           "innoclique-copilot-v1": {
-            "run": "20261222T101627Z",
+            "run": "20261224T083157Z",
             "passed": true,
             "overall_accuracy": 0.9988465974625144
           },
           "innoclique-copilot-v2": {
-            "run": "20261222T101643Z",
+            "run": "20261224T083223Z",
+            "passed": true,
+            "overall_accuracy": 1.0
+          },
+          "innoclique-copilot-v3": {
+            "run": "20261224T083329Z",
             "passed": true,
             "overall_accuracy": 1.0
           }
@@ -135,7 +166,7 @@
       "errors": []
     },
     "review": {
-      "status": "passed",
+      "status": "pending",
       "attempts": 1,
       "at": "2026-12-22T10:21:20+00:00",
       "evidence": {
@@ -155,9 +186,9 @@
   "approvals": {
     "spec": {
       "by": "Akhil",
-      "at": "2026-12-22T08:55:32+00:00",
-      "note": "Approved with all 11 critique fixes (F-51 to F-61), 2026-12-22",
-      "hash": "93065483784063db"
+      "at": "2026-12-23T14:15:10+00:00",
+      "note": "Approve (Recommended): BR-25 to BR-29 with the corrections F-90 to F-103",
+      "hash": "3daf30934a5f0655"
     }
   },
   "allow_green": {
@@ -187,22 +218,60 @@
     "AC-26": "Behaviour already exists in main, merged in pull request 4. Akhil allowed it on 2026-12-15: Yes, allow all nine.",
     "AC-27": "Behaviour already exists in main, merged in pull request 5 (the site guide). Akhil allowed it on 2026-12-21: Yes, allow it.",
     "AC-28": "Built under the earlier approved spec on 2026-12-21, after its red run passed the tests gate (attempt 7). Only EC-10's rest rule changed since. Akhil allowed it on 2026-12-21: Yes, allow it.",
-    "AC-29": "aiUsage() was built on 2026-12-21 and is on main. Akhil allowed it on 2026-12-22: Yes, allow it"
+    "AC-29": "aiUsage() was built on 2026-12-21 and is on main. Akhil allowed it on 2026-12-22: Yes, allow it",
+    "AC-30": "Built on 2026-12-22 and on main since then. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-31": "Built on 2026-12-22 and on main since then. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-32": "Built on 2026-12-22 and on main since then. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-33": "Built on 2026-12-22 and on main since then. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-34": "Built on 2026-12-22 and on main since then. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-35": "Built on 2026-12-22 and on main since then. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-36": "Built on 2026-12-22 and on main since then. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-37": "Built on 2026-12-22 and on main since then. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-39": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-40": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-41": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-42": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-43": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-44": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-45": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-46": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-47": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-48": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-49": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Their first red run stopped at a wrong heading in the sample list of the test, which was corrected with Akhil's yes. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-50": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Their first red run stopped at a wrong heading in the sample list of the test, which was corrected with Akhil's yes. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-51": "Red at the tests gate on 2026-12-23, attempt 12, and built after it, before the spec was reopened for EC-18 and EC-19. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-52": "Red on 2026-12-23 and built after it, before the spec was reopened for AC-54 to AC-56. Akhil allowed it on 2026-12-23: Yes, record it",
+    "AC-53": "Red at the tests gate on 2026-12-23, attempt 16, and built after it, before the spec was reopened for BR-25 to BR-29. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-54": "Red at the tests gate on 2026-12-23, attempt 16, and built after it, before the spec was reopened for BR-25 to BR-29. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-55": "Red at the tests gate on 2026-12-23, attempt 16, and built after it, before the spec was reopened for BR-25 to BR-29. Akhil allowed it on 2026-12-23: Yes, record them",
+    "AC-56": "Red at the tests gate on 2026-12-23, attempt 16, and built after it, before the spec was reopened for BR-25 to BR-29. Akhil allowed it on 2026-12-23: Yes, record them"
   },
   "accepted_scope": {
     "services/intelligent/stand-in.ts": "Agreed by Akhil on 2026-12-14: the evaluation cases showed 10 ordinary sentences that the local stand-in misread. The labels stayed, the stand-in was fixed."
   },
   "test_hashes": {
     "tests/ai-usage.test.ts": "cd929e0805449171",
-    "tests/copilot-actions.test.ts": "63b45a6aba935019",
-    "tests/copilot-time.test.ts": "d16e9b2d4360e79e",
+    "tests/copilot-actions.test.ts": "6038ddef2c4ab4ed",
+    "tests/copilot-everyday.test.ts": "050fa44cadaac28e",
+    "tests/copilot-evidence.test.ts": "ee8e4548f26ecde3",
+    "tests/copilot-facts.test.ts": "50928b7d19076e6e",
+    "tests/copilot-lists.test.ts": "4c3faa5f3afd4e9c",
+    "tests/copilot-open-request.test.ts": "4dfb137508cea691",
+    "tests/copilot-platform.test.ts": "fc19b9b52e9b07b8",
+    "tests/copilot-real-ai.test.ts": "1c6aca5893b81f9c",
+    "tests/copilot-rules.test.ts": "137ba08ce75c4d5d",
+    "tests/copilot-slow-ai.test.ts": "9ac4ae333efdbdd7",
+    "tests/copilot-time.test.ts": "35a7be2d7363343b",
+    "tests/copilot-unseen.test.ts": "2a5bc58583973cc7",
+    "tests/copilot-v3.test.ts": "3cf22b041f191110",
+    "tests/copilot-writing.test.ts": "9857dbb9cb4bf1a9",
     "tests/queue-copilot.test.ts": "26fa570c588bab35",
     "tests/real-providers.test.ts": "8094c9bec96b6ce4",
     "tests/s5-s6-rules.test.ts": "2ae6567775b80720",
     "tests/s6-log-lines.test.ts": "ba0b5171ec8871f7",
-    "tests/s6-review.test.ts": "7e56ce379a7147e6",
+    "tests/s6-review-edges.test.ts": "bab4cb4406f926d6",
+    "tests/s6-review.test.ts": "69f58a5f2c577669",
     "tests/site-help.test.ts": "08f08e5890fbf0e5"
   },
-  "updated_at": "2026-12-22T10:21:20+00:00",
-  "accepted_test_changes": "AC-35's own test data added two main resumes for one candidate, which the database refuses. The added files are now not the main one; the checks are unchanged. Akhil allowed it on 2026-12-22: Yes, correct it"
+  "updated_at": "2026-12-24T08:33:29+00:00"
 }

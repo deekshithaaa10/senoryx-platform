@@ -1,7 +1,7 @@
 ---
 item: S6
 spec: sdd/specs/S6-intelligent-layer-action-copilot-multi-llm-route.md
-critiqued: 2026-12-21
+critiqued: 2026-12-23
 ---
 
 # Spec critique — S6
@@ -619,4 +619,424 @@ critiqued: 2026-12-21
 - Suggested fix: say that all dates are shown when no day was understood, and define both views and today.
 - Status: resolved
 - Resolution: Akhil approved the rules with all 11 fixes on 2026-12-22. BR-15 Looking back says so. BR-5 speaks of details that the model passed on.
+- Accepted by:
+
+### F-62 [critical] Nothing noticed a condition that the AI model left out
+- Category: completeness
+- Where: BR-7, BR-16, BR-21, REQ-15
+- Problem: only `args.left_out` said that a word was not used. "Which open tasks are overdue?" read without "overdue" would show all open tasks without a warning.
+- Evidence: services/intelligent/copilot-agent-service.ts:64-74
+- Suggested fix: a plain rule compares the message with the details that were used.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-16 "The app checks this itself", `left_out` and `about` beside `args`, AC-51.
+- Accepted by:
+
+### F-63 [critical] Search by meaning cannot say who meets a condition
+- Category: conflict_with_current_behaviour
+- Where: BR-16, BR-17, EC-17, AC-39
+- Problem: the search returns at most 8 people, with any one of the named skills, so counts and "nobody" could be wrong.
+- Evidence: services/intelligent/search-index.ts:149, :156-161
+- Suggested fix: check known skills on `GET /candidates`; other words only give the best matches.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-17 Skills and Background, the limit of 8 in BR-16, AC-39.
+- Accepted by:
+
+### F-64 [high] "The app does not keep that" was a fact from the AI model
+- Category: ambiguity
+- Where: BR-21, AC-45
+- Problem: the model could say so about something that the app has, such as the date of an application.
+- Evidence: services/core-node/candidates-pipeline-service.ts:224-241
+- Suggested fix: a fixed list in the code, and "I cannot look that up yet." for anything else.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-21 has four sentences, AC-45 and AC-49.
+- Accepted by:
+
+### F-65 [high] A decision would be shown as the recommendation of the interviewer
+- Category: conflict_with_current_behaviour
+- Where: BR-16, EC-14, AC-41
+- Problem: deciding on a report replaces `recommendation`, and three pass marks exist.
+- Evidence: services/core-node/reporting-analytics-service.ts:86, :113
+- Suggested fix: show it as the decision, and use the pass mark of the round.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-24, and a decided report in AC-41.
+- Accepted by:
+
+### F-66 [high] Nothing said how the fairness rule is kept
+- Category: security
+- Where: BR-17, BR-20, AC-39, AC-46
+- Problem: no check was named, indirect words such as "young" were missing, and "healthcare" could be refused by mistake.
+- Evidence: services/intelligent/copilot-tools.ts:134-154
+- Suggested fix: a list of whole words in the code, for the message and for text by AI.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-17 "Never by who somebody is", BR-20, AC-46, AC-51.
+- Accepted by:
+
+### F-67 [high] The third suite could not be measured
+- Category: testability
+- Where: AC-38, section 11, NFR-1
+- Problem: no field for the facts in an answer, one p95 for 4 s and 7 s, fixed dates although the clock cannot be set, and the 47 questions were not listed.
+- Evidence: tests/evals/copilot.ts:10-30, tests/evals/app.ts:31-38
+- Suggested fix: named fields with thresholds, dates relative to the run, and the list.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. section 11.
+- Accepted by:
+
+### F-68 [high] A draft can need three AI calls, and the limit of INR 2 counted for each
+- Category: performance
+- Where: BR-20, EC-10, NFR-1, AC-46
+- Problem: three calls could cost INR 6 and use more than the 8 s.
+- Evidence: services/intelligent/llm-router-service.ts:30, :76-90
+- Suggested fix: one budget for the request, and a second attempt only when time and money are left.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-20 and AC-46.
+- Accepted by:
+
+### F-69 [high] `write_text` and S2's switch for AI
+- Category: scope
+- Where: REQ-14, BR-20
+- Problem: S2 BR-11 keeps AI for job descriptions and questions off until its own suite passes. Copilot would write the same kinds of text.
+- Evidence: services/core-node/hiring-ai.ts:5
+- Suggested fix: follow `AI_JOBS`, or decide that a draft in the chat is allowed.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23, and chose a setting of its own. `AI_COPILOT_TEXT`, a setting of its own that is off until `innoclique-copilot-v3` passed (BR-20).
+- Accepted by:
+
+### F-70 [high] AC-40 and AC-43 depended on the hour and the weekday
+- Category: testability
+- Where: BR-15, BR-18, AC-40, AC-43
+- Problem: "later this week" does not exist on a Sunday evening, and it was open whether "this week" shows interviews that are over.
+- Evidence: services/intelligent/copilot-agent-service.ts:118
+- Suggested fix: a fixed current time for the rules, and a rule for periods.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-18, AC-40 and AC-43 with fixed times.
+- Accepted by:
+
+### F-71 [high] Looking back was only defined for finished interviews
+- Category: missing_edge_case
+- Where: BR-15, AC-43
+- Problem: "What did Priya do on Monday?" would read next Monday.
+- Evidence: services/intelligent/spoken-time.ts:23-53
+- Suggested fix: say which look-ups look back.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-15 "Back or forward", AC-43.
+- Accepted by:
+
+### F-72 [high] The number per stage on the Overview counts applications, not people
+- Category: conflict_with_current_behaviour
+- Where: BR-16, BR-17, AC-39
+- Problem: a person on two jobs counts twice there and once in the list.
+- Evidence: services/core-node/reporting-analytics-service.ts:23
+- Suggested fix: count people from `GET /candidates?stage=`.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-16 "Whole numbers".
+- Accepted by:
+
+### F-73 [high] Two numbers of EC-13 did not exist or did not match
+- Category: conflict_with_current_behaviour
+- Where: EC-13, AC-43
+- Problem: there is no average over all interviewers, and the overdue tasks of the Overview can be more than the list shows.
+- Evidence: services/core-node/reporting-analytics-service.ts:21-22, :199-202
+- Suggested fix: a weighted average, and tasks from `GET /work-queue`.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. EC-13 and AC-43.
+- Accepted by:
+
+### F-74 [medium] The rule for typing mistakes also changed ordinary words
+- Category: ambiguity
+- Where: BR-15, BR-23, AC-30, AC-47
+- Problem: "weekly" is two letters from "weekday", so "I am free weekly" would save Monday to Friday.
+- Evidence: services/intelligent/spoken-time.ts:96-112
+- Suggested fix: correct number words and units only next to a date word, and only names of days for free times.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-15 "Typing mistakes", BR-23, AC-47.
+- Accepted by:
+
+### F-75 [medium] `my_day` and `write_text` read addresses that some roles may not use
+- Category: conflict_with_current_behaviour
+- Where: section 4, BR-20, AC-43
+- Problem: an expert may not read the Work Queue, so the whole answer would be a refusal.
+- Evidence: services/core-node/work-queue-ops-service.ts:9, services/core-node/jobs-questions-service.ts:41
+- Suggested fix: each role gets what it may read.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-20, AC-43, AC-46, AC-50.
+- Accepted by:
+
+### F-76 [medium] Interviews that run over, and people who did not come
+- Category: missing_edge_case
+- Where: BR-18, AC-40
+- Problem: an interview that runs late would be called overdue while people still talk.
+- Evidence: services/core-node/interviews-room-service.ts:22-31
+- Suggested fix: name each state.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-18, AC-40.
+- Accepted by:
+
+### F-77 [medium] The same words gave different numbers in two answers
+- Category: ambiguity
+- Where: REQ-6, BR-15
+- Problem: "new this week" in progress means the last 7 days.
+- Evidence: services/intelligent/copilot-tools.ts:333
+- Suggested fix: progress says what a number counts.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. REQ-6.
+- Accepted by:
+
+### F-78 [medium] Follow-ups were not exact, and a draft could not be changed
+- Category: ambiguity
+- Where: REQ-5, EC-16, AC-48
+- Problem: the old conditions depended on the model copying them again.
+- Evidence: services/intelligent/copilot-agent-service.ts:153-165
+- Suggested fix: take the saved details and change only the new ones.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. REQ-5, NFR-4, AC-48.
+- Accepted by:
+
+### F-79 [medium] "Thanks" closed a request that waited for a yes
+- Category: missing_edge_case
+- Where: BR-22, EC-9, AC-45
+- Problem: a "yes" after it found nothing to answer.
+- Evidence: services/intelligent/copilot-agent-service.ts:122-124
+- Suggested fix: small talk leaves the request open, like a how-to question.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. EC-9, AC-45.
+- Accepted by:
+
+### F-80 [medium] Lists that are cut are not always the newest
+- Category: missing_edge_case
+- Where: BR-16, AC-39, AC-43
+- Problem: applications come by match score and tasks by due date, and history gives 50 lines at a time.
+- Evidence: services/core-node/candidates-pipeline-service.ts:312-318, services/core-node/work-queue-ops-service.ts:172-179
+- Suggested fix: say "in the first N", and read history page by page.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-16 "Whole numbers", AC-43.
+- Accepted by:
+
+### F-81 [medium] Cities, "or", "not" and some expected answers were open
+- Category: ambiguity
+- Where: BR-17, AC-39, AC-46
+- Problem: "Mumbai" could fit "Navi Mumbai", and the people of AC-39 had no years or cities.
+- Evidence: services/intelligent/copilot-tools.ts:38-45
+- Suggested fix: exact rules, and seven described people.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. BR-17, AC-39, AC-46.
+- Accepted by:
+
+### F-82 [medium] About 16 kinds of everyday questions had no action although the app has the data
+- Category: completeness
+- Where: REQ-13, section 4
+- Problem: when somebody applied, whether an invitation arrived, the rounds of a job, who is on the team, what is left of the plan, own payments.
+- Evidence: services/core-node/candidates-pipeline-service.ts:224-241, services/core-node/interviews-room-service.ts:144-155
+- Suggested fix: one action for the facts of each kind of record, with a list in the code.
+- Status: resolved
+- Resolution: Akhil approved the rules with all 21 fixes on 2026-12-23. the table of facts in section 4, AC-49, AC-50.
+- Accepted by:
+
+### F-83 [medium] Calls that are stopped cost money that nobody records
+- Category: observability
+- Where: EC-18, NFR-3, REQ-8
+- Problem: when the second model is asked early, the first call may still be billed by its provider, but the company's spending shows only the call that answered.
+- Evidence: services/intelligent/llm-router-service.ts (`firstAnswer` records only the answer, and a call that timed out is not recorded today either)
+- Suggested fix: say so in the rule, and never start an early call when the calls together could pass the spending limit of the task.
+- Status: resolved
+- Resolution: EC-18 names both, and AC-52 checks the limit. The most that three calls of the free plan's model can cost together is about INR 1.40, and the limit is INR 2.00.
+- Accepted by:
+
+### F-84 [high] An answer by the rules could close a booking that waits for a yes
+- Category: missing_edge_case
+- Where: EC-19, BR-3, EC-10
+- Problem: a look-up after a booking question normally closes that question. EC-10 promises that a waiting request stays when AI does not answer, so the same outage would now end the booking.
+- Evidence: tests/copilot-time.test.ts ("a request that is done after a booking question closes that question"), EC-10 "A request that was waiting for a detail or a yes stays as it was"
+- Suggested fix: an answer by the rules leaves the open request alone and says that it still waits.
+- Status: resolved
+- Resolution: AC-53 has the case: the booking still waits, the answer says so, and the "yes" makes it.
+- Accepted by:
+
+### F-85 [high] Rules that read a question only in part would give a wrong answer with confidence
+- Category: correctness
+- Where: EC-19, BR-16
+- Problem: "Show open jobs with a swimming pool" fits a rule for open jobs. With AI the answer names what was not used. Without AI nobody knows whether the rest changed the meaning.
+- Evidence: BR-16 "Every condition counts"
+- Suggested fix: the rules answer only when every word that counts was used, and otherwise the message about AI stays.
+- Status: resolved
+- Resolution: EC-19 "only when they can use every word that counts", and AC-53 asks exactly this question.
+- Accepted by:
+
+### F-86 [medium] A common question that needs search by meaning cannot be answered without AI
+- Category: ambiguity
+- Where: EC-19, BR-17
+- Problem: "Find designers" is a common question, but only the search model can answer it, and that is AI as well.
+- Evidence: services/intelligent/copilot-lookups.ts (`background` asks `/copilot/search`)
+- Suggested fix: such a question gets HTTP 503 when the search model does not answer.
+- Status: resolved
+- Resolution: EC-19 "Anything else gets HTTP 503 as in EC-10", and AC-28 keeps its case with the silent search model.
+- Accepted by:
+
+### F-87 [medium] "Morning" with a free time that goes on after noon
+- Category: ambiguity
+- Where: BR-15 "Part of a day", BR-19
+- Problem: someone is free from 10:00 to 16:00. Is that "Friday morning"?
+- Evidence: services/intelligent/copilot-lookups.ts (free times come as possible start times, every 30 minutes)
+- Suggested fix: the rule for interviews counts for free times too: the part of the day in which the interview starts.
+- Status: resolved
+- Resolution: BR-15 "An interview belongs to the part in which it starts". Only start times in that part are shown.
+- Accepted by:
+
+### F-88 [medium] "The most experience" could be read as the best person
+- Category: conflict
+- Where: BR-17 "Most and least", section 2 "Out of scope"
+- Problem: Copilot gives no opinion about a person. An order by experience could be taken for one.
+- Evidence: section 2: "A decision or an opinion about a person. Copilot shows the results, and people decide."
+- Suggested fix: name the number that the order comes from, and nothing else.
+- Status: resolved
+- Resolution: BR-17 "in order by their years on record" and "This order says nothing about who is better".
+- Accepted by:
+
+### F-89 [medium] A fact in more words can hold two facts
+- Category: ambiguity
+- Where: BR-16 "A fact in more words"
+- Problem: "interview feedback score" holds the words of two facts.
+- Evidence: services/intelligent/copilot-facts.ts (the other names of each fact)
+- Suggested fix: the longest name that is in the words wins, and with the same length the one that comes first.
+- Status: resolved
+- Resolution: as suggested. It is a rule of the code, because the answer shows what was understood (BR-16 "It shows how it was understood").
+- Accepted by:
+
+### F-90 [high] Questions from the bank count at once
+- Category: conflict
+- Where: BR-26, AC-58
+- Problem: the rule said that a person accepts every new question. On the website only those written by AI wait for that.
+- Evidence: services/core-node/jobs-questions-service.ts:298
+- Suggested fix: say for each of the two when it counts.
+- Status: resolved
+- Resolution: BR-26 "count once a person accepts them" and "count at once, as on the website"; AC-58. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-91 [high] Questions by AI need more than 8 s and INR 2.00
+- Category: missing
+- Where: BR-26, EC-10, EC-21
+- Problem: S2 gives them 25 s and INR 8.00 a try. A typed yes and the button had different limits, and nothing said what follows a failure.
+- Evidence: services/core-node/jobs-ai.ts:13, services/intelligent/copilot-agent-service.ts:159
+- Suggested fix: the limits of S2 for this one action, for both ways to say yes.
+- Status: resolved
+- Resolution: EC-10, EC-21 and AC-58. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-92 [high] Before feedback, the API gives neither transcript nor ratings
+- Category: missing
+- Where: BR-27, AC-59
+- Problem: "No transcript is saved" could be wrong then.
+- Evidence: services/core-node/reporting-analytics-service.ts:92-101
+- Suggested fix: a sentence of its own for that time.
+- Status: resolved
+- Resolution: BR-27 "I can show this once feedback for the interview is given"; AC-59 with Rohan. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-93 [high] Changed feedback has to keep the rest of the card
+- Category: missing
+- Where: BR-28, AC-60
+- Problem: the API replaces the whole card, so what is not sent is empty afterwards.
+- Evidence: services/core-node/reporting-analytics-service.ts:61-64
+- Suggested fix: start from the saved card.
+- Status: resolved
+- Resolution: BR-28 "changes only what the person says now"; AC-60. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-94 [high] Which words give a score, a recommendation or a rating
+- Category: ambiguity
+- Where: BR-28, AC-60
+- Problem: a number elsewhere in the message, "not move forward" and "8 out of 10" could be read in two ways.
+- Evidence: services/core-node/reporting-analytics-service.ts:44-46
+- Suggested fix: fixed rules for each value, and a case with values that nobody typed.
+- Status: resolved
+- Resolution: the list in BR-28; AC-60. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-95 [medium] A yes to feedback does more than save it
+- Category: missing
+- Where: BR-28
+- Problem: the stage changes, a task closes and recruiters are told. BR-7 wants the question to show it.
+- Evidence: services/core-node/reporting-analytics-service.ts:65-75
+- Suggested fix: name it in the question.
+- Status: resolved
+- Resolution: BR-28 and AC-60. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-96 [medium] Refusals without an answer
+- Category: missing
+- Where: BR-25, EC-20, AC-57
+- Problem: a job that is not open, and an email address and phone number of two different people.
+- Evidence: services/core-node/candidates-pipeline-service.ts:66-67 and 150
+- Suggested fix: say it before the yes.
+- Status: resolved
+- Resolution: BR-25 and AC-57. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-97 [medium] The name of a round, and details that were said
+- Category: ambiguity
+- Where: BR-26, AC-58
+- Problem: a round needs a name, and "45 minutes" would be passed over.
+- Evidence: services/core-node/jobs-questions-service.ts:20-24
+- Suggested fix: name, length and pass mark as said, otherwise those of the app, which the answer names.
+- Status: resolved
+- Resolution: BR-26 and AC-58. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-98 [medium] Refusals that can be known before the yes
+- Category: missing
+- Where: BR-26
+- Problem: approved questions, a closed job, no description or no skills. A number of questions cannot be chosen.
+- Evidence: services/core-node/jobs-questions-service.ts:288, 341, 354
+- Suggested fix: check first, and name what is not used.
+- Status: resolved
+- Resolution: BR-26 and AC-58. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-99 [medium] The number of questions for a skill
+- Category: missing
+- Where: BR-29, BR-16, AC-61
+- Problem: the search of the bank finds parts of words, and the list ends at 300.
+- Evidence: services/core-node/jobs-questions-service.ts:395-399
+- Suggested fix: compare skills, and name the limit.
+- Status: resolved
+- Resolution: BR-29, BR-16 "300 questions of the bank" and AC-61. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-100 [medium] Recruiters and facts about the company
+- Category: conflict
+- Where: AC-49, section 4
+- Problem: AC-49 refuses recruiters every fact of `company_facts`, and which messages go out is for them too.
+- Evidence: services/intelligent/copilot-facts.ts
+- Suggested fix: make it a fact of `team_facts`.
+- Status: resolved
+- Resolution: section 4. AC-49 stays as it is. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-101 [medium] Which lines of a transcript fit
+- Category: ambiguity
+- Where: BR-27, AC-59
+- Problem: whose lines count, other endings of a word, and how many there are.
+- Evidence: services/core-node/reporting-analytics-service.ts:100
+- Suggested fix: rules for the speaker, the endings and the number.
+- Status: resolved
+- Resolution: BR-27 and AC-59. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-102 [medium] The new actions have no questions in the third set
+- Category: missing
+- Where: Section 11
+- Problem: the model could mix them up and nobody would see it.
+- Evidence: sdd/evals/innoclique-copilot-v3/cases.jsonl
+- Suggested fix: 5 for each action, 10 for the facts.
+- Status: resolved
+- Resolution: section 11. Akhil approved it on 2026-12-23.
+- Accepted by:
+
+### F-103 [low] Revoked keys, and deliveries that are tried again
+- Category: missing
+- Where: BR-29, AC-61
+- Problem: both are in the lists of the API.
+- Evidence: services/core-node/ats-billing-service.ts:21 and 61
+- Suggested fix: name them apart.
+- Status: resolved
+- Resolution: BR-29 and AC-61. Akhil approved it on 2026-12-23.
 - Accepted by:

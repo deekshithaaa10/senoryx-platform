@@ -80,7 +80,7 @@ export function Copilot({ onClose }: { onClose: () => void }) {
   }
   async function answer(line: Line, yes: boolean) {
     setBusy(true);
-    try { const r = await post(`/copilot/actions/${line.id}/${yes ? 'confirm' : 'cancel'}`); change(line.id, { text: r.text, status: r.status, link: r.link, quote: undefined }); refresh(); }
+    try { const r = await post(`/copilot/actions/${line.id}/${yes ? 'confirm' : 'cancel'}`); change(line.id, { text: r.text, status: r.status, link: r.link, options: r.options, quote: undefined }); refresh(); }
     catch (e) {
       if (!wasLost(e)) change(line.id, { text: failed(e), status: 'failed', quote: undefined });
       else {

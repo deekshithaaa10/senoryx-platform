@@ -20,7 +20,7 @@ If another program already uses port 3000, set `PORT` and `WEB_ORIGIN` first, fo
 | `npm run dev` | Starts the website and the backend, and reloads when code changes |
 | `npm run build`, then `npm start` | Runs the faster, built version |
 | `npm test` | Checks the backend rules (84 tests). If it runs out of memory, use `npx tsx --test --test-force-exit --test-concurrency=2 tests/*.test.ts` |
-| `npm run eval:copilot` | Tries the 271 Copilot requests in `sdd/evals/`, in two sets, and scores the answers. They include questions about how to use the website. Free, unless you name a real model |
+| `npm run eval:copilot` | Tries the 596 Copilot requests in `sdd/evals/`, in three sets, and scores the answers. They include questions about how to use the website, and 315 everyday questions (`--only v3`). Free, unless you name a real model |
 | `npm run typecheck` | Checks the code for type mistakes |
 | `npm run db:reset` | Deletes local data. Sample data returns on the next start. Stop the site first |
 
@@ -35,6 +35,8 @@ If another program already uses port 3000, set `PORT` and `WEB_ORIGIN` first, fo
 
 Sign in as Jordan Lee and press **Copilot** at the top. Some things to type:
 
+- `Do I have any meetings today`, `who was rejected`, `phone number of Maya Chen`, `is Avery free tomorrow`, `why is hiring slow`
+- `Who knows React`, then `only the ones with more than 6 years`
 - `Schedule an interview` (it asks who, with whom, and when, one question at a time)
 - `Reschedule Rohan's interview to Friday at 4pm`, then `make it 5pm`, then `yes`
 - `Find candidates for the Data Analyst job`, then `Move the first one to screening`
@@ -45,7 +47,11 @@ Sign in as Jordan Lee and press **Copilot** at the top. Some things to type:
 
 Copilot uses your own account for everything, so it can never do more than you can. It waits for a yes before it writes to anyone, books, moves or cancels an interview, changes where a candidate stands, or gives a task to someone else. It says something is done only after the backend confirms it. Deleting, and changing who has access, are left to people. "Meeting" means an interview with a candidate: there is no calendar for other meetings.
 
+Every fact in an answer is read from the app at that moment. The AI only works out what you mean, so it cannot make up a name, a date or a number. When a part of a question could not be used, the answer says so.
+
 On your computer, fixed patterns play the AI, so unusual wording may not be understood. A real model understands free wording, see [Connect real AI](#connect-real-ai).
+
+`Write a job description for a Python developer`, interview questions and other drafts are written by AI and marked as such. They are off until `AI_COPILOT_TEXT=on` is set for the server. Turn it on only after the everyday questions passed with the model you use (step 4 below).
 
 **Work queue > Automatic** shows what Senoryx handled by itself. When an invitation bounces, it tries SMS, then WhatsApp if the person agreed to it, and only then opens a task.
 
@@ -59,7 +65,7 @@ On your computer, fixed patterns play the AI, so unusual wording may not be unde
 | `services/gateway` | Puts the services behind one address, and creates the sample data |
 | `services/workers` | Messages, webhooks, reminders, late feedback, deleting old recordings |
 | `packages/server-kit` | Database access, sign-in, errors, files, skill matching |
-| `db/migrations` | The PostgreSQL schema. 001 and 002 are the originals; 003 adds what the app needed, 400 adds the queue, alerts and Copilot, 401 adds the AI prompts and what real providers need, 402 adds who may be messaged by phone, 403 lets Copilot follow a conversation, and 404 holds the rules for erasing a person, for old messages and for AI spending. The files that undo 200 and 404 are in `db/rollback` |
+| `db/migrations` | The PostgreSQL schema. 001 and 002 are the originals; 003 adds what the app needed, 400 adds the queue, alerts and Copilot, 401 adds the AI prompts and what real providers need, 402 adds who may be messaged by phone, 403 lets Copilot follow a conversation, 404 holds the rules for erasing a person, for old messages and for AI spending, and 406 lets Copilot answer everyday questions and write drafts. The files that undo 200, 404 and 406 are in `db/rollback` |
 | `tests` | Backend tests |
 
 ## Stand-ins to replace before real use
@@ -131,8 +137,10 @@ The AI router picks the model, keeps to the India rule, moves to the next model 
    npm run eval:copilot -- --provider bedrock --model <model name> --region in --input <price> --output <price>
    ```
 
+   Add `--fallback <second model>,<third model>` to try several models together, the way the server uses them, and `--gap 4500` for a plan that allows only a few requests a minute. `--only v3` asks the everyday questions alone. They are about today, so start them between 01:00 and 21:00 in India.
+
    Add `--save` to keep the score. Later runs of the same model fail if they are more than 2 points worse.
-5. **Choose the models for each task**, best first. The tasks are `copilot`, `embedding` (search, one model only) and the six prompts above.
+5. **Choose the models for each task**, best first. The tasks are `copilot`, `copilot_text` (the drafts), `embedding` (search, one model only) and the six prompts above. Give `copilot` at least two models: when the first has not answered after 1.5 seconds, the next one is asked as well, and the first answer counts. When no model answers, Copilot still answers common look-up questions by plain rules, and says so.
 
    ```
    curl -X PUT http://127.0.0.1:4000/v1/internal/llm/routes/copilot -H "x-internal-token: $INTERNAL_API_TOKEN" -H "content-type: application/json" \

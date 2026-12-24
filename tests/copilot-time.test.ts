@@ -1,6 +1,6 @@
 // Spec S6, AC-28 (NFR-1, EC-1, EC-10, REQ-7): Copilot never keeps someone waiting longer than 8 seconds.
 // Everything runs for real except the AI companies, which are the local stand-ins, made slow or silent here.
-// The first test waits for the real 8 seconds twice, so this file takes about 25 seconds.
+// The first test waits for the real 8 seconds, so this file takes about 25 seconds.
 process.env.DB_IN_MEMORY = '1';
 process.env.DATA_DIR = '.data/test-copilot-time';
 process.env.WEB_ORIGIN = 'http://localhost:3000';
@@ -101,32 +101,31 @@ test('S6.AC-28 Copilot answers, or says that AI took too long, within 8 seconds,
   providers.openai = { ...good.openai, complete: (c: any) => wait(1000).then(() => good.openai.complete(c)) };
   const [jobs, first] = await timed(() => chat(jordan).say('Show my jobs'));
   assert.deepEqual([jobs.tool, jobs.status, jobs.ai.provider, jobs.ai.fallback_used], ['list_jobs', 'succeeded', 'openai', true]);
-  assert.ok(first < 6000, `answered after ${Math.round(first)} ms`);
+  assert.ok(first < 4000, `answered after ${Math.round(first)} ms`);
   assert.deepEqual(await resting('copilot'), [], 'a model answered, so none rests (EC-1)');
 
-  // 2. Gemini and OpenAI never answer.
-  providers.openai = { ...good.openai, complete: silent };
-  const bedrock = counted('bedrock');
-  const [late, second] = await timed(() => booking.send('Show my jobs'));
+  // 2. No model ever answers, and the plain rules do not know the question (EC-19).
+  for (const p of ['gemini', 'openai', 'bedrock'] as const) providers[p] = { ...good[p], complete: silent };
+  const vague = 'Explain to me in your own words how our hiring feels';
+  const [late, second] = await timed(() => booking.send(vague));
   is(late, 503, 'INC_AI_001');
   assert.equal(late.body.error.message, 'AI took too long to answer.');
-  assert.ok(second >= 7900 && second < 9000, `answered after ${Math.round(second)} ms`);
-  assert.equal(bedrock.n, 0, 'no time was left for Bedrock');
-  assert.deepEqual(await resting('copilot'), ['gemini', 'openai'], 'both used their whole 4 s, or almost');
+  assert.ok(second >= 4000 && second < 9000, `answered after ${Math.round(second)} ms`);
+  assert.deepEqual(await resting('copilot'), ['bedrock', 'gemini', 'openai'], 'each used its whole 4 s, or almost');
   const saved = (message: string) => inNorth('SELECT execution_status AS status, response_summary AS text FROM copilot_actions WHERE session_id = $1 AND prompt_text = $2', [ask.session_id, message]);
-  assert.deepEqual(await saved('Show my jobs'), [{ status: 'failed', text: 'AI took too long to answer.' }]);
+  assert.deepEqual(await saved(vague), [{ status: 'failed', text: 'AI took too long to answer.' }]);
   const history = is(await jordan.get('/copilot/history'), 200);
   assert.equal(history.session_id, ask.session_id);
-  assert.deepEqual(history.actions.slice(-1).map((x: any) => [x.message, x.status, x.text]), [['Show my jobs', 'failed', 'AI took too long to answer.']], 'it is in the chat after a reload');
+  assert.deepEqual(history.actions.slice(-1).map((x: any) => [x.message, x.status, x.text]), [[vague, 'failed', 'AI took too long to answer.']], 'it is in the chat after a reload');
 
   // 3. With nothing resting, Copilot's models answer, and the search model never does.
   await healthy();
   providers.bedrock = { ...good.bedrock, embed: silent };
-  const [search, third] = await timed(() => booking.send('Find people who know Kafka'));
+  const [search, third] = await timed(() => booking.send('Find people with a background in healthcare'));
   is(search, 503, 'INC_AI_001');
   assert.equal(search.body.error.message, 'AI took too long to answer.');
   assert.ok(third >= 7900 && third < 9000, `answered after ${Math.round(third)} ms`);
-  assert.deepEqual(await saved('Find people who know Kafka'), [{ status: 'failed', text: 'AI took too long to answer.' }]);
+  assert.deepEqual(await saved('Find people with a background in healthcare'), [{ status: 'failed', text: 'AI took too long to answer.' }]);
 
   // 4. The booking still waits, and a typed yes makes it.
   Object.assign(providers, good);

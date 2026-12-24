@@ -4,6 +4,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { SUITES, answerOf, casesOf } from './copilot.ts';
+import { everydayCases, judge, tooLate } from './everyday.ts';
 
 const born = Date.now(), changed = () => ['services', 'packages', 'db/migrations', 'tests/evals', 'sdd/evals'].some((dir) => readdirSync(dir, { recursive: true, withFileTypes: true })
   .some((f) => f.isFile() && /\.(?:ts|mjs|sql|json|jsonl)$/.test(f.name) && !/node_modules|runs/.test(f.parentPath) && statSync(join(f.parentPath, f.name)).mtimeMs > born));
@@ -12,9 +13,14 @@ let copilot: ReturnType<typeof import('./app.ts').startCopilot>, turn: Promise<u
 const server = createServer(async (req, res) => {
   if (changed()) process.exit(0); // predict.mjs starts a new one
   clearTimeout(rest); waiting++;
-  const k = SUITES.flatMap(casesOf).find((x) => `/${encodeURIComponent(x.id)}` === req.url);
+  const asked = (x: { id: string }) => `/${encodeURIComponent(x.id)}` === req.url, k = SUITES.flatMap(casesOf).find(asked), everyday = k ? undefined : everydayCases().find(asked);
   // One at a time, so that the time of a case is its own.
   const mine = turn.then(async () => {
+    if (everyday) {
+      if (tooLate()) throw new Error('The everyday questions are about today, so they are not asked between 21:00 and 01:00 in India.');
+      const c = await copilot, h = await c.ask(everyday), v = judge(everyday, h, await c.values()), fields = Object.fromEntries((Object.keys(everyday.expected) as (keyof typeof v)[]).map((f) => [f, v[f]]));
+      return { ...fields, why: v.why, model: h.model, cost_inr: h.inr, _meta: { latency_ms: h.body.ms } };
+    }
     if (!k) throw new Error(`There is no case ${req.url}`);
     const h = await (await copilot).ask(k);
     return { ...answerOf(k, h), model: h.model, cost_inr: h.inr, _meta: { latency_ms: h.body.ms } };

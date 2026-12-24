@@ -400,7 +400,7 @@ test('S6.AC-13 pending work, progress and reports show the same numbers as the p
   assert.deepEqual([r.status, /could not find a job/.test(r.text)], ['needs_details', true]);
 
   // Two things at once, only because both just show something.
-  const open = (await jordan.get('/work-queue?view=open')).body.length, coming = (await jordan.get('/interviews?view=upcoming')).body.length;
+  const open = (await jordan.get('/work-queue?view=open')).body.length, coming = (await jordan.get('/interviews?view=upcoming')).body.filter((i: any) => i.status === 'in_progress' || new Date(i.scheduled_end_at) > new Date()).length;
   r = await say('Check pending tasks and interviews');
   assert.match(r.text, new RegExp(`${open} unfinished tasks?\\. ${coming} upcoming interviews?`));
   assert.deepEqual([readPeriod('last 2 weeks'), readPeriod('last quarter') !== null, readPeriod('last blue moon')], [14, true, null]);

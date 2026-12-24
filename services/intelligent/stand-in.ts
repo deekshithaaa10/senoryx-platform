@@ -2,18 +2,22 @@ import { createHash } from 'node:crypto';
 import { findSkills, normalizeSkill } from '../../packages/server-kit/matching.ts';
 import type { ModelCall, ModelReply } from './providers.ts';
 import { exampleAnswer } from './stand-in-answers.ts';
+import { readEveryday, spelled } from './plain-reading.ts';
 
 // Plays the part of an AI model on your own computer, so everything around it can be built and tested without an
 // account or a bill. It follows fixed rules: it understands the kinds of sentences below and nothing else. A real
 // model returns the same JSON, so nothing outside this file changes when one is connected.
 
-type Intent = { tool: string; args: Record<string, string>; continues?: boolean; also?: Intent[] };
+type Intent = { tool: string; args: Record<string, string>; continues?: boolean; also?: Intent[]; about?: string; left_out?: string[] };
 const size = (text: string) => Math.ceil(text.length / 4);
 
 export function standIn(call: ModelCall): ModelReply {
-  const text = call.taskType === 'copilot' ? JSON.stringify(readMessage(call.variables.command ?? '', call.variables.unfinished)) : exampleAnswer(call.taskType, call.variables) ?? `[Stand-in answer for ${call.taskType}]`;
+  const v = call.variables, text = call.taskType === 'copilot' ? JSON.stringify(readMessage(v.command ?? '', v.unfinished, v.earlier)) : call.taskType === 'copilot_text' ? exampleText(v) : exampleAnswer(call.taskType, v) ?? `[Stand-in answer for ${call.taskType}]`;
   return { text, inputTokens: size(call.system + call.user), outputTokens: size(text) };
 }
+
+/** A draft that anybody can see is an example. */
+const exampleText = (v: Record<string, string | undefined>) => (v.draft ? `${v.draft.split('\n').slice(0, 3).join('\n')}\nChanged for: ${v.command}` : `Example text of the local stand-in, ${v.kind}.\nAsked for: ${v.command}\n${v.job ?? ''}`).trim();
 
 // ---- Commands ----------------------------------------------------------------------------------
 const DAYS = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday', MONTHS = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
@@ -35,10 +39,10 @@ const intent = (tool: string, args: Record<string, string | undefined> = {}): In
 
 /** Words that start a new request. Anything else is taken as the answer to an open question. */
 const VERB = /^(?:add|alerts?|any|apply|arrange|assign|book|can|cancel|change|check|claim|complete|create|delete|do|draft|erase|find|finish|generate|get|give|hand|help|hire|how|invite|list|make (?!it|that)|mark|message|move|open|organi[sz]e|plan|post|postpone|put|rank|reject|release|remove|reschedule|resend|schedule|search|send|set|shortlist|show|summari[sz]e|take|tell|text|update|what|when|where|which|who|whose|write)\b/i;
-const WHOLE_ANSWER = new Set(['message', 'title', 'description']); // free text: whatever they say is the answer
+const WHOLE_ANSWER = new Set(['message', 'title', 'description', 'strengths']); // free text: whatever they say is the answer
 
 /** One message in a chat: the answer to an open question, a correction, or a new request. */
-export function readMessage(command: string, unfinished?: string): Intent {
+export function readMessage(command: string, unfinished?: string, earlier?: string): Intent {
   const open = unfinished ? JSON.parse(unfinished) as { tool: string; args: Record<string, string>; missing: string; question?: string } : null;
   if (open) {
     const goOn = (args: Record<string, string | undefined>): Intent => ({ ...intent(open.tool, args), continues: true });
@@ -62,7 +66,35 @@ export function readMessage(command: string, unfinished?: string): Intent {
       else return goOn({ [open.missing]: s.replace(/^(?:the one with|with|for|to|on|at)\s+/i, '') });
     }
   }
-  return readCommand(command);
+  const s = spelled(command);
+  return readSetUp(tidy(command)) ?? readEveryday(s, earlier) ?? readCommand(s);
+}
+
+/** A new candidate, a job with rounds, questions for a round, and feedback. The app reads the values once more itself. */
+function readSetUp(s: string): Intent | null {
+  let m: RegExpMatchArray | null;
+  if ((m = s.match(/^(?:add|create|new)\s+(?:an?\s+)?(?:new\s+)?candidate\b[\s,:]*(.*)$/i) ?? s.match(/^add\s+((?!an?\s)[^,]+,.*\S@\S.*)$/i))) {
+    const email = m[1].match(/[^\s,]+@[^\s,]+/)?.[0], phone = m[1].match(/\+?\d[\d ]{7,}\d/)?.[0], rest = m[1].replace(email ?? '\0', ' ').replace(phone ?? '\0', ' ');
+    return intent('add_candidate', { name: rest.split(/,|\s(?:for|from|with|to|on)\s/i)[0], email, phone, job: rest.match(/\b(?:for|to|on)\s+(?:the\s+)?([^,]+?)(?:\s+(?:job|role|position))?\s*(?:,|$)/i)?.[1], city: rest.match(/\bfrom\s+([^,]+)/i)?.[1], years: rest.match(/\d+(?:\.\d+)?\s*(?:years?|yrs?)|\bfresher\b/i)?.[0], skills: rest.match(/\bknows\s+([^,]+)/i)?.[1] });
+  }
+  if ((m = s.match(/^(?:add|put)\s+(?:(?:some|more|new|\d+)\s+)*(?:interview\s+)?questions\s+(?:(from (?:the )?question bank|with ai)\s+)?(?:into|to|for|in)\s+(?:the\s+)?(.+?)(?:\s+(from (?:the )?question bank|with ai))?$/i))) {
+    const [, round, job] = m[2].match(/^(.+?)\s+round(?:\s+(?:of|for|in|on)\s+(?:the\s+)?(.+))?$/i) ?? m[2].match(/^(.+?\s+interview)\s+(?:of|for)\s+(?:the\s+)?(.+)$/i) ?? [undefined, undefined, m[2]];
+    return intent('add_questions', { round, job: job?.replace(/\s+(?:job|role|position)$/i, ''), source: m[1] ?? m[3] });
+  }
+  if ((m = s.match(/^create\s+an?\s+(.+?)\s+(?:job|role|position)\s+with\s+(.*\b(?:rounds?|interviews?|voice|avatar|video|human)\b.*)$/i))) {
+    const [rounds, ...about] = m[2].split(/\s*:\s*(?!\d)/);
+    return intent('create_job', { title: m[1], rounds, description: about.join(': ') });
+  }
+  if ((m = s.match(/^create\s+an?\s+(.+?)\s+(?:job|role|position)\s*:\s*(.+?)[.\s]+rounds?\s*:\s*(.+)$/i))) return intent('create_job', { title: m[1], description: m[2], rounds: m[3] });
+  if (/^(?:i want to |let me )?(?:give|submit)\s+(?:my\s+)?feedback$/i.test(s)) return intent('give_feedback');
+  if ((m = s.match(/^write\s+my\s+feedback\s+(?:for|on|about)\s+(\S+)\s+for\s+me$/i))) return intent('give_feedback', { candidate: m[1] });
+  if ((m = s.match(/^(?:(?:i want to |let me )?(?:give|submit)\s+(?:my\s+)?|change\s+my\s+|my\s+)?feedback\s+(?:for|on|about)\s+(?:the\s+)?([^:,]+?)\s*(?:[:,]\s*(.*))?$/i)) && !/\btask\b/i.test(s)) {
+    const said = m[2] ?? '', parts = said.split(/\s*,\s*/), other = (p: string) => /\bscore\b|\boverall\b|\d+\s*(?:\/|out of)|\b(?:move forward|hire|reject|wait|on hold|next round)\b|\b(?:communication|technical|problem solving|role fit)\b.*\d/i.test(p), weak = (p: string) => /\b(?:weak|needs?|improve|lacks?|should learn)\b/i.test(p);
+    return intent('give_feedback', { candidate: m[1], strengths: parts.filter((p) => p && !other(p) && !weak(p)).join(', '), develop: parts.filter((p) => !other(p) && weak(p)).join(', '), score: said.match(/\b(?:score|overall)\D{0,4}(\d+)/i)?.[1] ?? said.match(/\d+\s*(?:\/|out of)\s*\d+/i)?.[0],
+      recommendation: said.match(/\b(?:(?:do(?:es)? not|don't) )?(?:move forward|hire)\b|\breject\b|\bon hold\b|\bwait\b/i)?.[0], ratings: parts.filter((p) => other(p) && /\b(?:communication|technical|problem solving|role fit)\b/i.test(p)).join(', ') });
+  }
+  if (!HOW_TO.test(s) && /^(?:show|find|list|how many|which)\b.*\bquestions\b.*\bquestion bank\b/i.test(s)) return intent('list_questions', { search: findSkills(s)[0], type: s.match(/\b(?:coding|technical|behaviou?ral|system design)\b/i)?.[0] });
+  return null;
 }
 
 const SHOWS = new Set(['list_tasks', 'list_interviews', 'list_alerts', 'list_jobs', 'recruitment_progress']);
@@ -232,7 +264,7 @@ export function readCommand(command: string): Intent {
   }
   if ((m = s.match(/^who (?:could|can|would|might) (?:fit|suit|fill|take)\s+(?:the\s+)?(.+?)\s+(?:job|role|position|opening)$/i))) return intent('find_candidates', { job: m[1] });
   if ((m = s.match(/^(?:find|search(?: for)?|show(?: me)?|list|get|suggest)\b(.*?)\b(?:for|suit(?:s|ing)?|to fill|fitting)\s+(?:the\s+)?(.+?)\s+(?:job|role|position|opening)$/i)) && /^$|\b(?:candidates?|people|someone|anyone)\b/i.test(m[1].trim())) return intent('find_candidates', { query: m[1].match(/\b(?:who (?:know|have|can use)|with|good at)\s+(.+)$/i)?.[1], job: m[2] });
-  if (/\b(?:jobs?|openings?|vacanc(?:y|ies)|open roles|open positions)\b/i.test(s) && !/\bcandidates?\b|\bwho\b/i.test(s)) return intent('list_jobs', { search: s.match(/\b(?:about|for|in|with|involving|mentioning)\s+(.+)$/i)?.[1] });
+  if (/\b(?:jobs?|openings?|vacanc(?:y|ies)|open roles|open positions)\b/i.test(s) && !/\bcandidates?\b|\bwho\b/i.test(s)) return intent('list_jobs', { search: s.match(/\b(?:about|for|in|with|involving|mentioning)\s+(.+)$/i)?.[1], status: s.match(/\bopen\b/i)?.[0].toLowerCase() });
   if (/\b(?:find|search|look(?:ing)? for|candidates?|people|anyone|anybody|someone|who (?:knows?|has|can|have|is good))\b/i.test(s)) {
     const q = s.replace(/^(?:find|search(?: for)?|show|list|get|look(?:ing)? for|is there|do we have|are there|give)\s+(?:me\s+)?/i, '').replace(/^(?:all\s+|any\s+|some\s+|the\s+)?(?:candidates?|people|anyone|anybody|someone|who)\b\s*/i, '')
       .replace(/^(?:(?:who|that|with|and|is|are|knows?|has|have|can|good at|good|at|uses?|worked (?:with|on)|work(?:s)? (?:with|on)|experience (?:with|in|of)|experienced (?:with|in)|strong|skilled|in|do)\s+)+/i, '');
